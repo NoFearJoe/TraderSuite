@@ -149,6 +149,49 @@
 "pro_feature_notifications_title" = "Expiration Notifications";
 "pro_feature_notifications_desc" = "Reminders for a contract's last trading day.";
 
+/* Trade journal */
+"journal_title" = "Trade Journal";
+"empty_journal_title" = "Journal is empty";
+"empty_journal_description" = "Size a position and save the trade to the journal to track its outcome.";
+"action_save_trade" = "Save to journal";
+"trade_saved" = "Saved to journal";
+"section_statistics" = "Statistics";
+"section_open_trades" = "Open";
+"section_closed_trades" = "Closed";
+"field_trades_count" = "Closed trades";
+"field_winrate" = "Profitable";
+"field_total_result" = "Total result";
+"field_average_r" = "Average R";
+"action_close_trade" = "Close";
+"close_trade_title" = "Close Trade";
+"field_exit_price" = "Exit price";
+"field_result" = "Result";
+"journal_commission_note" = "The result includes the exchange fee for entry and exit.";
+"error_enter_exit_price" = "Enter the exit price.";
+"error_close_trade" = "Failed to close trade";
+"error_delete_trade" = "Failed to delete trade";
+"error_load_journal" = "Failed to load journal";
+"error_save_trade" = "Failed to save trade";
+"pro_feature_journal_title" = "Unlimited Trade Journal";
+"pro_feature_journal_desc" = "Save and analyze an unlimited number of trades.";
+
+/* Journal period filter */
+"journal_period_label" = "Period";
+"journal_period_all" = "All time";
+"journal_period_month" = "Month";
+"journal_period_week" = "Week";
+"journal_period_today" = "Today";
+"journal_period_empty" = "No trades in the selected period";
+
+/* P&L chart */
+"pnl_chart_title" = "P&L Chart";
+"pnl_chart_subtitle" = "Cumulative result over closed trades";
+"pnl_chart_axis_trade" = "Trade";
+"pnl_chart_axis_money" = "P&L";
+"pnl_chart_cumulative" = "Total";
+"pnl_chart_empty_title" = "Nothing to show yet";
+"pnl_chart_empty_description" = "Close at least one trade to build the P&L chart.";
+
 /* WatchlistViewModel errors */
 "error_load_watchlist" = "Failed to load watchlist";
 "error_empty_instrument_code" = "Enter an instrument code (e.g. BR)";

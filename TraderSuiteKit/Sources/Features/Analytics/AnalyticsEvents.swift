@@ -18,6 +18,8 @@ public enum AnalyticsScreen: String {
     case lotCalc = "lot_calc"
     case averaging
     case deposits
+    case journal
+    case pnlChart = "pnl_chart"
     case settings
     case paywall
     case onboarding
@@ -48,6 +50,11 @@ public enum AnalyticsEvent: String {
     case depositSelected = "deposit_selected"       // .exchange
     case depositCreated = "deposit_created"         // .exchange
     case depositDeleted = "deposit_deleted"         // .exchange
+
+    // Trade journal
+    case tradeSaved = "trade_saved"                 // .exchange .symbol .lots
+    case tradeClosed = "trade_closed"               // .exchange .symbol
+    case tradeDeleted = "trade_deleted"             // .exchange
 
     // Notifications
     case notificationConfigured = "notification_configured" // .exchange .enabled .leadDays
@@ -93,4 +100,6 @@ public enum AnalyticsSource: String {
 public enum AnalyticsFeature: String {
     case watchlist
     case deposits
+    case journal
+    case pnlChart = "pnl_chart"
 }

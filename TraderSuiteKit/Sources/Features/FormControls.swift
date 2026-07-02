@@ -29,6 +29,24 @@ struct DecimalField: View {
     }
 }
 
+extension View {
+    /// Dismiss the software keyboard when the user taps a non-interactive area
+    /// of this view (form background, plain rows). Interactive controls keep
+    /// receiving their taps. No-op on macOS, which has no software keyboard.
+    @ViewBuilder
+    func dismissKeyboardOnTap() -> some View {
+        #if os(iOS)
+        onTapGesture {
+            UIApplication.shared.sendAction(
+                #selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil
+            )
+        }
+        #else
+        self
+        #endif
+    }
+}
+
 /// A label/value row for result sections.
 struct ResultRow: View {
     let title: String

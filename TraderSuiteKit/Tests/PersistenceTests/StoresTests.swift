@@ -273,7 +273,7 @@ struct ContainerTests {
     @Test("In-memory container builds with the full schema")
     func buildsInMemory() throws {
         let container = try PersistenceContainer.make(inMemory: true)
-        #expect(PersistenceContainer.schema.entities.count == 4)
+        #expect(PersistenceContainer.schema.entities.count == 5)
         let store = DepositStore(context: container.mainContext)
         #expect(try store.all().isEmpty)
     }

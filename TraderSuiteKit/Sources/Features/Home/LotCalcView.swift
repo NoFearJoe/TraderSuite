@@ -19,6 +19,12 @@ struct LotCalcView: View {
     // Expanded during demo capture so the card shows loss-at-stop + margin.
     @State private var resultExpanded = UITestMode.isActive
     @State private var draftLoaded = false
+    /// The current inputs are already in the journal as an open trade — either
+    /// saved just now or on a previous visit (recomputed from the store on
+    /// appear and whenever an input changes, so restoring a draft can't produce
+    /// a duplicate entry).
+    @State private var savedToJournal = false
+    @State private var showSaveTradeError = false
     @FocusState private var entryFocused: Bool
 
     var body: some View {
@@ -91,9 +97,15 @@ struct LotCalcView: View {
         }
         .trackScreen(.lotCalc)
         .onChange(of: model.riskChoice) { _, _ in trackRiskSelected() }
+        .onChange(of: model.draft) { _, _ in refreshSavedToJournal() }
+        .onChange(of: selectedDepositID) { _, _ in refreshSavedToJournal() }
+        .alert(Text("error_save_trade"), isPresented: $showSaveTradeError) {
+            Button(String(localized: "action_done"), role: .cancel) {}
+        }
         .onAppear {
             loadDraft()
             prepareDeposit()
+            refreshSavedToJournal()
         }
         .onDisappear {
             trackResult()
@@ -137,10 +149,13 @@ struct LotCalcView: View {
     private var resultCard: some View {
         CalcResultCard(state: cardState, expanded: $resultExpanded) {
             if let result {
-                HStack {
-                    Text("field_lots_count").font(.title3).foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(result.lots)").font(.title.weight(.bold))
+                VStack(spacing: 10) {
+                    HStack {
+                        Text("field_lots_count").font(.title3).foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(result.lots)").font(.title.weight(.bold))
+                    }
+                    saveToJournalButton(result)
                 }
             }
         } detail: {
@@ -153,8 +168,95 @@ struct LotCalcView: View {
                     if result.limitedByMargin {
                         CalcWarning(L("warning_margin_limited"))
                     }
+                    saveToJournalButton(result)
                 }
             }
+        }
+    }
+
+    // MARK: Journal
+
+    /// Save the currently displayed sizing as an open trade. Hidden while the
+    /// recommendation is zero lots — there is no trade to record.
+    @ViewBuilder
+    private func saveToJournalButton(_ result: LotCalcResult) -> some View {
+        if result.lots > 0 {
+            Button(action: { saveTrade(result) }) {
+                Label(
+                    savedToJournal ? L("trade_saved") : L("action_save_trade"),
+                    systemImage: savedToJournal ? "checkmark" : "book"
+                )
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 10))
+            .disabled(savedToJournal)
+            .proGated(isJournalLimitReached, feature: .journal)
+            .accessibilityIdentifier("calc.saveTrade")
+        }
+    }
+
+    private var isJournalLimitReached: Bool {
+        guard !env.subscriptions.isSubscribed else { return false }
+        let count = (try? env.trades.trades(forExchange: detail.exchange.rawValue))?.count ?? 0
+        return count >= SubscriptionLimit.journalPerExchange
+    }
+
+    /// The open trade already journaled for the current inputs, if any.
+    private var journaledTrade: TradeEntity? {
+        guard let entry = parseDecimal(model.entryText),
+              let stop = parseDecimal(model.stopText) else { return nil }
+        return try? env.trades.openTrade(
+            exchangeIDRaw: detail.exchange.rawValue,
+            symbol: detail.symbol,
+            directionRaw: model.direction.journalRawValue,
+            entryPrice: entry,
+            stopPrice: stop
+        )
+    }
+
+    private func refreshSavedToJournal() {
+        savedToJournal = journaledTrade != nil
+    }
+
+    private func saveTrade(_ result: LotCalcResult) {
+        guard let spec,
+              let deposit = selectedDeposit,
+              let entry = parseDecimal(model.entryText),
+              let stop = parseDecimal(model.stopText),
+              let whole = model.riskWholePercent
+        else { return }
+        // Same plan already journaled (e.g. saved on a previous visit before the
+        // draft restored these inputs) — just reflect it instead of duplicating.
+        guard journaledTrade == nil else {
+            savedToJournal = true
+            return
+        }
+        do {
+            try env.trades.add(
+                exchangeIDRaw: detail.exchange.rawValue,
+                family: detail.family,
+                symbol: detail.symbol,
+                depositID: deposit.id,
+                currencyCode: currency,
+                directionRaw: model.direction.journalRawValue,
+                entryPrice: entry,
+                stopPrice: stop,
+                lots: result.lots,
+                riskPercent: whole / 100,
+                plannedRisk: result.lossAtStop,
+                minStep: spec.minStep,
+                stepPrice: spec.stepPrice,
+                commissionRoundTripPerLot: CommissionModel(spec: spec, brokerFeePerSide: 0).roundTripPerLot
+            )
+            savedToJournal = true
+            env.analytics.log(.tradeSaved, [
+                .exchange: detail.exchange.rawValue,
+                .symbol: detail.symbol,
+                .lots: String(result.lots),
+            ])
+        } catch {
+            showSaveTradeError = true
         }
     }
 

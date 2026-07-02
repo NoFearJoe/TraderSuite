@@ -151,6 +151,12 @@ struct SubscriptionView: View {
                         title: "pro_feature_notifications_title",
                         description: "pro_feature_notifications_desc"
                     )
+                    PaywallFeatureRow(
+                        icon: "book.fill",
+                        tint: .purple,
+                        title: "pro_feature_journal_title",
+                        description: "pro_feature_journal_desc"
+                    )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

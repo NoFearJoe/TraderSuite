@@ -4,6 +4,8 @@ import SwiftUI
 enum SubscriptionLimit {
     static let depositsPerExchange = 1
     static let watchlist = 3
+    /// Journal entries (open + closed) per exchange.
+    static let journalPerExchange = 10
 }
 
 /// Intercepts taps with the paywall when `isBlocked` is true. When false the

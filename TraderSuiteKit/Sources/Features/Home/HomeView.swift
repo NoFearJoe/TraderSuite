@@ -43,6 +43,13 @@ struct HomeView: View {
                     .accessibilityLabel(Text("settings_title"))
                     .accessibilityIdentifier("home.settings")
                 }
+                ToolbarItem(placement: settingsPlacement) {
+                    NavigationLink(value: HomeRoute.journal) {
+                        Image(systemName: "book")
+                    }
+                    .accessibilityLabel(Text("journal_title"))
+                    .accessibilityIdentifier("home.journal")
+                }
                 ToolbarItem(placement: .primaryAction) {
                     ExchangeMenu(selected: $env.selectedExchange)
                 }
@@ -96,6 +103,10 @@ struct HomeView: View {
         switch route {
         case .settings:
             SettingsView()
+        case .journal:
+            TradeJournalView()
+        case .pnlChart(let period):
+            PnLChartView(initialPeriod: period)
         case .info(let detail):
             if let model {
                 InstrumentInfoView(detail: detail, model: model)
@@ -121,6 +132,8 @@ struct HomeView: View {
 /// Navigation targets reachable from the home screen.
 enum HomeRoute: Hashable {
     case settings
+    case journal
+    case pnlChart(JournalPeriod)
     case info(InstrumentDetail)
     case calc(InstrumentDetail)
     case averaging(InstrumentDetail)

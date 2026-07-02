@@ -9,6 +9,7 @@ public enum PersistenceContainer {
         WatchlistEntity.self,
         CachedSpecEntity.self,
         CalcDraftEntity.self,
+        TradeEntity.self,
     ])
 
     /// How the store syncs to iCloud.

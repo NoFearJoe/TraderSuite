@@ -149,6 +149,49 @@
 "pro_feature_notifications_title" = "Уведомления об экспирации";
 "pro_feature_notifications_desc" = "Напоминания о последнем торговом дне контракта.";
 
+/* Trade journal */
+"journal_title" = "Журнал сделок";
+"empty_journal_title" = "Журнал пуст";
+"empty_journal_description" = "Рассчитайте позицию и сохраните сделку в журнал, чтобы отслеживать её результат.";
+"action_save_trade" = "Сохранить в журнал";
+"trade_saved" = "Сохранено в журнал";
+"section_statistics" = "Статистика";
+"section_open_trades" = "Открытые";
+"section_closed_trades" = "Закрытые";
+"field_trades_count" = "Закрытых сделок";
+"field_winrate" = "Прибыльных";
+"field_total_result" = "Суммарный результат";
+"field_average_r" = "Средний R";
+"action_close_trade" = "Закрыть";
+"close_trade_title" = "Закрытие сделки";
+"field_exit_price" = "Цена выхода";
+"field_result" = "Результат";
+"journal_commission_note" = "Результат учитывает биржевой сбор за вход и выход.";
+"error_enter_exit_price" = "Введите цену выхода.";
+"error_close_trade" = "Не удалось закрыть сделку";
+"error_delete_trade" = "Не удалось удалить сделку";
+"error_load_journal" = "Не удалось загрузить журнал";
+"error_save_trade" = "Не удалось сохранить сделку";
+"pro_feature_journal_title" = "Безлимитный журнал сделок";
+"pro_feature_journal_desc" = "Сохраняйте и анализируйте неограниченное число сделок.";
+
+/* Journal period filter */
+"journal_period_label" = "Период";
+"journal_period_all" = "Всё время";
+"journal_period_month" = "Месяц";
+"journal_period_week" = "Неделя";
+"journal_period_today" = "Сегодня";
+"journal_period_empty" = "Нет сделок за выбранный период";
+
+/* P&L chart */
+"pnl_chart_title" = "График P&L";
+"pnl_chart_subtitle" = "Накопленный результат по закрытым сделкам";
+"pnl_chart_axis_trade" = "Сделка";
+"pnl_chart_axis_money" = "P&L";
+"pnl_chart_cumulative" = "Всего";
+"pnl_chart_empty_title" = "Пока нечего показать";
+"pnl_chart_empty_description" = "Закройте хотя бы одну сделку, чтобы построить график P&L.";
+
 /* WatchlistViewModel errors */
 "error_load_watchlist" = "Не удалось загрузить список фьючерсов";
 "error_empty_instrument_code" = "Укажите код инструмента (например, BR)";

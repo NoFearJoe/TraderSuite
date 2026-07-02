@@ -18,6 +18,11 @@ struct AveragingCalcView: View {
     // Expanded during demo capture so the card shows the full breakdown.
     @State private var resultExpanded = UITestMode.isActive
     @State private var draftLoaded = false
+    /// The averaged position is already in the journal as an open trade — saved
+    /// just now or on a previous visit (recomputed from the store on appear and
+    /// whenever an input changes, so restoring a draft can't duplicate it).
+    @State private var savedToJournal = false
+    @State private var showSaveTradeError = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -68,6 +73,7 @@ struct AveragingCalcView: View {
                     )
                 }
             }
+            .dismissKeyboardOnTap()
 
             resultCard
         }
@@ -94,9 +100,15 @@ struct AveragingCalcView: View {
         .task { await loadSpec() }
         .trackScreen(.averaging)
         .onChange(of: model.riskChoice) { _, _ in trackRiskSelected() }
+        .onChange(of: model.draft) { _, _ in refreshSavedToJournal() }
+        .onChange(of: selectedDepositID) { _, _ in refreshSavedToJournal() }
+        .alert(Text("error_save_trade"), isPresented: $showSaveTradeError) {
+            Button(String(localized: "action_done"), role: .cancel) {}
+        }
         .onAppear {
             loadDraft()
             prepareDeposit()
+            refreshSavedToJournal()
         }
         .onDisappear {
             trackResult()
@@ -148,10 +160,15 @@ struct AveragingCalcView: View {
     private var resultCard: some View {
         CalcResultCard(state: cardState, expanded: $resultExpanded) {
             if let result {
-                HStack {
-                    Text("field_total_lots").font(.title3).foregroundStyle(.secondary)
-                    Spacer()
-                    Text("\(result.totalLots)").font(.title.weight(.bold))
+                VStack(spacing: 10) {
+                    HStack {
+                        Text("field_add_lots").font(.title3).foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(result.newLots)").font(.title.weight(.bold))
+                    }
+                    CalcResultRow(L("field_total_lots"), "\(result.totalLots)")
+                    resultWarnings(result)
+                    saveToJournalButton(result)
                 }
             }
         } detail: {
@@ -167,13 +184,107 @@ struct AveragingCalcView: View {
                     CalcResultRow(L("field_average_price"), formatDecimal(result.averagePrice))
                     CalcResultRow(L("field_loss_at_stop"), formatMoney(result.lossAtStop, currencyCode: currency))
                     CalcResultRow(L("field_margin_short"), formatMoney(result.margin, currencyCode: currency))
-                    if !result.canAdd {
-                        CalcWarning(L("warning_risk_budget_exhausted"))
-                    } else if result.limitedByMargin {
-                        CalcWarning(L("warning_margin_limited"))
-                    }
+                    resultWarnings(result)
+                    saveToJournalButton(result)
                 }
             }
+        }
+    }
+
+    /// Warnings that accompany a valid result — shown in BOTH card states, so a
+    /// collapsed card can't hide that the budget is exhausted or margin binds.
+    @ViewBuilder
+    private func resultWarnings(_ result: AveragingDisplay) -> some View {
+        if !result.canAdd {
+            CalcWarning(L("warning_risk_budget_exhausted"))
+        } else if result.limitedByMargin {
+            CalcWarning(L("warning_margin_limited"))
+        }
+    }
+
+    // MARK: Journal
+
+    /// Save the averaged position as one open trade: the weighted average entry,
+    /// the total lots and the common stop, with the total risk at the stop as the
+    /// planned risk. Hidden while there is nothing to add — the journal records
+    /// the position this averaging produces, not the pre-existing legs.
+    @ViewBuilder
+    private func saveToJournalButton(_ result: AveragingDisplay) -> some View {
+        if result.newLots > 0 {
+            Button(action: { saveTrade(result) }) {
+                Label(
+                    savedToJournal ? L("trade_saved") : L("action_save_trade"),
+                    systemImage: savedToJournal ? "checkmark" : "book"
+                )
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 10))
+            .disabled(savedToJournal)
+            .proGated(isJournalLimitReached, feature: .journal)
+            .accessibilityIdentifier("averaging.saveTrade")
+        }
+    }
+
+    private var isJournalLimitReached: Bool {
+        guard !env.subscriptions.isSubscribed else { return false }
+        let count = (try? env.trades.trades(forExchange: detail.exchange.rawValue))?.count ?? 0
+        return count >= SubscriptionLimit.journalPerExchange
+    }
+
+    /// The open trade already journaled for the current averaged position, if any.
+    private var journaledTrade: TradeEntity? {
+        guard let result, let stop = parseDecimal(model.stopText) else { return nil }
+        return try? env.trades.openTrade(
+            exchangeIDRaw: detail.exchange.rawValue,
+            symbol: detail.symbol,
+            directionRaw: model.direction.journalRawValue,
+            entryPrice: result.averagePrice,
+            stopPrice: stop
+        )
+    }
+
+    private func refreshSavedToJournal() {
+        savedToJournal = journaledTrade != nil
+    }
+
+    private func saveTrade(_ result: AveragingDisplay) {
+        guard let spec,
+              let deposit = selectedDeposit,
+              let stop = parseDecimal(model.stopText),
+              let whole = model.riskWholePercent
+        else { return }
+        // Same position already journaled (e.g. saved on a previous visit before
+        // the draft restored these inputs) — just reflect it instead of duplicating.
+        guard journaledTrade == nil else {
+            savedToJournal = true
+            return
+        }
+        do {
+            try env.trades.add(
+                exchangeIDRaw: detail.exchange.rawValue,
+                family: detail.family,
+                symbol: detail.symbol,
+                depositID: deposit.id,
+                currencyCode: currency,
+                directionRaw: model.direction.journalRawValue,
+                entryPrice: result.averagePrice,
+                stopPrice: stop,
+                lots: result.totalLots,
+                riskPercent: whole / 100,
+                plannedRisk: result.lossAtStop,
+                minStep: spec.minStep,
+                stepPrice: spec.stepPrice,
+                commissionRoundTripPerLot: CommissionModel(spec: spec, brokerFeePerSide: 0).roundTripPerLot
+            )
+            savedToJournal = true
+            env.analytics.log(.tradeSaved, [
+                .exchange: detail.exchange.rawValue,
+                .symbol: detail.symbol,
+                .lots: String(result.totalLots),
+            ])
+        } catch {
+            showSaveTradeError = true
         }
     }
 

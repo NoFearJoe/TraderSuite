@@ -117,6 +117,119 @@ public final class CalcDraftEntity {
     }
 }
 
+/// Lifecycle of a journaled trade.
+public enum TradeStatus: String, Sendable {
+    case open
+    case closed
+}
+
+/// One journal entry: the trade plan captured from the lot calculator (entry,
+/// stop, risk, lots) plus the outcome once the trade is closed. The contract's
+/// math parameters (`minStep`, `stepPrice`, commission) are snapshotted at save
+/// time so closing works offline and is unaffected by later spec changes or
+/// contract rollover. The deposit is referenced by id, not a relationship
+/// (CloudKit-safe; the journal entry outlives a deleted deposit).
+@Model
+public final class TradeEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""      // ExchangeID.rawValue
+    public var family: String = ""
+    public var symbol: String = ""
+    public var depositID: UUID?
+    public var currencyCode: String = ""
+    public var directionRaw: String = "long"   // Core.TradeDirection
+    public var entryPrice: Decimal = 0
+    public var stopPrice: Decimal = 0
+    public var lots: Int = 0
+    /// Risk fraction used for sizing (0.02 = 2%).
+    public var riskPercent: Decimal = 0
+    /// Money at risk at the stop for the whole position, commission included.
+    public var plannedRisk: Decimal = 0
+    // Contract snapshot at save time.
+    public var minStep: Decimal = 0
+    public var stepPrice: Decimal = 0
+    public var commissionRoundTripPerLot: Decimal = 0
+    public var statusRaw: String = TradeStatus.open.rawValue
+    public var openedAt: Date = Date()
+    public var closedAt: Date?
+    public var exitPrice: Decimal?
+    /// Signed money result, commission included. Set when the trade is closed.
+    public var profit: Decimal?
+    public var notes: String = ""
+    /// Canonical identity of the plan (symbol|direction|entry|stop), set on
+    /// insert — see `planKey(...)`. Used for duplicate detection: the store's
+    /// Decimal round trip is lossy (values come back double-precision), so
+    /// comparing the price columns directly misses computed prices like a
+    /// weighted average entry. Strings round-trip exactly.
+    public var planKey: String = ""
+
+    /// The `planKey` value for a trade plan. Prices are canonicalized through
+    /// `NSDecimalNumber.stringValue`, which is exact for `Decimal`.
+    public static func planKey(
+        symbol: String,
+        directionRaw: String,
+        entryPrice: Decimal,
+        stopPrice: Decimal
+    ) -> String {
+        let entry = NSDecimalNumber(decimal: entryPrice).stringValue
+        let stop = NSDecimalNumber(decimal: stopPrice).stringValue
+        return "\(symbol)|\(directionRaw)|\(entry)|\(stop)"
+    }
+
+    public var status: TradeStatus {
+        get { TradeStatus(rawValue: statusRaw) ?? .open }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    public var isOpen: Bool { status == .open }
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        family: String = "",
+        symbol: String = "",
+        depositID: UUID? = nil,
+        currencyCode: String = "",
+        directionRaw: String = "long",
+        entryPrice: Decimal = 0,
+        stopPrice: Decimal = 0,
+        lots: Int = 0,
+        riskPercent: Decimal = 0,
+        plannedRisk: Decimal = 0,
+        minStep: Decimal = 0,
+        stepPrice: Decimal = 0,
+        commissionRoundTripPerLot: Decimal = 0,
+        statusRaw: String = TradeStatus.open.rawValue,
+        openedAt: Date = Date(),
+        closedAt: Date? = nil,
+        exitPrice: Decimal? = nil,
+        profit: Decimal? = nil,
+        notes: String = ""
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.family = family
+        self.symbol = symbol
+        self.depositID = depositID
+        self.currencyCode = currencyCode
+        self.directionRaw = directionRaw
+        self.entryPrice = entryPrice
+        self.stopPrice = stopPrice
+        self.lots = lots
+        self.riskPercent = riskPercent
+        self.plannedRisk = plannedRisk
+        self.minStep = minStep
+        self.stepPrice = stepPrice
+        self.commissionRoundTripPerLot = commissionRoundTripPerLot
+        self.statusRaw = statusRaw
+        self.openedAt = openedAt
+        self.closedAt = closedAt
+        self.exitPrice = exitPrice
+        self.profit = profit
+        self.notes = notes
+    }
+}
+
 /// Cached contract specification fetched from an exchange adapter.
 @Model
 public final class CachedSpecEntity {

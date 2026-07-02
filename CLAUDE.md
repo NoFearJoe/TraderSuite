@@ -56,6 +56,11 @@ App          -> Features      @main, injects ModelContainer
   Team — set in `project.yml`, not ad-hoc), so keep `project.yml` and the
   generated `.xcodeproj` in sync. `make` still defaults to `CloudKitMode.disabled`,
   and tests/previews use `inMemory: true` (which forces sync off).
+- GOTCHA: SwiftData's on-disk round trip of `Decimal` is LOSSY — values come back
+  with double precision (≈14–15 significant digits). Short user-typed prices
+  survive, but computed values (weighted averages, divisions) do not, so never
+  compare a stored `Decimal` to a recomputed one for identity. Store a canonical
+  string instead (see `TradeEntity.planKey`); covered by `TradeJournalReopenTests`.
 - GOTCHA: a SwiftData `ModelContext` does NOT retain its `ModelContainer`. Keep
   the container alive for as long as any context/store derived from it is in use
   (the app holds it in `@main`; tests store it as a suite property) — otherwise
@@ -88,6 +93,13 @@ App          -> Features      @main, injects ModelContainer
   (`PersistenceContainer.make(cloudKit: .automatic)`), signed with a Development
   Team via the `iCloud.com.mesterra.tradersuite` container in the entitlements.
 - Phase 8 (test coverage, TestFlight, App Store): NEXT.
+- Trade journal: DONE — a valid sizing saves from the lot calculator as an open
+  `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
+  offline and survives rollover); the journal screen (book icon on Home) closes
+  trades by exit price via pure `Core.TradePerformance` (P/L incl. round-trip
+  commission, R-multiple) and shows per-exchange stats (winrate, total result,
+  average R) in `TradeJournalViewModel`. Free tier: 10 entries/exchange
+  (`SubscriptionLimit.journalPerExchange`). Tested in Core/Persistence/Features.
 
 ## Domain rules that matter
 
