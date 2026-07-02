@@ -344,6 +344,8 @@
 "action_share_app" = "Share App";
 "action_rate_app" = "Rate App";
 "action_contact_support" = "Contact Support";
+"action_terms_of_use" = "Terms of Use (EULA)";
+"action_privacy_policy" = "Privacy Policy";
 
 /* HomeView — contract group expand/collapse */
 "action_collapse" = "Collapse";

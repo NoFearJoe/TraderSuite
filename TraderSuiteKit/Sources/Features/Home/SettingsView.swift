@@ -1,5 +1,38 @@
 import SwiftUI
 import StoreKit
+import WebKit
+
+/// Legal documents required by App Review for auto-renewable subscriptions.
+/// Shown in-app (paywall policy sheets + Settings) via `LegalDocumentView`,
+/// so the URL itself is never exposed; the privacy URL must stay in sync with
+/// the App Store metadata link.
+enum LegalLinks {
+    static let privacyPolicy = URL(string: "https://nofearjoe.github.io/TraderSuite/privacy.html")!
+    /// Apple's standard Terms of Use (EULA); also referenced in the App Description.
+    static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
+}
+
+/// Renders a legal document in-app with no browser chrome, keeping the URL
+/// out of sight. Used as a sheet from Settings and as the paywall's policy
+/// destination.
+struct LegalDocumentView: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: LocalizedStringKey
+    let url: URL
+
+    var body: some View {
+        NavigationStack {
+            WebView(url: url)
+                .navigationTitle(Text(title))
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+        }
+        #if os(macOS)
+        .frame(minWidth: 540, minHeight: 620)
+        #endif
+    }
+}
 
 /// App settings: deposits management, subscription, sharing/rating and support,
 /// with the app version in the footer. Pushed from the gear button on the home
@@ -10,6 +43,27 @@ struct SettingsView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var showSubscription = false
+    @State private var legalDocument: LegalDocument?
+
+    /// Which legal document sheet is presented from the legal section.
+    private enum LegalDocument: String, Identifiable {
+        case termsOfUse, privacyPolicy
+        var id: String { rawValue }
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .termsOfUse: "action_terms_of_use"
+            case .privacyPolicy: "action_privacy_policy"
+            }
+        }
+
+        var url: URL {
+            switch self {
+            case .termsOfUse: LegalLinks.termsOfUse
+            case .privacyPolicy: LegalLinks.privacyPolicy
+            }
+        }
+    }
 
     /// App Store listing, used by the share and "rate the app" actions.
     private let appStoreURL = URL(string: "https://apps.apple.com/app/id6782816260")!
@@ -90,6 +144,31 @@ struct SettingsView: View {
                             .foregroundStyle(Color.accentColor)
                     }
                 }
+            }
+
+            Section {
+                Button {
+                    legalDocument = .termsOfUse
+                } label: {
+                    Label {
+                        Text(String(localized: "action_terms_of_use"))
+                            .foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: "doc.text.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
+                Button {
+                    legalDocument = .privacyPolicy
+                } label: {
+                    Label {
+                        Text(String(localized: "action_privacy_policy"))
+                            .foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: "hand.raised.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                }
             } footer: {
                 Text("\(String(localized: "field_version")) \(appVersion)")
                     .frame(maxWidth: .infinity, alignment: .center)
@@ -100,6 +179,9 @@ struct SettingsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .sheet(item: $legalDocument) { document in
+            LegalDocumentView(title: document.title, url: document.url)
+        }
         .trackScreen(.settings)
     }
 
@@ -164,7 +246,15 @@ struct SubscriptionView: View {
             .padding(.vertical, 16)
             .environment(\.locale, Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"))
         }
-        .storeButton(.visible, for: .restorePurchases)
+        .storeButton(.visible, for: .restorePurchases, .policies)
+        // View-based destinations (not `url:`) so the documents render in-app
+        // without browser chrome exposing the URL.
+        .subscriptionStorePolicyDestination(for: .termsOfService) {
+            LegalDocumentView(title: "action_terms_of_use", url: LegalLinks.termsOfUse)
+        }
+        .subscriptionStorePolicyDestination(for: .privacyPolicy) {
+            LegalDocumentView(title: "action_privacy_policy", url: LegalLinks.privacyPolicy)
+        }
         // StoreKit's own UI chrome (Subscribe / Restore / price / legal text)
         // localizes off the bundle's resolved language. Pin the environment locale
         // to the app's preferred localization so it matches the rest of the UI

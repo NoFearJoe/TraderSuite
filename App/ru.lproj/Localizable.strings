@@ -344,6 +344,8 @@
 "action_share_app" = "Поделиться приложением";
 "action_rate_app" = "Оценить приложение";
 "action_contact_support" = "Написать в поддержку";
+"action_terms_of_use" = "Условия использования (EULA)";
+"action_privacy_policy" = "Политика конфиденциальности";
 
 /* HomeView — contract group expand/collapse */
 "action_collapse" = "Свернуть";
