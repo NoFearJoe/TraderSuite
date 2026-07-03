@@ -101,6 +101,37 @@ App          -> Features      @main, injects ModelContainer
   average R) in `TradeJournalViewModel`. Free tier: 10 entries/exchange
   (`SubscriptionLimit.journalPerExchange`). Tested in Core/Persistence/Features.
 
+## Roadmap — next version (selected by product owner, 2026-07-03)
+
+Journal:
+- Partial exits: close a trade with multiple exit prices (e.g. 50% of lots at X,
+  rest at Y). Changes the journal data model — exits become a collection on
+  `TradeEntity` (mind the CloudKit rules + `planKey` Decimal gotcha).
+- Notes & tags per trade, filterable.
+- CSV export of the journal.
+- Advanced stats: equity curve, profit factor, max drawdown, win/loss streaks.
+
+Calculators:
+- Stop-loss suggestion: ATR-based (needs a candles endpoint on `ExchangeAdapter`
+  + ISS candles parsing) and/or % of price/margin.
+- Risk/Reward calculator screen (engine already exists in `Core` since Phase 1).
+
+Exchanges (the big one — do the Core generalization once, then both adapters):
+- Generalize `Core` sizing to margin-by-leverage and percentage commissions
+  (current model assumes fixed stepPrice + fixed initial margin per contract).
+- Binance futures adapter (note: geo-restricted for RU users).
+- Bybit futures adapter.
+- Both have perpetuals — the "dated contract" assumption (expiration, rollover)
+  must become optional per instrument.
+
+Platform:
+- App Intents / Siri Shortcuts for quick lot calculation (also the foundation
+  for interactive widgets later).
+
+Explicitly rejected for this version (do not build unprompted): home-screen
+widget, AI trade recommendations, live quotes autofill, price alerts,
+share-calc-as-image.
+
 ## Domain rules that matter
 
 Position sizing (per lot, round-trip commission included):
