@@ -28,6 +28,10 @@ App          -> Features      @main, injects ModelContainer
 
 - Swift 6 language mode, full data-race safety. Public domain types are `Sendable`.
 - ALL monetary math uses `Decimal`, never `Double`. Round to the contract tick.
+  DOCUMENTED EXCEPTION: model math with no closed `Decimal` form (Black-76,
+  YTM/IV solvers, duration/convexity in `Core/Options`, `Core/Bonds`) runs in
+  `Double` internally; only the API boundary is `Decimal`. Model outputs are
+  estimates — never feed them into ledger-style exact-money comparisons.
 - The calculation engine (`Core`) is pure and deterministic — no I/O, no UI. Keep it
   that way and cover changes with tests.
 - Networking goes in actors (`ISSClient`). Parsing is pure and lives apart from the
@@ -93,6 +97,15 @@ App          -> Features      @main, injects ModelContainer
   (`PersistenceContainer.make(cloudKit: .automatic)`), signed with a Development
   Team via the `iCloud.com.mesterra.tradersuite` container in the entitlements.
 - Phase 8 (test coverage, TestFlight, App Store): NEXT.
+- Bonds & options (logic layer): DONE — `Core/Bonds` (НКД, dirty price, YTM/yield
+  to offer, simple/current yield, duration/convexity + price-change estimate,
+  after-tax vs deposit, sizing, ladder calendar/allocation, reinvestment) and
+  `Core/Options` (Black-76 price + greeks, implied vol, multi-leg expiration
+  payoff with breakevens/extremes, what-if scenario, premium- and stop-based
+  sizing reusing `PositionSizeResult`). Data via optional adapter capabilities
+  `BondProviding`/`OptionChainProviding` (checked with `as?`; registry has
+  `bondProvider(for:)`/`optionChainProvider(for:)`) — MOEX implements both over
+  ISS (`MoexBondParsing`/`MoexOptionParsing`). UI/persistence NOT started.
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes
@@ -168,6 +181,30 @@ expiration         <- LASTTRADEDATE   (YYYY-MM-DD, Europe/Moscow)
 ```
 ISS JSON is a dict of blocks, each with `columns` + `data`. Numbers are decoded as
 `Decimal`. All FORTS contracts are dated (perpetual support is for future exchanges).
+
+## Verified MOEX ISS mapping — bonds & options (2026-07-04)
+
+Bonds (`engines/stock/markets/bonds/securities`, parsed in `MoexBondParsing`):
+```
+symbol <- SECID, isin <- ISIN, faceValue <- FACEVALUE, currency <- FACEUNIT,
+couponValue/COUPONVALUE, couponPercent/COUPONPERCENT, couponPeriodDays/COUPONPERIOD,
+nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/ACCRUEDINT
+```
+- The list has one row PER TRADING BOARD — dedupe by SECID (first wins).
+- "No date" is the string `"0000-00-00"`, not null.
+- Schedules: `securities/{secid}/bondization` (blocks `coupons`/`amortizations`,
+  LOWERCASE columns, `value_rub`), paginated `limit<=100&start=N` — page until a
+  short page. Floater coupons that are not set yet have `value: null` — skip them.
+
+FORTS options (`engines/futures/markets/options/securities`, `MoexOptionParsing`):
+```
+type <- OPTIONTYPE ("C"/"P"), strike <- STRIKE, underlying futures <- UNDERLYINGASSET,
+family <- ASSETCODE, expiration <- LASTTRADEDATE, ГО buy/sell <- IMBUY / IMNP,
+fees <- BUYSELLFEE + EXERCISEFEE (there is NO INITIALMARGIN column here)
+```
+- GOTCHA: the endpoint IGNORES an `assetcode` query param (verified live) — fetch
+  the whole board (~36k rows, narrow columns) and filter by ASSETCODE client-side.
+- MOEX options are margined (premium is not paid upfront; buyer posts IMBUY).
 
 ## Adding a new exchange
 

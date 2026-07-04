@@ -13,7 +13,9 @@ import Core
 ///   expiration         <- LASTTRADEDATE
 public struct MoexAdapter: ExchangeAdapter {
     public let exchangeID: ExchangeID = .moex
-    private let client: ISSClient
+    // Internal so the BondProviding/OptionChainProviding conformances
+    // (separate files) can reach the shared client.
+    let client: ISSClient
 
     public init(client: ISSClient = ISSClient()) {
         self.client = client

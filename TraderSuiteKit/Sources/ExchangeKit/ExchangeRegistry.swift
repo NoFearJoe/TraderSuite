@@ -26,4 +26,14 @@ public actor ExchangeRegistry {
     public var registeredExchanges: [ExchangeID] {
         Array(adapters.keys)
     }
+
+    /// The exchange's bond capability, if its adapter has one.
+    public func bondProvider(for id: ExchangeID) -> (any BondProviding)? {
+        adapters[id] as? any BondProviding
+    }
+
+    /// The exchange's option-chain capability, if its adapter has one.
+    public func optionChainProvider(for id: ExchangeID) -> (any OptionChainProviding)? {
+        adapters[id] as? any OptionChainProviding
+    }
 }
