@@ -36,13 +36,8 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.large)
             #endif
             .toolbar {
-                ToolbarItem(placement: settingsPlacement) {
-                    NavigationLink(value: HomeRoute.settings) {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(Text("settings_title"))
-                    .accessibilityIdentifier("home.settings")
-                }
+                // Settings moved to the dashboard tab (`RootView.DashboardTab`);
+                // the futures journal stays here — each asset class owns its journal.
                 ToolbarItem(placement: settingsPlacement) {
                     NavigationLink(value: HomeRoute.journal) {
                         Image(systemName: "book")
@@ -101,8 +96,6 @@ struct HomeView: View {
     @ViewBuilder
     private func destination(_ route: HomeRoute, model: WatchlistViewModel?) -> some View {
         switch route {
-        case .settings:
-            SettingsView()
         case .journal:
             TradeJournalView()
         case .pnlChart(let period):
@@ -129,9 +122,9 @@ struct HomeView: View {
     }
 }
 
-/// Navigation targets reachable from the home screen.
+/// Navigation targets reachable from the futures tab.
+/// (Settings is pushed from the dashboard tab, not from here.)
 enum HomeRoute: Hashable {
-    case settings
     case journal
     case pnlChart(JournalPeriod)
     case info(InstrumentDetail)

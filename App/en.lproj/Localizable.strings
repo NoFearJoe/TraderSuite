@@ -367,3 +367,15 @@
 "onboarding_promo_subtitle" = "Then you can remove the limits on the app's features by subscribing to the PRO plan.";
 "onboarding_promo_subscribe" = "Subscribe";
 "onboarding_promo_continue" = "Continue for Free";
+
+/* Tab bar */
+"tab_home" = "Home";
+"tab_futures" = "Futures";
+"tab_bonds" = "Bonds";
+"tab_options" = "Options";
+
+/* Tab placeholders (until the real screens ship) */
+"dashboard_placeholder_title" = "Widgets Coming Soon";
+"dashboard_placeholder_desc" = "Quick access to calculators and summaries for your instruments will arrive in an upcoming update.";
+"bonds_placeholder_desc" = "Yield to maturity, duration, bond ladders and a coupon calendar are on the way.";
+"options_placeholder_desc" = "An option board, a pricer and a strategy builder with a payoff chart are on the way.";

@@ -367,3 +367,15 @@
 "onboarding_promo_subtitle" = "Тогда вы можете убрать лимиты на функции приложения, оформив подписку.";
 "onboarding_promo_subscribe" = "Оформить подписку";
 "onboarding_promo_continue" = "Продолжить бесплатно";
+
+/* Tab bar */
+"tab_home" = "Главная";
+"tab_futures" = "Фьючерсы";
+"tab_bonds" = "Облигации";
+"tab_options" = "Опционы";
+
+/* Tab placeholders (until the real screens ship) */
+"dashboard_placeholder_title" = "Здесь будут виджеты";
+"dashboard_placeholder_desc" = "Быстрый доступ к калькуляторам и сводкам по вашим инструментам появится в следующем обновлении.";
+"bonds_placeholder_desc" = "Доходность к погашению, дюрация, лестница облигаций и календарь купонов — уже в разработке.";
+"options_placeholder_desc" = "Доска опционов, прайсер и конструктор стратегий с графиком выплат — уже в разработке.";

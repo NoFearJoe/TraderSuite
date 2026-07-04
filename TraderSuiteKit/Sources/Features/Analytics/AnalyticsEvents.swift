@@ -34,6 +34,9 @@ public enum AnalyticsEvent: String {
     // Onboarding
     case onboardingCompleted = "onboarding_completed"
 
+    // Navigation
+    case tabSelected = "tab_selected"               // .tab
+
     // Watchlist / instruments
     case exchangeSelected = "exchange_selected"     // .exchange
     case instrumentAdded = "instrument_added"       // .exchange .family .symbol .source
@@ -73,6 +76,7 @@ public enum AnalyticsEvent: String {
 /// Every parameter key attached to an event. Values are sent as strings.
 public enum AnalyticsProperty: String {
     case screen
+    case tab
     case exchange
     case family
     case symbol

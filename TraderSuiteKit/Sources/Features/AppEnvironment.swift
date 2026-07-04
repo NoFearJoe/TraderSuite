@@ -31,6 +31,9 @@ public final class AppEnvironment {
     /// Live subscription entitlement, backed by StoreKit 2 transactions.
     public let subscriptions = SubscriptionStore()
 
+    /// Top-level navigation state (selected tab, persisted across launches).
+    public let router = Router()
+
     // MARK: - Persisted selection (UserDefaults)
 
     // Backing stores — @ObservationIgnored so the macro doesn't expand them.
