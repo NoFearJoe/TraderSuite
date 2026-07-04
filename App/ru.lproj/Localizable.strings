@@ -379,3 +379,60 @@
 "dashboard_placeholder_desc" = "Быстрый доступ к калькуляторам и сводкам по вашим инструментам появится в следующем обновлении.";
 "bonds_placeholder_desc" = "Доходность к погашению, дюрация, лестница облигаций и календарь купонов — уже в разработке.";
 "options_placeholder_desc" = "Доска опционов, прайсер и конструктор стратегий с графиком выплат — уже в разработке.";
+
+/* Bonds tab */
+"bonds_search_prompt" = "Название, тикер или ISIN";
+"bonds_search_empty_prompt" = "Введите название облигации или ISIN";
+"bonds_empty_title" = "Нет облигаций";
+"bonds_empty_description" = "Найдите облигацию через поиск и добавьте её, чтобы считать доходность и дюрацию.";
+"error_load_bonds" = "Не удалось загрузить список облигаций.";
+"error_bonds_unavailable" = "Облигации недоступны на этой бирже.";
+"error_add_bond" = "Не удалось добавить облигацию.";
+"error_load_schedule" = "Не удалось загрузить график выплат.";
+
+/* Bond card */
+"bond_section_reference" = "Параметры выпуска";
+"bond_face_value" = "Номинал";
+"bond_coupon" = "Купон";
+"bond_coupon_period" = "Период купона";
+"bond_days_format" = "%d дн.";
+"bond_next_coupon" = "Ближайший купон";
+"bond_maturity" = "Погашение";
+"bond_offer" = "Оферта";
+"bond_section_inputs" = "Расчёт";
+"bond_price_percent" = "Цена, % номинала";
+"bond_commission_percent" = "Комиссия, % от сделки";
+"bond_tax_percent" = "Налог, %";
+"bond_section_yield" = "Доходность";
+"bond_schedule_loading" = "Загрузка графика выплат…";
+"bond_enter_price_hint" = "Введите цену из терминала брокера — доходность посчитается по графику выплат.";
+"bond_accrued" = "НКД";
+"bond_dirty_price" = "Цена с НКД";
+"bond_ytm" = "Доходность к погашению";
+"bond_yield_to_offer" = "Доходность к оферте";
+"bond_current_yield" = "Текущая доходность";
+"bond_duration" = "Дюрация";
+"bond_years_format" = "%@ лет";
+"bond_price_change" = "Изменение цены при +1 п.п.";
+"bond_section_deposit" = "Сравнение со вкладом";
+"bond_deposit_rate" = "Ставка вклада, %";
+"bond_tax_amount" = "Налог за весь срок";
+"bond_net_yield" = "Доходность после налога";
+"bond_advantage" = "Преимущество облигации";
+
+/* Bonds: price input mode, tracking, reliability, sorting */
+"bond_price_mode" = "Ввод цены";
+"bond_price_mode_money" = "В валюте";
+"bond_price_mode_percent" = "% номинала";
+"bond_price_money" = "Цена, %@";
+"bond_track" = "Добавить в избранное";
+"bond_untrack" = "Убрать из избранного";
+"bonds_sort_title" = "Сортировка";
+"bonds_sort_name" = "По названию";
+"bonds_sort_coupon" = "По купону";
+"bonds_sort_maturity" = "По дате погашения";
+
+/* Bonds: reliability stars + maturity prefix */
+"bond_reliability" = "Надежность";
+"bond_reliability_accessibility" = "Надежность: %d из %d";
+"bond_maturity_until" = "до %@";

@@ -379,3 +379,60 @@
 "dashboard_placeholder_desc" = "Quick access to calculators and summaries for your instruments will arrive in an upcoming update.";
 "bonds_placeholder_desc" = "Yield to maturity, duration, bond ladders and a coupon calendar are on the way.";
 "options_placeholder_desc" = "An option board, a pricer and a strategy builder with a payoff chart are on the way.";
+
+/* Bonds tab */
+"bonds_search_prompt" = "Name, Ticker or ISIN";
+"bonds_search_empty_prompt" = "Type a bond name or ISIN";
+"bonds_empty_title" = "No Bonds";
+"bonds_empty_description" = "Search for a bond and add it to compute its yield and duration.";
+"error_load_bonds" = "Failed to load the bond list.";
+"error_bonds_unavailable" = "Bonds are not available on this exchange.";
+"error_add_bond" = "Failed to add the bond.";
+"error_load_schedule" = "Failed to load the payment schedule.";
+
+/* Bond card */
+"bond_section_reference" = "Issue Parameters";
+"bond_face_value" = "Face Value";
+"bond_coupon" = "Coupon";
+"bond_coupon_period" = "Coupon Period";
+"bond_days_format" = "%d days";
+"bond_next_coupon" = "Next Coupon";
+"bond_maturity" = "Maturity";
+"bond_offer" = "Put Option Date";
+"bond_section_inputs" = "Calculation";
+"bond_price_percent" = "Price, % of Face";
+"bond_commission_percent" = "Commission, % of Trade";
+"bond_tax_percent" = "Tax, %";
+"bond_section_yield" = "Yield";
+"bond_schedule_loading" = "Loading the payment schedule…";
+"bond_enter_price_hint" = "Type the price from your broker's terminal — the yield is computed from the payment schedule.";
+"bond_accrued" = "Accrued Interest";
+"bond_dirty_price" = "Price incl. Accrued";
+"bond_ytm" = "Yield to Maturity";
+"bond_yield_to_offer" = "Yield to Put";
+"bond_current_yield" = "Current Yield";
+"bond_duration" = "Duration";
+"bond_years_format" = "%@ years";
+"bond_price_change" = "Price Change at +1 pp";
+"bond_section_deposit" = "Versus a Bank Deposit";
+"bond_deposit_rate" = "Deposit Rate, %";
+"bond_tax_amount" = "Tax over the Term";
+"bond_net_yield" = "After-Tax Yield";
+"bond_advantage" = "Bond Advantage";
+
+/* Bonds: price input mode, tracking, reliability, sorting */
+"bond_price_mode" = "Price Input";
+"bond_price_mode_money" = "In Currency";
+"bond_price_mode_percent" = "% of Face";
+"bond_price_money" = "Price, %@";
+"bond_track" = "Add to Favorites";
+"bond_untrack" = "Remove from Favorites";
+"bonds_sort_title" = "Sort";
+"bonds_sort_name" = "By Name";
+"bonds_sort_coupon" = "By Coupon";
+"bonds_sort_maturity" = "By Maturity";
+
+/* Bonds: reliability stars + maturity prefix */
+"bond_reliability" = "Reliability";
+"bond_reliability_accessibility" = "Reliability: %d of %d";
+"bond_maturity_until" = "until %@";

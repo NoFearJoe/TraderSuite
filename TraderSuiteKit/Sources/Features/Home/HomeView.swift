@@ -295,9 +295,10 @@ struct InstrumentIcon: View {
     }
 }
 
-private extension View {
+extension View {
     /// Surface behind a locally-generated instrument icon: Liquid Glass, tinted to
     /// the instrument's colour, on iOS/macOS 26+; a flat translucent fill before.
+    /// Internal — the bonds tab reuses it for its generated icons (`BondIcon`).
     @ViewBuilder
     func instrumentIconSurface(tint: Color, in shape: some Shape) -> some View {
         if #available(iOS 26.0, macOS 26.0, *) {

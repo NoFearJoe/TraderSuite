@@ -7,6 +7,7 @@ public enum PersistenceContainer {
     public static let schema = Schema([
         DepositEntity.self,
         WatchlistEntity.self,
+        BondEntity.self,
         CachedSpecEntity.self,
         CalcDraftEntity.self,
         TradeEntity.self,

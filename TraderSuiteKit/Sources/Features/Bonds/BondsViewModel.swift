@@ -1,0 +1,284 @@
+import Foundation
+import Observation
+import Core
+import ExchangeKit
+import Persistence
+
+/// Hashable snapshot of a bond, pushed as a navigation value (mirrors
+/// `InstrumentDetail` for futures). Built either from a tracked entity or
+/// straight from a search hit — the card opens the same way for both.
+public struct BondDetail: Sendable, Hashable {
+    public let exchange: ExchangeID
+    public let symbol: String
+    public let isin: String
+    public let displayName: String
+    public let currencyCode: String
+    public let faceValue: Decimal
+    public let couponValue: Decimal?
+    public let couponPercent: Decimal?
+    public let couponPeriodDays: Int?
+    public let nextCouponDate: Date?
+    public let maturityDate: Date?
+    public let offerDate: Date?
+    public let buybackPrice: Decimal?
+    public let accruedInterest: Decimal?
+    /// Exchange listing level (1 = top tier); nil = unknown.
+    public let listingLevel: Int?
+
+    public init?(entity: BondEntity) {
+        guard let exchange = ExchangeID(rawValue: entity.exchangeIDRaw) else { return nil }
+        self.exchange = exchange
+        self.symbol = entity.symbol
+        self.isin = entity.isin
+        self.displayName = entity.displayName
+        // Entities written before the SUR->RUB normalization may carry the
+        // legacy code — normalize at the display boundary too.
+        self.currencyCode = entity.currencyCode == "SUR" ? "RUB" : entity.currencyCode
+        self.faceValue = entity.faceValue
+        self.couponValue = entity.couponValue
+        self.couponPercent = entity.couponPercent
+        self.couponPeriodDays = entity.couponPeriodDays > 0 ? entity.couponPeriodDays : nil
+        self.nextCouponDate = entity.nextCouponDate
+        self.maturityDate = entity.maturityDate
+        self.offerDate = entity.offerDate
+        self.buybackPrice = entity.buybackPrice
+        self.accruedInterest = entity.accruedInterest
+        self.listingLevel = entity.listingLevel > 0 ? entity.listingLevel : nil
+    }
+
+    /// Snapshot a search hit, so the card can open before the bond is tracked.
+    public init(summary: BondSummary, exchange: ExchangeID) {
+        self.exchange = exchange
+        self.symbol = summary.symbol
+        self.isin = summary.isin ?? ""
+        self.displayName = summary.displayName
+        self.currencyCode = summary.currencyCode == "SUR" ? "RUB" : summary.currencyCode
+        self.faceValue = summary.faceValue
+        self.couponValue = summary.couponValue
+        self.couponPercent = summary.couponPercent
+        self.couponPeriodDays = summary.couponPeriodDays
+        self.nextCouponDate = summary.nextCouponDate
+        self.maturityDate = summary.maturityDate
+        self.offerDate = summary.offerDate
+        self.buybackPrice = summary.buybackPrice
+        self.accruedInterest = summary.accruedInterest
+        self.listingLevel = summary.listingLevel
+    }
+}
+
+/// How bond search results are ordered: a criterion plus a direction.
+/// Bonds missing the criterion's value always sink to the bottom, in either
+/// direction — "unknown" is never an interesting extreme.
+public struct BondSortOrder: Sendable, Hashable {
+    public enum Field: String, Sendable, CaseIterable {
+        case name
+        case coupon
+        case maturity
+    }
+
+    public var field: Field
+    public var ascending: Bool
+
+    public init(field: Field, ascending: Bool) {
+        self.field = field
+        self.ascending = ascending
+    }
+
+    /// Alphabetical, А->Я.
+    public static let `default` = BondSortOrder(field: .name, ascending: true)
+
+    /// The direction a field starts with when first selected: names read
+    /// naturally ascending; coupons are interesting highest-first; maturities
+    /// nearest-first.
+    public static func initialDirection(for field: Field) -> Bool {
+        switch field {
+        case .name, .maturity: return true
+        case .coupon: return false
+        }
+    }
+}
+
+/// Drives the bonds tab: the tracked-bond list and the search-to-add flow
+/// over the exchange's `BondProviding` capability. SwiftUI-free for unit testing.
+@MainActor
+@Observable
+public final class BondsViewModel {
+    private let store: BondStore
+    private let registry: ExchangeRegistry
+
+    public private(set) var bonds: [BondEntity] = []
+    public var errorMessage: String?
+
+    /// Bonds matching the current search query, in `sortOrder`.
+    public private(set) var searchResults: [BondSummary] = []
+    /// Ordering of the search results; changing it re-sorts the current hits.
+    public var sortOrder: BondSortOrder = .default {
+        didSet { searchResults = Self.sort(searchResults, by: sortOrder) }
+    }
+    /// True while the exchange's bond list is being fetched.
+    public private(set) var isSearching = false
+    /// The full bond list per exchange, cached so typing doesn't refetch.
+    private var listCache: [ExchangeID: [BondSummary]] = [:]
+
+    public init(store: BondStore, registry: ExchangeRegistry) {
+        self.store = store
+        self.registry = registry
+        reload()
+    }
+
+    public func reload() {
+        do {
+            bonds = try store.all()
+        } catch {
+            errorMessage = String(localized: "error_load_bonds")
+        }
+    }
+
+    public func bonds(for exchange: ExchangeID) -> [BondEntity] {
+        bonds.filter { $0.exchangeIDRaw == exchange.rawValue }
+    }
+
+    /// Free-tier caps count per exchange, like the futures watchlist.
+    public func count(for exchange: ExchangeID) -> Int {
+        bonds(for: exchange).count
+    }
+
+    public func isTracked(symbol: String, exchange: ExchangeID) -> Bool {
+        bonds.contains { $0.symbol == symbol && $0.exchangeIDRaw == exchange.rawValue }
+    }
+
+    /// Filter the exchange's bonds by a free-text query (name, symbol or ISIN).
+    /// Empty query clears the results. The list is fetched once and cached.
+    public func search(_ rawQuery: String, exchange: ExchangeID) async {
+        let query = rawQuery.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !query.isEmpty else {
+            searchResults = []
+            return
+        }
+        let all = await bondList(for: exchange)
+        let matches = all.filter {
+            $0.displayName.lowercased().contains(query)
+                || $0.symbol.lowercased().contains(query)
+                || ($0.isin?.lowercased().contains(query) ?? false)
+        }
+        searchResults = Self.sort(matches, by: sortOrder)
+    }
+
+    private static func sort(_ bonds: [BondSummary], by order: BondSortOrder) -> [BondSummary] {
+        switch order.field {
+        case .name:
+            return bonds.sorted {
+                let compared = $0.displayName.localizedCaseInsensitiveCompare($1.displayName)
+                guard compared != .orderedSame else { return $0.symbol < $1.symbol }
+                return order.ascending
+                    ? compared == .orderedAscending
+                    : compared == .orderedDescending
+            }
+        case .coupon:
+            return sortByOptional(bonds, ascending: order.ascending) { $0.couponPercent }
+        case .maturity:
+            return sortByOptional(bonds, ascending: order.ascending) { $0.maturityDate }
+        }
+    }
+
+    /// Sort by an optional key: missing values sink to the bottom in either
+    /// direction, ties fall back to the display name.
+    private static func sortByOptional<Value: Comparable>(
+        _ bonds: [BondSummary],
+        ascending: Bool,
+        key: (BondSummary) -> Value?
+    ) -> [BondSummary] {
+        bonds.sorted { lhs, rhs in
+            switch (key(lhs), key(rhs)) {
+            case let (l?, r?):
+                guard l != r else { return lhs.displayName < rhs.displayName }
+                return ascending ? l < r : l > r
+            case (_?, nil): return true
+            case (nil, _?): return false
+            case (nil, nil): return lhs.displayName < rhs.displayName
+            }
+        }
+    }
+
+    /// Track a bond picked from search results.
+    @discardableResult
+    public func add(_ summary: BondSummary, exchange: ExchangeID, now: Date = Date()) -> Bool {
+        do {
+            try store.add(
+                exchangeIDRaw: exchange.rawValue,
+                symbol: summary.symbol,
+                isin: summary.isin ?? "",
+                displayName: summary.displayName,
+                currencyCode: summary.currencyCode,
+                faceValue: summary.faceValue,
+                couponValue: summary.couponValue,
+                couponPercent: summary.couponPercent,
+                couponPeriodDays: summary.couponPeriodDays ?? 0,
+                nextCouponDate: summary.nextCouponDate,
+                maturityDate: summary.maturityDate,
+                offerDate: summary.offerDate,
+                buybackPrice: summary.buybackPrice,
+                accruedInterest: summary.accruedInterest,
+                listingLevel: summary.listingLevel ?? 0,
+                now: now
+            )
+            errorMessage = nil
+            reload()
+            return true
+        } catch {
+            errorMessage = String(localized: "error_add_bond")
+            return false
+        }
+    }
+
+    /// Remove the tracked bond with a symbol on an exchange, if present —
+    /// lets search results untrack by value without holding the entity.
+    /// Returns true when something was actually removed.
+    @discardableResult
+    public func removeTracked(symbol: String, exchange: ExchangeID) -> Bool {
+        guard let bond = bonds.first(where: {
+            $0.symbol == symbol && $0.exchangeIDRaw == exchange.rawValue
+        }) else { return false }
+        remove(bond)
+        return errorMessage == nil
+    }
+
+    public func remove(_ bond: BondEntity) {
+        do {
+            try store.delete(bond)
+            reload()
+        } catch {
+            errorMessage = String(localized: "error_remove_watchlist")
+        }
+    }
+
+    /// Reorder a displayed (per-exchange) slice after a drag (see `WatchlistViewModel.move`).
+    public func move(_ displayed: [BondEntity], from source: IndexSet, to destination: Int) {
+        var reordered = displayed
+        reordered.move(fromOffsets: source, toOffset: destination)
+        do {
+            try store.reorder(reordered)
+            reload()
+        } catch {
+            errorMessage = String(localized: "error_reorder_watchlist")
+        }
+    }
+
+    private func bondList(for exchange: ExchangeID) async -> [BondSummary] {
+        if let cached = listCache[exchange] { return cached }
+        guard let provider = await registry.bondProvider(for: exchange) else {
+            errorMessage = String(localized: "error_bonds_unavailable")
+            return []
+        }
+        isSearching = true
+        defer { isSearching = false }
+        do {
+            let list = try await provider.fetchBonds()
+            listCache[exchange] = list
+            return list
+        } catch {
+            errorMessage = String(localized: "error_load_bonds")
+            return []
+        }
+    }
+}

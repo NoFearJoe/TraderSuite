@@ -230,6 +230,87 @@ public final class TradeEntity {
     }
 }
 
+/// A bond the user tracks. Reference parameters are snapshotted from the
+/// exchange at add time (they are short exchange-published decimals, safe to
+/// store as `Decimal`); the payment schedule is cached as JSON with amounts in
+/// canonical strings — the SwiftData `Decimal` round trip is lossy (see the
+/// GOTCHA in CLAUDE.md), strings round-trip exactly.
+@Model
+public final class BondEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""      // ExchangeID.rawValue
+    public var symbol: String = ""             // exchange id, e.g. MOEX SECID
+    public var isin: String = ""
+    public var displayName: String = ""
+    public var currencyCode: String = ""
+    public var faceValue: Decimal = 0
+    /// Money per coupon payment; nil when the exchange doesn't publish it.
+    public var couponValue: Decimal?
+    /// Annual coupon rate in percent (e.g. 8.15).
+    public var couponPercent: Decimal?
+    /// Coupon period in days; 0 = unknown.
+    public var couponPeriodDays: Int = 0
+    public var nextCouponDate: Date?
+    public var maturityDate: Date?
+    public var offerDate: Date?
+    public var buybackPrice: Decimal?
+    /// Accrued coupon (НКД) per bond as published at add/refresh time.
+    public var accruedInterest: Decimal?
+    /// Exchange listing level (MOEX: 1 = top reliability tier); 0 = unknown.
+    public var listingLevel: Int = 0
+    /// JSON-encoded payment schedule (see `cashFlows()`/`setCashFlows(_:)`).
+    public var cashFlowsJSON: Data = Data()
+    /// When the cached schedule was last fetched; nil = never.
+    public var flowsUpdatedAt: Date?
+    public var createdAt: Date = Date()
+    /// User-defined position (drag-to-reorder), matching `WatchlistEntity`.
+    public var sortOrder: Int = 0
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        symbol: String = "",
+        isin: String = "",
+        displayName: String = "",
+        currencyCode: String = "",
+        faceValue: Decimal = 0,
+        couponValue: Decimal? = nil,
+        couponPercent: Decimal? = nil,
+        couponPeriodDays: Int = 0,
+        nextCouponDate: Date? = nil,
+        maturityDate: Date? = nil,
+        offerDate: Date? = nil,
+        buybackPrice: Decimal? = nil,
+        accruedInterest: Decimal? = nil,
+        listingLevel: Int = 0,
+        cashFlowsJSON: Data = Data(),
+        flowsUpdatedAt: Date? = nil,
+        createdAt: Date = Date(),
+        sortOrder: Int = 0
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.symbol = symbol
+        self.isin = isin
+        self.displayName = displayName
+        self.currencyCode = currencyCode
+        self.faceValue = faceValue
+        self.couponValue = couponValue
+        self.couponPercent = couponPercent
+        self.couponPeriodDays = couponPeriodDays
+        self.nextCouponDate = nextCouponDate
+        self.maturityDate = maturityDate
+        self.offerDate = offerDate
+        self.buybackPrice = buybackPrice
+        self.accruedInterest = accruedInterest
+        self.listingLevel = listingLevel
+        self.cashFlowsJSON = cashFlowsJSON
+        self.flowsUpdatedAt = flowsUpdatedAt
+        self.createdAt = createdAt
+        self.sortOrder = sortOrder
+    }
+}
+
 /// Cached contract specification fetched from an exchange adapter.
 @Model
 public final class CachedSpecEntity {

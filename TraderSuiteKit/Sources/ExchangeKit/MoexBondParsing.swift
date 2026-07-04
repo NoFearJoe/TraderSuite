@@ -34,6 +34,13 @@ enum MoexBondParsing {
         static let offerDate = "OFFERDATE"
         static let buybackPrice = "BUYBACKPRICE"
         static let accruedInterest = "ACCRUEDINT"
+        static let listLevel = "LISTLEVEL"
+    }
+
+    /// ISS uses the legacy "SUR" code for the ruble — normalize to ISO "RUB".
+    static func normalizeCurrency(_ raw: String?) -> String {
+        guard let raw, !raw.isEmpty else { return "RUB" }
+        return raw == "SUR" ? "RUB" : raw
     }
 
     /// ISS marks "no date" as "0000-00-00" — treat those as nil.
@@ -58,7 +65,7 @@ enum MoexBondParsing {
                 isin: row[Col.isin]?.stringValue,
                 displayName: row[Col.shortName]?.stringValue ?? secid,
                 faceValue: faceValue,
-                currencyCode: row[Col.faceUnit]?.stringValue ?? "SUR",
+                currencyCode: normalizeCurrency(row[Col.faceUnit]?.stringValue),
                 couponValue: row[Col.couponValue]?.decimalValue,
                 couponPercent: row[Col.couponPercent]?.decimalValue,
                 couponPeriodDays: periodDays,
@@ -66,7 +73,9 @@ enum MoexBondParsing {
                 maturityDate: parseOptionalDate(row[Col.maturityDate]),
                 offerDate: parseOptionalDate(row[Col.offerDate]),
                 buybackPrice: row[Col.buybackPrice]?.decimalValue,
-                accruedInterest: row[Col.accruedInterest]?.decimalValue
+                accruedInterest: row[Col.accruedInterest]?.decimalValue,
+                listingLevel: row[Col.listLevel]?.decimalValue
+                    .map { NSDecimalNumber(decimal: $0).intValue }
             )
         }
     }

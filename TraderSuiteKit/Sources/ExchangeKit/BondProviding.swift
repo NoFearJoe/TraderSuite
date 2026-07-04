@@ -23,6 +23,9 @@ public struct BondSummary: Sendable, Hashable {
     public let buybackPrice: Decimal?
     /// Accrued coupon (НКД) per bond, when the exchange publishes it.
     public let accruedInterest: Decimal?
+    /// Exchange listing level (MOEX: 1 = highest reliability tier, 3 = lowest);
+    /// nil when the exchange has no such concept.
+    public let listingLevel: Int?
 
     public init(
         symbol: String,
@@ -37,7 +40,8 @@ public struct BondSummary: Sendable, Hashable {
         maturityDate: Date?,
         offerDate: Date?,
         buybackPrice: Decimal?,
-        accruedInterest: Decimal?
+        accruedInterest: Decimal?,
+        listingLevel: Int? = nil
     ) {
         self.symbol = symbol
         self.isin = isin
@@ -52,6 +56,7 @@ public struct BondSummary: Sendable, Hashable {
         self.offerDate = offerDate
         self.buybackPrice = buybackPrice
         self.accruedInterest = accruedInterest
+        self.listingLevel = listingLevel
     }
 }
 

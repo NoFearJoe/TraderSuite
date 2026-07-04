@@ -35,11 +35,7 @@ public struct RootView: View {
             }
 
             Tab(value: AppTab.bonds) {
-                ComingSoonTab(
-                    titleKey: "tab_bonds",
-                    icon: AppTab.bonds.systemImage,
-                    descriptionKey: "bonds_placeholder_desc"
-                )
+                BondsView()
             } label: {
                 Label("tab_bonds", systemImage: AppTab.bonds.systemImage)
             }

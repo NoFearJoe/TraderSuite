@@ -14,7 +14,7 @@ extension MoexAdapter: BondProviding {
                     name: "securities.columns",
                     value: "SECID,ISIN,SHORTNAME,FACEVALUE,FACEUNIT,COUPONVALUE,"
                         + "COUPONPERCENT,COUPONPERIOD,NEXTCOUPON,MATDATE,OFFERDATE,"
-                        + "BUYBACKPRICE,ACCRUEDINT"
+                        + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL"
                 ),
             ]
         )

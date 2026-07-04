@@ -14,6 +14,8 @@ import Foundation
 /// A user-facing screen, reported via the `screen_view` event.
 public enum AnalyticsScreen: String {
     case home
+    case bonds
+    case bondDetail = "bond_detail"
     case instrumentInfo = "instrument_info"
     case lotCalc = "lot_calc"
     case averaging
@@ -94,6 +96,8 @@ public enum AnalyticsProperty: String {
 /// Stable values for the `.source` parameter, so funnels group cleanly.
 public enum AnalyticsSource: String {
     case search
+    case bondSearch = "bond_search"
+    case bondCard = "bond_card"
     case instrumentInfo = "instrument_info"
     case settings
     case proGate = "pro_gate"
@@ -103,6 +107,7 @@ public enum AnalyticsSource: String {
 /// Stable values for the `.feature` parameter on `paywall_blocked`.
 public enum AnalyticsFeature: String {
     case watchlist
+    case bonds
     case deposits
     case journal
     case pnlChart = "pnl_chart"

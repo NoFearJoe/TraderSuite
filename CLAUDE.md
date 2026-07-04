@@ -105,7 +105,20 @@ App          -> Features      @main, injects ModelContainer
   sizing reusing `PositionSizeResult`). Data via optional adapter capabilities
   `BondProviding`/`OptionChainProviding` (checked with `as?`; registry has
   `bondProvider(for:)`/`optionChainProvider(for:)`) — MOEX implements both over
-  ISS (`MoexBondParsing`/`MoexOptionParsing`). UI/persistence NOT started.
+  ISS (`MoexBondParsing`/`MoexOptionParsing`).
+- Navigation: asset-class tabs (`AppTab` + persisted `Router` in `AppEnvironment`,
+  `RootView` = TabView). Home tab = future widget dashboard (placeholder, hosts
+  Settings); each asset class keeps its own journal (futures journal stays in
+  the futures tab toolbar).
+- Bonds tab UI: DONE — `BondsView` (tracked list; search rows OPEN the card,
+  the trailing "+" adds — pro-gated by the watchlist cap; sort menu:
+  name/coupon/maturity) and `BondDetailView` (price typed in currency by
+  default with percent-of-face fallback -> YTM/offer yield/duration/tax vs
+  deposit, computed offline from the schedule cached on `BondEntity`; amounts
+  in the JSON cache are canonical strings due to the lossy-Decimal gotcha;
+  star in the toolbar tracks/untracks). Reliability = MOEX LISTLEVEL
+  (`BondSummary.listingLevel`); ISS's legacy "SUR" currency is normalized to
+  "RUB" in `MoexBondParsing`. Options tab UI: NOT started (placeholder).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes
