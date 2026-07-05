@@ -197,6 +197,25 @@ struct BondDetailViewModelTests {
         #expect(model.errorMessage != nil)
     }
 
+    @Test("Reinvestment simulation appears once a quantity is typed")
+    func reinvestmentOutput() async throws {
+        let flows = [
+            BondCashFlow(date: days(182), amount: 100, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 100, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 1000, kind: .principal),
+        ]
+        let model = try makeModel(flows: flows)
+        await model.loadFlows(now: now)
+        model.priceMode = .percent
+        model.priceText = "100"                          // dirty = 1000, no НКД
+        #expect(model.output(now: now)?.reinvestment == nil)
+
+        model.reinvestQuantityText = "10"
+        let result = try #require(model.output(now: now)?.reinvestment)
+        #expect(result.finalQuantity == 11)
+        #expect(result.finalCapital == 12_100)
+    }
+
     @Test("Draft snapshots and restores the inputs, including the price mode")
     func draftRoundTrip() throws {
         let model = try makeModel()
@@ -205,6 +224,7 @@ struct BondDetailViewModelTests {
         model.commissionText = "0,3"
         model.taxRateText = "15"
         model.depositRateText = "16"
+        model.reinvestQuantityText = "10"
 
         let draft = model.draft
         #expect(!draft.isEmpty)
@@ -220,6 +240,17 @@ struct BondDetailViewModelTests {
         #expect(restored.commissionText == "0,3")
         #expect(restored.taxRateText == "15")
         #expect(restored.depositRateText == "16")
+        #expect(restored.reinvestQuantityText == "10")
+    }
+
+    @Test("Drafts saved before the quantity field existed still decode")
+    func draftBackwardCompatible() throws {
+        let legacy = Data("""
+        {"isMoneyPrice":false,"priceText":"95","commissionText":"","taxRateText":"13","depositRateText":""}
+        """.utf8)
+        let decoded = try JSONDecoder().decode(BondCalcDraft.self, from: legacy)
+        #expect(decoded.priceText == "95")
+        #expect(decoded.reinvestQuantityText == nil)
     }
 
     @Test("A pristine card yields an empty draft; a changed tax alone does not")

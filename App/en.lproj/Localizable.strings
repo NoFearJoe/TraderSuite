@@ -2,7 +2,7 @@
 "inline_lot" = "lot.";
 
 /* HomeView */
-"watchlist_title" = "Watchlist";
+"watchlist_title" = "Futures";
 "settings_title" = "Settings";
 "search_futures_prompt" = "Search Futures";
 "empty_watchlist_title" = "Watchlist is Empty";
@@ -441,3 +441,15 @@
 "bond_floater_warning" = "Some coupons of this issue are not set yet (floating rate). The yield is an estimate and may be understated.";
 "bond_tax_disclaimer" = "Tax is simplified: a flat rate on coupons and on the gain at maturity. Long-term holding relief is not applied.";
 "error_refresh_bond" = "Failed to refresh the bond data.";
+
+
+/* Bond card: coupon reinvestment into the same bond */
+"bond_section_reinvest" = "Coupon Reinvestment";
+"bond_reinvest_quantity" = "Quantity";
+"bond_reinvest_investment" = "Invested";
+"bond_reinvest_final" = "Capital at Maturity";
+"bond_reinvest_quantity_final" = "Bonds at Maturity";
+"bond_reinvest_quantity_change" = "%d (+%d)";
+"bond_reinvest_yield" = "Effective Annual Yield";
+"bond_reinvest_idle" = "Without Reinvestment";
+"bond_reinvest_assumption" = "Model: every coupon buys more of this bond at the current price incl. accrued interest. The price is assumed constant until maturity.";

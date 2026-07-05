@@ -116,6 +116,7 @@ private struct BondDetailForm: View {
 
             yieldSection(output)
             depositSection(output)
+            reinvestSection(output)
         }
         .refreshable { await model.refresh() }
         .dismissKeyboardOnTap()
@@ -298,6 +299,48 @@ private struct BondDetailForm: View {
                     }
                 }
             }
+        }
+    }
+
+    /// Coupon reinvestment INTO THIS BOND, simulated over its real schedule.
+    @ViewBuilder
+    private func reinvestSection(_ output: BondDetailViewModel.Output?) -> some View {
+        Section {
+            DecimalField(
+                String(localized: "bond_reinvest_quantity"),
+                text: $model.reinvestQuantityText,
+                accessibilityID: "bond.reinvestQuantity"
+            )
+            if let result = output?.reinvestment {
+                ResultRow(
+                    String(localized: "bond_reinvest_investment"),
+                    formatMoney(result.initialInvestment, currencyCode: detail.currencyCode)
+                )
+                ResultRow(
+                    String(localized: "bond_reinvest_final"),
+                    formatMoney(result.finalCapital, currencyCode: detail.currencyCode)
+                )
+                ResultRow(
+                    String(localized: "bond_reinvest_quantity_final"),
+                    String(
+                        format: String(localized: "bond_reinvest_quantity_change"),
+                        result.finalQuantity, result.purchasedQuantity
+                    )
+                )
+                ResultRow(String(localized: "bond_reinvest_yield"), rate(result.effectiveAnnualYield))
+                ResultRow(
+                    String(localized: "bond_reinvest_idle"),
+                    formatMoney(
+                        result.finalCapitalWithoutReinvestment,
+                        currencyCode: detail.currencyCode
+                    )
+                )
+            }
+        } header: {
+            Text("bond_section_reinvest")
+        } footer: {
+            // The constant-price assumption must be visible next to the numbers.
+            Text("bond_reinvest_assumption")
         }
     }
 

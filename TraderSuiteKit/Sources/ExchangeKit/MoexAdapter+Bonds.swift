@@ -8,7 +8,7 @@ extension MoexAdapter: BondProviding {
     private static let bondColumns =
         "SECID,ISIN,SHORTNAME,FACEVALUE,FACEUNIT,COUPONVALUE,"
         + "COUPONPERCENT,COUPONPERIOD,NEXTCOUPON,MATDATE,OFFERDATE,"
-        + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL"
+        + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL,SECTYPE"
 
     public func fetchBonds() async throws -> [BondSummary] {
         let document = try await client.fetchDocument(

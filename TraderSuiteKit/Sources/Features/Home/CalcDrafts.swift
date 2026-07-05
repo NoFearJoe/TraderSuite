@@ -34,12 +34,15 @@ struct BondCalcDraft: Codable, Equatable {
     var commissionText: String = ""
     var taxRateText: String = defaultTaxText
     var depositRateText: String = ""
+    /// Optional so drafts saved before this field existed still decode.
+    var reinvestQuantityText: String?
 
     /// Nothing worth restoring — every field is blank or at its default.
     var isEmpty: Bool {
         priceText.trimmingCharacters(in: .whitespaces).isEmpty
             && commissionText.trimmingCharacters(in: .whitespaces).isEmpty
             && depositRateText.trimmingCharacters(in: .whitespaces).isEmpty
+            && (reinvestQuantityText ?? "").trimmingCharacters(in: .whitespaces).isEmpty
             && taxRateText == Self.defaultTaxText
     }
 }

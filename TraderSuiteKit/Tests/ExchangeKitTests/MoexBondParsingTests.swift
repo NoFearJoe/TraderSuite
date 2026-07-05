@@ -11,13 +11,13 @@ struct MoexBondParsingTests {
     private let bondsJSON = """
     {
       "securities": {
-        "columns": ["SECID","ISIN","SHORTNAME","FACEVALUE","FACEUNIT","COUPONVALUE","COUPONPERCENT","COUPONPERIOD","NEXTCOUPON","MATDATE","OFFERDATE","BUYBACKPRICE","ACCRUEDINT","LISTLEVEL"],
+        "columns": ["SECID","ISIN","SHORTNAME","FACEVALUE","FACEUNIT","COUPONVALUE","COUPONPERCENT","COUPONPERIOD","NEXTCOUPON","MATDATE","OFFERDATE","BUYBACKPRICE","ACCRUEDINT","LISTLEVEL","SECTYPE"],
         "data": [
-          ["SU26238RMFS4","RU000A1038V6","ОФЗ 26238",1000,"SUR",35.4,7.1,182,"2026-12-02","2041-05-15","0000-00-00",null,17.7,1],
-          ["SU26238RMFS4","RU000A1038V6","ОФЗ 26238",1000,"SUR",35.4,7.1,182,"2026-12-02","2041-05-15","0000-00-00",null,17.7,1],
-          ["RU000A105EX7","RU000A105EX7","Корп БО-01",1000,"SUR",45.2,9.0,91,"2026-08-10","2028-08-10","2026-08-10",1000,5.2,3],
-          [null,"RU0","broken",1000,"SUR",null,null,null,null,null,null,null,null,null],
-          ["NOFACE","RU1","no face value",null,"SUR",null,null,null,null,null,null,null,null,null]
+          ["SU26238RMFS4","RU000A1038V6","ОФЗ 26238",1000,"SUR",35.4,7.1,182,"2026-12-02","2041-05-15","0000-00-00",null,17.7,1,"3"],
+          ["SU26238RMFS4","RU000A1038V6","ОФЗ 26238",1000,"SUR",35.4,7.1,182,"2026-12-02","2041-05-15","0000-00-00",null,17.7,1,"3"],
+          ["RU000A105EX7","RU000A105EX7","Корп БО-01",1000,"SUR",45.2,9.0,91,"2026-08-10","2028-08-10","2026-08-10",1000,5.2,3,"8"],
+          [null,"RU0","broken",1000,"SUR",null,null,null,null,null,null,null,null,null,null],
+          ["NOFACE","RU1","no face value",null,"SUR",null,null,null,null,null,null,null,null,null,null]
         ]
       }
     }
@@ -60,6 +60,7 @@ struct MoexBondParsingTests {
         #expect(ofz.faceValue == 1000)
         #expect(ofz.currencyCode == "RUB")   // ISS's legacy "SUR" is normalized
         #expect(ofz.listingLevel == 1)
+        #expect(ofz.category == .government)
         #expect(ofz.couponValue == Decimal(string: "35.4"))
         #expect(ofz.couponPercent == Decimal(string: "7.1"))
         #expect(ofz.couponPeriodDays == 182)
@@ -76,6 +77,19 @@ struct MoexBondParsingTests {
         #expect(corporate.offerDate == MoexParsing.parseDate("2026-08-10"))
         #expect(corporate.buybackPrice == 1000)
         #expect(corporate.listingLevel == 3)
+        #expect(corporate.category == .corporate)
+    }
+
+    @Test("SECTYPE codes map onto the coarse categories")
+    func categoryMapping() {
+        #expect(MoexBondParsing.category(fromSecType: "3") == .government)
+        #expect(MoexBondParsing.category(fromSecType: "4") == .regional)
+        #expect(MoexBondParsing.category(fromSecType: "C") == .regional)
+        #expect(MoexBondParsing.category(fromSecType: "6") == .corporate)
+        #expect(MoexBondParsing.category(fromSecType: "7") == .corporate)
+        #expect(MoexBondParsing.category(fromSecType: "8") == .corporate)
+        #expect(MoexBondParsing.category(fromSecType: "1") == nil)
+        #expect(MoexBondParsing.category(fromSecType: nil) == nil)
     }
 
     @Test("Parses the cash-flow schedule, skipping undetermined coupons")

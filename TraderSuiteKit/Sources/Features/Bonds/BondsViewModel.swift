@@ -27,6 +27,8 @@ public struct BondDetail: Sendable, Hashable {
     public let accruedAsOf: Date?
     /// Exchange listing level (1 = top tier); nil = unknown.
     public let listingLevel: Int?
+    /// Issuer category (drives the icon); nil = unknown.
+    public let category: BondCategory?
 
     public init?(entity: BondEntity) {
         guard let exchange = ExchangeID(rawValue: entity.exchangeIDRaw) else { return nil }
@@ -48,6 +50,7 @@ public struct BondDetail: Sendable, Hashable {
         self.accruedInterest = entity.accruedInterest
         self.accruedAsOf = entity.snapshotUpdatedAt
         self.listingLevel = entity.listingLevel > 0 ? entity.listingLevel : nil
+        self.category = BondCategory(rawValue: entity.categoryRaw)
     }
 
     /// Snapshot a search hit, so the card can open before the bond is tracked.
@@ -70,6 +73,7 @@ public struct BondDetail: Sendable, Hashable {
         self.accruedInterest = summary.accruedInterest
         self.accruedAsOf = accruedAsOf
         self.listingLevel = summary.listingLevel
+        self.category = summary.category
     }
 }
 
@@ -227,6 +231,7 @@ public final class BondsViewModel {
                 buybackPrice: summary.buybackPrice,
                 accruedInterest: summary.accruedInterest,
                 listingLevel: summary.listingLevel ?? 0,
+                categoryRaw: summary.category?.rawValue ?? "",
                 now: now
             )
             errorMessage = nil

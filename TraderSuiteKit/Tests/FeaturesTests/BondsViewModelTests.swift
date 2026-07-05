@@ -57,7 +57,8 @@ func sampleBondSummary(
         offerDate: nil,
         buybackPrice: nil,
         accruedInterest: d("17.7"),
-        listingLevel: listingLevel
+        listingLevel: listingLevel,
+        category: .government
     )
 }
 
@@ -104,6 +105,16 @@ struct BondsViewModelTests {
         #expect(bond.couponPeriodDays == 182)
         #expect(bond.isin == "RU000A1038V6")
         #expect(bond.listingLevel == 1)
+        #expect(bond.categoryRaw == "government")
+        #expect(BondDetail(entity: bond)?.category == .government)
+    }
+
+    @Test("Icon artwork follows the issuer category, letter fallback otherwise")
+    func iconArtwork() {
+        #expect(BondIcon.artwork(for: .government)?.systemName == "building.columns")
+        #expect(BondIcon.artwork(for: .regional)?.systemName == "building.2")
+        #expect(BondIcon.artwork(for: .corporate)?.systemName == "briefcase")
+        #expect(BondIcon.artwork(for: nil) == nil)
     }
 
     @Test("Sort order applies to search results and re-sorts on change")

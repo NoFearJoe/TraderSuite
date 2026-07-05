@@ -35,6 +35,19 @@ enum MoexBondParsing {
         static let buybackPrice = "BUYBACKPRICE"
         static let accruedInterest = "ACCRUEDINT"
         static let listLevel = "LISTLEVEL"
+        static let secType = "SECTYPE"
+    }
+
+    /// Verified MOEX SECTYPE codes on the bonds market:
+    ///   3 = ОФЗ, 4 = субфедеральные, C = муниципальные,
+    ///   6 = корпоративные, 7 = МФО, 8 = биржевые (корпоративные программы).
+    static func category(fromSecType raw: String?) -> BondCategory? {
+        switch raw {
+        case "3":           return .government
+        case "4", "C":      return .regional
+        case "6", "7", "8": return .corporate
+        default:            return nil
+        }
     }
 
     /// ISS uses the legacy "SUR" code for the ruble — normalize to ISO "RUB".
@@ -75,7 +88,8 @@ enum MoexBondParsing {
                 buybackPrice: row[Col.buybackPrice]?.decimalValue,
                 accruedInterest: row[Col.accruedInterest]?.decimalValue,
                 listingLevel: row[Col.listLevel]?.decimalValue
-                    .map { NSDecimalNumber(decimal: $0).intValue }
+                    .map { NSDecimalNumber(decimal: $0).intValue },
+                category: category(fromSecType: row[Col.secType]?.stringValue)
             )
         }
     }

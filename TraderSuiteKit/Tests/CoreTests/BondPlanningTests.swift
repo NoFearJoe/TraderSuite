@@ -137,7 +137,59 @@ struct BondPlanningTests {
         }
     }
 
-    // MARK: - Reinvestment
+    // MARK: - Reinvestment into the same bond
+
+    @Test("Coupons buy more bonds; later payouts scale with the grown position")
+    func reinvestmentSimulation() throws {
+        // 10 bonds at 1000: the 100-per-bond coupon at 6 months buys 1 more
+        // bond; at maturity 11 bonds pay coupon + principal.
+        let flows = [
+            BondCashFlow(date: days(182), amount: 100, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 100, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 1000, kind: .principal),
+        ]
+        let result = try BondReinvestment.simulate(
+            quantity: 10, dirtyPrice: 1000, flows: flows, settlement: settlement
+        )
+        #expect(result.initialInvestment == 10_000)
+        #expect(result.finalQuantity == 11)
+        #expect(result.purchasedQuantity == 1)
+        #expect(result.finalCapital == 12_100)          // 11 × (100 + 1000)
+        #expect(result.finalCapitalWithoutReinvestment == 12_000)
+        // 10,000 -> 12,100 over exactly one year.
+        #expect(approx(result.effectiveAnnualYield, d("0.21"), tolerance: d("0.000001")))
+    }
+
+    @Test("A coupon smaller than the price just piles up as cash")
+    func reinvestmentTooSmallToBuy() throws {
+        let flows = [
+            BondCashFlow(date: days(182), amount: 50, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 50, kind: .coupon),
+            BondCashFlow(date: days(365), amount: 1000, kind: .principal),
+        ]
+        let result = try BondReinvestment.simulate(
+            quantity: 1, dirtyPrice: 950, flows: flows, settlement: settlement
+        )
+        #expect(result.finalQuantity == 1)
+        #expect(result.finalCapital == 1100)
+        #expect(result.finalCapital == result.finalCapitalWithoutReinvestment)
+    }
+
+    @Test("Reinvestment simulation validates its inputs")
+    func reinvestmentValidates() {
+        let flows = [BondCashFlow(date: days(365), amount: 1000, kind: .principal)]
+        #expect(throws: CalculationError.self) {
+            _ = try BondReinvestment.simulate(quantity: 0, dirtyPrice: 1000, flows: flows, settlement: settlement)
+        }
+        #expect(throws: CalculationError.self) {
+            _ = try BondReinvestment.simulate(quantity: 1, dirtyPrice: 0, flows: flows, settlement: settlement)
+        }
+        #expect(throws: CalculationError.self) {
+            _ = try BondReinvestment.simulate(quantity: 1, dirtyPrice: 1000, flows: [], settlement: settlement)
+        }
+    }
+
+    // MARK: - Compound interest
 
     @Test("Compound future value is exact Decimal")
     func compounding() throws {

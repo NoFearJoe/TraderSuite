@@ -1,6 +1,18 @@
 import Foundation
 import Core
 
+/// Issuer category of a bond, for iconography and (later) filtering.
+/// Coarse on purpose — exchanges classify differently; adapters map their
+/// native codes onto these three.
+public enum BondCategory: String, Sendable, Hashable, CaseIterable {
+    /// Sovereign debt (MOEX: ОФЗ).
+    case government
+    /// Regional and municipal issues.
+    case regional
+    /// Corporate issues, including exchange-listed programs.
+    case corporate
+}
+
 /// Lightweight description of a listed bond, returned when listing the market.
 /// The full payment schedule is fetched separately as `[BondCashFlow]`.
 public struct BondSummary: Sendable, Hashable {
@@ -26,6 +38,8 @@ public struct BondSummary: Sendable, Hashable {
     /// Exchange listing level (MOEX: 1 = highest reliability tier, 3 = lowest);
     /// nil when the exchange has no such concept.
     public let listingLevel: Int?
+    /// Issuer category; nil when the exchange code didn't map.
+    public let category: BondCategory?
 
     public init(
         symbol: String,
@@ -41,7 +55,8 @@ public struct BondSummary: Sendable, Hashable {
         offerDate: Date?,
         buybackPrice: Decimal?,
         accruedInterest: Decimal?,
-        listingLevel: Int? = nil
+        listingLevel: Int? = nil,
+        category: BondCategory? = nil
     ) {
         self.symbol = symbol
         self.isin = isin
@@ -57,6 +72,7 @@ public struct BondSummary: Sendable, Hashable {
         self.buybackPrice = buybackPrice
         self.accruedInterest = accruedInterest
         self.listingLevel = listingLevel
+        self.category = category
     }
 }
 

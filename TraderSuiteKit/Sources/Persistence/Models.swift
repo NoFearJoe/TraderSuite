@@ -258,6 +258,9 @@ public final class BondEntity {
     public var accruedInterest: Decimal?
     /// Exchange listing level (MOEX: 1 = top reliability tier); 0 = unknown.
     public var listingLevel: Int = 0
+    /// Issuer category as a raw string (`ExchangeKit.BondCategory.rawValue`);
+    /// "" = unknown. Raw so `Persistence` stays independent of `ExchangeKit`.
+    public var categoryRaw: String = ""
     /// JSON-encoded payment schedule (see `cashFlows()`/`setCashFlows(_:)`).
     public var cashFlowsJSON: Data = Data()
     /// When the cached schedule was last fetched; nil = never.
@@ -289,6 +292,7 @@ public final class BondEntity {
         buybackPrice: Decimal? = nil,
         accruedInterest: Decimal? = nil,
         listingLevel: Int = 0,
+        categoryRaw: String = "",
         cashFlowsJSON: Data = Data(),
         flowsUpdatedAt: Date? = nil,
         hasUndeterminedCoupons: Bool = false,
@@ -312,6 +316,7 @@ public final class BondEntity {
         self.buybackPrice = buybackPrice
         self.accruedInterest = accruedInterest
         self.listingLevel = listingLevel
+        self.categoryRaw = categoryRaw
         self.cashFlowsJSON = cashFlowsJSON
         self.flowsUpdatedAt = flowsUpdatedAt
         self.hasUndeterminedCoupons = hasUndeterminedCoupons

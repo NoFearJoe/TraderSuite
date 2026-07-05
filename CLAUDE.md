@@ -123,8 +123,12 @@ App          -> Features      @main, injects ModelContainer
   a published НКД older than 24h is recomputed from the cached schedule
   (`BondEntity.snapshotUpdatedAt`); the card is pull-to-refreshable via
   `BondProviding.fetchBond(symbol:)`; the tax simplification (flat rate, no
-  ЛДВ) is disclosed in the deposit-comparison footer. Options tab UI: NOT
-  started (placeholder).
+  ЛДВ) is disclosed in the deposit-comparison footer. Card inputs are drafted
+  via `CalcDraftStore` (`CalcKind.bond`). Coupon reinvestment is PER-BOND, on
+  the card: `Core.BondReinvestment.simulate` walks the bond's real schedule
+  (each payout buys more of the same bond at the entered dirty price —
+  constant-price assumption disclosed in the section footer). Options tab UI:
+  NOT started (placeholder).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes
@@ -211,6 +215,9 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
 ```
 - The list has one row PER TRADING BOARD — dedupe by SECID (first wins).
 - "No date" is the string `"0000-00-00"`, not null.
+- SECTYPE (verified live): 3=ОФЗ, 4=субфедеральные, C=муниципальные,
+  6=корпоративные, 7=МФО, 8=биржевые -> mapped to the coarse
+  `BondCategory` (government/regional/corporate), which drives `BondIcon`.
 - Schedules: `securities/{secid}/bondization` (blocks `coupons`/`amortizations`,
   LOWERCASE columns, `value_rub`), paginated `limit<=100&start=N` — page until a
   short page. Floater coupons that are not set yet have `value: null` — skip them.

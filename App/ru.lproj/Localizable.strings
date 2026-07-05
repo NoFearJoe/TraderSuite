@@ -2,7 +2,7 @@
 "inline_lot" = "лот.";
 
 /* HomeView */
-"watchlist_title" = "Мои фьючерсы";
+"watchlist_title" = "Фьючерсы";
 "settings_title" = "Настройки";
 "search_futures_prompt" = "Поиск фьючерсов";
 "empty_watchlist_title" = "Список пуст";
@@ -441,3 +441,15 @@
 "bond_floater_warning" = "У выпуска есть купоны с ещё не определённой ставкой (флоатер). Доходность оценочная и может быть занижена.";
 "bond_tax_disclaimer" = "Налог рассчитан упрощённо: единая ставка на купоны и прирост к погашению. Льгота долгосрочного владения (ЛДВ) не учитывается.";
 "error_refresh_bond" = "Не удалось обновить данные облигации.";
+
+
+/* Bond card: coupon reinvestment into the same bond */
+"bond_section_reinvest" = "Реинвестирование купонов";
+"bond_reinvest_quantity" = "Количество, шт.";
+"bond_reinvest_investment" = "Вложения";
+"bond_reinvest_final" = "Капитал к погашению";
+"bond_reinvest_quantity_final" = "Бумаг к погашению";
+"bond_reinvest_quantity_change" = "%d (+%d)";
+"bond_reinvest_yield" = "Эффективная доходность";
+"bond_reinvest_idle" = "Без реинвестирования";
+"bond_reinvest_assumption" = "Модель: каждый купон докупает эту же облигацию по текущей цене с НКД. Цена считается неизменной до погашения.";

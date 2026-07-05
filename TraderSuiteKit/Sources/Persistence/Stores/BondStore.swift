@@ -59,6 +59,7 @@ public struct BondStore {
         buybackPrice: Decimal?,
         accruedInterest: Decimal?,
         listingLevel: Int = 0,
+        categoryRaw: String = "",
         now: Date = .now
     ) throws -> BondEntity {
         if let existing = try bond(symbol: symbol, exchangeIDRaw: exchangeIDRaw) {
@@ -75,6 +76,7 @@ public struct BondStore {
             existing.buybackPrice = buybackPrice
             existing.accruedInterest = accruedInterest
             existing.listingLevel = listingLevel
+            existing.categoryRaw = categoryRaw
             existing.snapshotUpdatedAt = now
             try context.save()
             return existing
@@ -95,6 +97,7 @@ public struct BondStore {
             buybackPrice: buybackPrice,
             accruedInterest: accruedInterest,
             listingLevel: listingLevel,
+            categoryRaw: categoryRaw,
             snapshotUpdatedAt: now,
             createdAt: now
         )

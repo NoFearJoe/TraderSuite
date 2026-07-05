@@ -60,6 +60,7 @@ public struct BondsView: View {
             }
         }
     }
+
 }
 
 // MARK: - Content
@@ -144,7 +145,11 @@ private struct BondRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            BondIcon(displayName: bond.displayName, symbol: bond.symbol)
+            BondIcon(
+                category: BondCategory(rawValue: bond.categoryRaw),
+                displayName: bond.displayName,
+                symbol: bond.symbol
+            )
             VStack(alignment: .leading, spacing: 2) {
                 Text(bond.displayName).font(.headline)
                 Text(bond.isin.isEmpty ? bond.symbol : bond.isin)

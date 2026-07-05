@@ -40,6 +40,8 @@ public final class BondDetailViewModel {
     public var taxRateText = BondCalcDraft.defaultTaxText
     /// Bank-deposit annual rate in percent, for the comparison block.
     public var depositRateText = ""
+    /// How many bonds to buy for the coupon-reinvestment simulation.
+    public var reinvestQuantityText = ""
 
     // MARK: Draft persistence
 
@@ -50,7 +52,8 @@ public final class BondDetailViewModel {
             priceText: priceText,
             commissionText: commissionText,
             taxRateText: taxRateText,
-            depositRateText: depositRateText
+            depositRateText: depositRateText,
+            reinvestQuantityText: reinvestQuantityText
         )
     }
 
@@ -60,6 +63,7 @@ public final class BondDetailViewModel {
         commissionText = draft.commissionText
         taxRateText = draft.taxRateText
         depositRateText = draft.depositRateText
+        reinvestQuantityText = draft.reinvestQuantityText ?? ""
     }
 
     // MARK: Schedule
@@ -217,6 +221,7 @@ public final class BondDetailViewModel {
                         buybackPrice: detail.buybackPrice,
                         accruedInterest: detail.accruedInterest,
                         listingLevel: detail.listingLevel ?? 0,
+                        categoryRaw: detail.category?.rawValue ?? "",
                         now: now
                     )
                 }
@@ -346,6 +351,9 @@ public final class BondDetailViewModel {
         public let taxAmount: Decimal?
         public let netAnnualYield: Decimal?
         public let advantageOverDeposit: Decimal?
+        /// Coupon-reinvestment simulation for the typed quantity, walked
+        /// through this bond's actual schedule.
+        public let reinvestment: BondReinvestmentResult?
     }
 
     /// nil until the price is typed and the schedule is loaded.
@@ -411,6 +419,17 @@ public final class BondDetailViewModel {
             )
         }
 
+        var reinvestment: BondReinvestmentResult?
+        if let quantityDecimal = parseDecimal(reinvestQuantityText),
+           quantityDecimal >= 1 {
+            reinvestment = try? BondReinvestment.simulate(
+                quantity: NSDecimalNumber(decimal: quantityDecimal).intValue,
+                dirtyPrice: dirty,
+                flows: flows,
+                settlement: now
+            )
+        }
+
         return Output(
             accrued: accrued,
             dirtyPrice: dirty,
@@ -422,7 +441,8 @@ public final class BondDetailViewModel {
             priceChangePlus1pp: priceChange,
             taxAmount: holding?.tax,
             netAnnualYield: holding?.netAnnualYield,
-            advantageOverDeposit: advantage
+            advantageOverDeposit: advantage,
+            reinvestment: reinvestment
         )
     }
 }
