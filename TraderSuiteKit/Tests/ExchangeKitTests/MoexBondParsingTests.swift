@@ -92,15 +92,21 @@ struct MoexBondParsingTests {
         #expect(MoexBondParsing.category(fromSecType: nil) == nil)
     }
 
-    @Test("Parses the cash-flow schedule, skipping undetermined coupons")
+    @Test("Undetermined floater coupons are estimated from the last known value")
     func parsesCashFlows() throws {
         let page = MoexBondParsing.parseCashFlows(try decode(bondizationJSON))
         // Row count reflects the raw page size (drives pagination)...
         #expect(page.rowCount == 3)
-        // ...but only determined, dated flows survive: 1 coupon + 1 principal.
-        #expect(page.flows.count == 2)
-        // The dated-but-valueless floater coupon is counted, not silently lost.
+        // ...dated flows survive: known coupon + ESTIMATED coupon + principal.
+        #expect(page.flows.count == 3)
+        // The valueless floater coupon is counted AND projected, not lost.
         #expect(page.undeterminedCoupons == 1)
+        #expect(page.lastKnownCouponValue == Decimal(string: "35.4"))
+
+        let estimated = try #require(page.flows.first { $0.isEstimated })
+        #expect(estimated.amount == Decimal(string: "35.4"))    // last known value
+        #expect(estimated.date == MoexParsing.parseDate("2027-06-02"))
+        #expect(estimated.kind == .coupon)
 
         let coupon = try #require(page.flows.first { $0.kind == .coupon })
         #expect(coupon.amount == Decimal(string: "35.4"))
@@ -109,6 +115,24 @@ struct MoexBondParsingTests {
         let principal = try #require(page.flows.first { $0.kind == .principal })
         #expect(principal.amount == 1000)
         #expect(principal.date == MoexParsing.parseDate("2041-05-15"))
+    }
+
+    @Test("The estimation seed carries across pages")
+    func estimationSeed() throws {
+        let onlyNulls = """
+        { "coupons": { "columns": ["coupondate","value","value_rub"], "data": [["2027-01-01",null,null]] } }
+        """
+        // First page of a floater with nothing known yet: no basis to estimate.
+        let unseeded = MoexBondParsing.parseCashFlows(try decode(onlyNulls))
+        #expect(unseeded.flows.isEmpty)
+        #expect(unseeded.undeterminedCoupons == 1)
+
+        // A later page continues from the previous page's last known value.
+        let seeded = MoexBondParsing.parseCashFlows(
+            try decode(onlyNulls), previousKnownCouponValue: 14
+        )
+        #expect(seeded.flows.first?.isEstimated == true)
+        #expect(seeded.flows.first?.amount == 14)
     }
 
     @Test("Parsed flows feed BondMath directly")

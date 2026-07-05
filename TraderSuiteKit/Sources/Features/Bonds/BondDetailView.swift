@@ -34,7 +34,10 @@ struct BondDetailView: View {
         .task {
             if model == nil {
                 let created = BondDetailViewModel(
-                    detail: detail, store: env.bonds, registry: env.registry
+                    detail: detail,
+                    store: env.bonds,
+                    portfolioStore: env.portfolios,
+                    registry: env.registry
                 )
                 loadDraft(into: created)
                 model = created
@@ -303,9 +306,24 @@ private struct BondDetailForm: View {
         }
     }
 
-    /// The bond's portfolio position — feeds the Portfolio screen's calendar.
+    /// The bond's position in one of the portfolios — the picker chooses
+    /// which, the field edits that portfolio's quantity.
     private var portfolioSection: some View {
         Section {
+            if model.portfolios.count > 1 {
+                Picker(
+                    String(localized: "bond_portfolio_picker"),
+                    selection: Binding(
+                        get: { model.selectedPortfolioID },
+                        set: { model.selectedPortfolioID = $0 }
+                    )
+                ) {
+                    ForEach(model.portfolios, id: \.id) { portfolio in
+                        Text(portfolio.name).tag(Optional(portfolio.id))
+                    }
+                }
+                .accessibilityIdentifier("bond.portfolioPicker")
+            }
             DecimalField(
                 String(localized: "bond_portfolio_quantity"),
                 text: Binding(
@@ -330,6 +348,17 @@ private struct BondDetailForm: View {
                 text: $model.reinvestQuantityText,
                 accessibilityID: "bond.reinvestQuantity"
             )
+            // A typed quantity that produces nothing needs an explanation:
+            // either the price above is missing or the quantity is invalid.
+            if !model.reinvestQuantityText.trimmingCharacters(in: .whitespaces).isEmpty,
+               output?.reinvestment == nil {
+                Text(output == nil
+                    ? "bond_reinvest_error_price"
+                    : "bond_reinvest_error_quantity")
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .accessibilityIdentifier("bond.reinvestError")
+            }
             if let result = output?.reinvestment {
                 ResultRow(
                     String(localized: "bond_reinvest_investment"),

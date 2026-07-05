@@ -15,10 +15,15 @@ public struct BondCashFlow: Sendable, Hashable {
     /// Money paid per bond on `date`, in the bond's currency.
     public let amount: Decimal
     public let kind: Kind
+    /// True when the amount is an estimate — e.g. a floater coupon the
+    /// exchange hasn't set yet, projected from the last known one. Estimated
+    /// flows keep yield math meaningful but must be marked in the UI.
+    public let isEstimated: Bool
 
-    public init(date: Date, amount: Decimal, kind: Kind) {
+    public init(date: Date, amount: Decimal, kind: Kind, isEstimated: Bool = false) {
         self.date = date
         self.amount = amount
         self.kind = kind
+        self.isEstimated = isEstimated
     }
 }

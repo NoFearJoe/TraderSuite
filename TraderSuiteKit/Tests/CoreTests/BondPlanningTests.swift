@@ -109,6 +109,54 @@ struct BondPlanningTests {
         #expect(calendar[1].sources == ["A"])
     }
 
+    @Test("Weekend payouts shift to the next business day and merge there")
+    func weekendShift() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Moscow")!
+        func mskDay(_ y: Int, _ m: Int, _ d: Int) -> Date {
+            calendar.date(from: DateComponents(year: y, month: m, day: d))!
+        }
+        // 2026-07-05 is a Sunday, 2026-07-06 the following Monday.
+        let sundayBond = BondHolding(name: "Воскресная", quantity: 10, flows: [
+            BondCashFlow(date: mskDay(2026, 7, 5), amount: 10, kind: .coupon),
+        ])
+        let mondayBond = BondHolding(name: "Понедельничная", quantity: 1, flows: [
+            BondCashFlow(date: mskDay(2026, 7, 6), amount: 50, kind: .coupon),
+        ])
+
+        // "Now" is Sunday midday: the Sunday-dated coupon actually pays on
+        // Monday, so it must stay in the calendar, merged with Monday's.
+        let now = mskDay(2026, 7, 5).addingTimeInterval(12 * 3600)
+        let payments = BondLadder.calendar(
+            holdings: [sundayBond, mondayBond],
+            from: now,
+            shiftingToBusinessDays: calendar
+        )
+        #expect(payments.count == 1)
+        #expect(payments[0].date == mskDay(2026, 7, 6))
+        #expect(payments[0].amount == 150)
+        #expect(payments[0].sources == ["Воскресная", "Понедельничная"])
+
+        // Without the shift the Sunday coupon would be silently dropped.
+        let unshifted = BondLadder.calendar(holdings: [sundayBond, mondayBond], from: now)
+        #expect(unshifted.count == 1)
+        #expect(unshifted[0].amount == 50)
+    }
+
+    @Test("Payments split coupon and principal money, and carry the estimate flag")
+    func paymentComposition() {
+        let amortizing = BondHolding(name: "Амортизируемая", quantity: 100, flows: [
+            BondCashFlow(date: days(370), amount: d("13.71"), kind: .coupon, isEstimated: true),
+            BondCashFlow(date: days(370), amount: 100, kind: .principal),
+        ])
+        let payments = BondLadder.calendar(holdings: [amortizing], from: settlement)
+        #expect(payments.count == 1)
+        #expect(payments[0].couponAmount == 1371)
+        #expect(payments[0].principalAmount == 10_000)
+        #expect(payments[0].amount == 11_371)
+        #expect(payments[0].isEstimated)
+    }
+
     @Test("Ladder calendar drops payments on or before the start date")
     func ladderDropsPast() {
         let bond = BondHolding(name: "A", quantity: 1, flows: [

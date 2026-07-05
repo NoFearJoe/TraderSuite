@@ -4,44 +4,131 @@ import Core
 import ExchangeKit
 import Persistence
 
-/// Drives the portfolio screen: the user's actual bond positions
-/// (`BondEntity.quantityHeld > 0`, independent of favorites) and their
-/// combined payment calendar built from the bonds' real coupon schedules via
-/// `Core.BondLadder`. SwiftUI-free for unit testing.
+// MARK: - Portfolio list
+
+/// Drives the portfolio list: saved portfolios, creation/removal, and the
+/// one-time migration of pre-multi-portfolio holdings. SwiftUI-free for
+/// unit testing.
 @MainActor
 @Observable
-public final class BondPortfolioViewModel {
-    private let store: BondStore
-    private let registry: ExchangeRegistry
+public final class PortfolioListViewModel {
+    private let store: PortfolioStore
     public let exchange: ExchangeID
 
-    /// Current positions (quantity > 0), newest first.
-    public private(set) var bonds: [BondEntity] = []
-    /// Per-symbol quantity field texts, mirroring the persisted holdings.
-    public var quantityTexts: [String: String] = [:]
-    /// Per-symbol purchase-price field texts, mirroring the persisted holdings.
-    public var priceTexts: [String: String] = [:]
-    /// True while missing schedules are being fetched.
-    public private(set) var isLoading = false
+    public private(set) var portfolios: [BondPortfolioEntity] = []
     public var errorMessage: String?
 
-    public init(store: BondStore, registry: ExchangeRegistry, exchange: ExchangeID = .moex) {
+    public init(store: PortfolioStore, exchange: ExchangeID = .moex) {
         self.store = store
-        self.registry = registry
         self.exchange = exchange
+        // Positions used to live on BondEntity — move them into a default
+        // portfolio once.
+        _ = try? store.migrateLegacyHoldingsIfNeeded(
+            exchangeIDRaw: exchange.rawValue,
+            defaultName: String(localized: "portfolio_default_name")
+        )
         reload()
     }
 
     public func reload() {
         do {
-            // Rows that lost both roles (un-starred, position cleared) are
-            // garbage — collect them here, not mid-edit.
-            try? store.purgeOrphans(exchangeIDRaw: exchange.rawValue)
-            bonds = try store.holdings(forExchange: exchange.rawValue)
-            for bond in bonds {
-                quantityTexts[bond.symbol] = bond.quantityHeld > 0 ? String(bond.quantityHeld) : ""
-                priceTexts[bond.symbol] = bond.purchasePricePerBond > 0
-                    ? NSDecimalNumber(decimal: bond.purchasePricePerBond).stringValue
+            portfolios = try store.portfolios(forExchange: exchange.rawValue)
+        } catch {
+            errorMessage = String(localized: "error_load_bonds")
+        }
+    }
+
+    @discardableResult
+    public func create(name: String, now: Date = Date()) -> BondPortfolioEntity? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let finalName = trimmed.isEmpty
+            ? String(localized: "portfolio_default_name")
+            : trimmed
+        do {
+            let portfolio = try store.createPortfolio(
+                name: finalName, exchangeIDRaw: exchange.rawValue, now: now
+            )
+            reload()
+            return portfolio
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+            return nil
+        }
+    }
+
+    public func delete(_ portfolio: BondPortfolioEntity) {
+        do {
+            try store.deletePortfolio(portfolio)
+            reload()
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+        }
+    }
+
+    /// Positions count for the row subtitle.
+    public func positionCount(_ portfolio: BondPortfolioEntity) -> Int {
+        (try? store.positions(in: portfolio.id).count) ?? 0
+    }
+
+    /// Total invested (positions with a known price), for the row.
+    public func totalCost(_ portfolio: BondPortfolioEntity) -> Decimal {
+        let positions = (try? store.positions(in: portfolio.id)) ?? []
+        return positions.reduce(0) { $0 + Decimal($1.quantity) * $1.purchasePricePerBond }
+    }
+}
+
+// MARK: - Portfolio detail
+
+/// Drives one portfolio: its positions and their combined payment calendar
+/// built from the bonds' cached coupon schedules via `Core.BondLadder`.
+@MainActor
+@Observable
+public final class BondPortfolioViewModel {
+    private let store: PortfolioStore
+    private let bondStore: BondStore
+    private let registry: ExchangeRegistry
+    public let portfolio: BondPortfolioEntity
+    public let exchange: ExchangeID
+
+    /// Current positions (quantity > 0 survives reloads; 0 is cleaned up).
+    public private(set) var positions: [BondPositionEntity] = []
+    /// Per-symbol quantity field texts, mirroring the persisted positions.
+    public var quantityTexts: [String: String] = [:]
+    /// Per-symbol purchase-price field texts.
+    public var priceTexts: [String: String] = [:]
+    /// True while missing schedules are being fetched.
+    public private(set) var isLoading = false
+    public var errorMessage: String?
+
+    public init(
+        portfolio: BondPortfolioEntity,
+        store: PortfolioStore,
+        bondStore: BondStore,
+        registry: ExchangeRegistry
+    ) {
+        self.portfolio = portfolio
+        self.store = store
+        self.bondStore = bondStore
+        self.registry = registry
+        self.exchange = ExchangeID(rawValue: portfolio.exchangeIDRaw) ?? .moex
+        reload()
+    }
+
+    public func reload() {
+        do {
+            // Positions cleared to zero leave now; cache rows nobody
+            // references anymore go with them.
+            for stale in try store.positions(in: portfolio.id) where stale.quantity == 0 {
+                try? store.deletePosition(stale)
+            }
+            positions = try store.positions(in: portfolio.id)
+            let keep = (try? store.positionSymbols(forExchange: exchange.rawValue)) ?? []
+            try? bondStore.purgeOrphans(exchangeIDRaw: exchange.rawValue, keepingSymbols: keep)
+            for position in positions {
+                quantityTexts[position.symbol] = position.quantity > 0
+                    ? String(position.quantity) : ""
+                priceTexts[position.symbol] = position.purchasePricePerBond > 0
+                    ? NSDecimalNumber(decimal: position.purchasePricePerBond).stringValue
                     : ""
             }
         } catch {
@@ -49,47 +136,47 @@ public final class BondPortfolioViewModel {
         }
     }
 
-    /// Field edit: mirror the text and persist the parsed quantity right away
-    /// (blank or malformed input clears the position; the row disappears on
-    /// the next reload).
-    public func setQuantityText(_ text: String, for symbol: String) {
-        quantityTexts[symbol] = text
-        guard let bond = bonds.first(where: { $0.symbol == symbol }) else { return }
-        let quantity = parseDecimal(text)
-            .map { max(0, NSDecimalNumber(decimal: $0).intValue) } ?? 0
-        try? store.setQuantity(bond, quantity: quantity)
+    /// The cached reference row for a position (icon, category, schedule).
+    public func cachedBond(_ symbol: String) -> BondEntity? {
+        try? bondStore.bond(symbol: symbol, exchangeIDRaw: exchange.rawValue)
     }
 
-    /// Field edit: mirror the text and persist the parsed purchase price
-    /// (blank or malformed input clears it).
+    // MARK: Field edits
+
+    public func setQuantityText(_ text: String, for symbol: String) {
+        quantityTexts[symbol] = text
+        guard let position = positions.first(where: { $0.symbol == symbol }) else { return }
+        let quantity = parseDecimal(text)
+            .map { max(0, NSDecimalNumber(decimal: $0).intValue) } ?? 0
+        try? store.setQuantity(position, quantity: quantity)
+    }
+
     public func setPriceText(_ text: String, for symbol: String) {
         priceTexts[symbol] = text
-        guard let bond = bonds.first(where: { $0.symbol == symbol }) else { return }
+        guard let position = positions.first(where: { $0.symbol == symbol }) else { return }
         let price = parseDecimal(text).map { max(0, $0) } ?? 0
-        try? store.setPurchasePrice(bond, price: price)
+        try? store.setPrice(position, price: price)
     }
 
     /// quantity × purchase price; 0 while the price is not entered.
-    public func positionCost(_ bond: BondEntity) -> Decimal {
-        Decimal(bond.quantityHeld) * bond.purchasePricePerBond
+    public func positionCost(_ position: BondPositionEntity) -> Decimal {
+        Decimal(position.quantity) * position.purchasePricePerBond
     }
 
     /// Total invested across positions with a known price.
     public func totalCost() -> Decimal {
-        bonds.reduce(0) { $0 + positionCost($1) }
+        positions.reduce(0) { $0 + positionCost($1) }
     }
 
     // MARK: Add / remove positions
 
-    /// Whether the bond already has a position (drives the search-row button).
     public func isHeld(symbol: String) -> Bool {
-        bonds.contains { $0.symbol == symbol }
+        positions.contains { $0.symbol == symbol }
     }
 
-    /// Add a position straight from search with an explicit quantity (and an
-    /// optional purchase price): a bond unknown to the store is created as
-    /// holding-only (NOT a favorite — the roles stay independent); a known
-    /// row (e.g. a favorite) keeps its flag and gets the new position.
+    /// Add a position from search with an explicit quantity and an optional
+    /// purchase price. The bond's cache row is created holding-only when the
+    /// store doesn't know it yet (NOT a favorite — the roles stay independent).
     @discardableResult
     public func addPosition(
         _ summary: BondSummary,
@@ -99,30 +186,39 @@ public final class BondPortfolioViewModel {
     ) -> Bool {
         guard quantity > 0 else { return false }
         do {
-            let entity = try store.add(
+            if (try? bondStore.bond(
+                symbol: summary.symbol, exchangeIDRaw: exchange.rawValue
+            )) == nil {
+                try bondStore.add(
+                    exchangeIDRaw: exchange.rawValue,
+                    symbol: summary.symbol,
+                    isin: summary.isin ?? "",
+                    displayName: summary.displayName,
+                    currencyCode: summary.currencyCode,
+                    faceValue: summary.faceValue,
+                    couponValue: summary.couponValue,
+                    couponPercent: summary.couponPercent,
+                    couponPeriodDays: summary.couponPeriodDays ?? 0,
+                    nextCouponDate: summary.nextCouponDate,
+                    maturityDate: summary.maturityDate,
+                    offerDate: summary.offerDate,
+                    buybackPrice: summary.buybackPrice,
+                    accruedInterest: summary.accruedInterest,
+                    listingLevel: summary.listingLevel ?? 0,
+                    categoryRaw: summary.category?.rawValue ?? "",
+                    isFavorite: false,
+                    now: now
+                )
+            }
+            try store.upsertPosition(
+                portfolioID: portfolio.id,
                 exchangeIDRaw: exchange.rawValue,
                 symbol: summary.symbol,
-                isin: summary.isin ?? "",
                 displayName: summary.displayName,
-                currencyCode: summary.currencyCode,
-                faceValue: summary.faceValue,
-                couponValue: summary.couponValue,
-                couponPercent: summary.couponPercent,
-                couponPeriodDays: summary.couponPeriodDays ?? 0,
-                nextCouponDate: summary.nextCouponDate,
-                maturityDate: summary.maturityDate,
-                offerDate: summary.offerDate,
-                buybackPrice: summary.buybackPrice,
-                accruedInterest: summary.accruedInterest,
-                listingLevel: summary.listingLevel ?? 0,
-                categoryRaw: summary.category?.rawValue ?? "",
-                isFavorite: false,
+                quantity: quantity,
+                price: price,
                 now: now
             )
-            try store.setQuantity(entity, quantity: quantity)
-            if let price, price > 0 {
-                try store.setPurchasePrice(entity, price: price)
-            }
             errorMessage = nil
             reload()
             return true
@@ -132,16 +228,15 @@ public final class BondPortfolioViewModel {
         }
     }
 
-    /// Clear a position. The row survives while it is a favorite; otherwise
-    /// the reload's orphan purge deletes it.
-    public func removePosition(_ bond: BondEntity) {
-        try? store.setQuantity(bond, quantity: 0)
+    /// Clear a position; unreferenced cache rows are purged by the reload.
+    public func removePosition(_ position: BondPositionEntity) {
+        try? store.deletePosition(position)
         reload()
     }
 
     public func removePosition(symbol: String) {
-        guard let bond = bonds.first(where: { $0.symbol == symbol }) else { return }
-        removePosition(bond)
+        guard let position = positions.first(where: { $0.symbol == symbol }) else { return }
+        removePosition(position)
     }
 
     // MARK: Search (add-to-portfolio flow)
@@ -190,10 +285,11 @@ public final class BondPortfolioViewModel {
         }
     }
 
-    /// The calendar needs every position's schedule; a bond whose card was
-    /// never opened may not have one cached — fetch the missing ones.
+    // MARK: Schedules
+
+    /// The calendar needs every position's schedule; fetch the missing ones.
     public func loadMissingSchedules(now: Date = Date()) async {
-        let missing = bonds.filter { $0.cashFlows().isEmpty }
+        let missing = positions.filter { cachedBond($0.symbol)?.cashFlows().isEmpty ?? true }
         guard !missing.isEmpty else { return }
         guard let provider = await registry.bondProvider(for: exchange) else {
             errorMessage = String(localized: "error_bonds_unavailable")
@@ -201,10 +297,11 @@ public final class BondPortfolioViewModel {
         }
         isLoading = true
         defer { isLoading = false }
-        for bond in missing {
+        for position in missing {
+            guard let bond = cachedBond(position.symbol) else { continue }
             do {
-                let schedule = try await provider.fetchBondSchedule(symbol: bond.symbol)
-                try? store.saveCashFlows(
+                let schedule = try await provider.fetchBondSchedule(symbol: position.symbol)
+                try? bondStore.saveCashFlows(
                     bond,
                     flows: schedule.flows,
                     hasUndeterminedCoupons: schedule.hasUndeterminedCoupons,
@@ -221,13 +318,13 @@ public final class BondPortfolioViewModel {
 
     /// Positions as `Core.BondHolding`s (quantity set and schedule cached).
     var holdings: [BondHolding] {
-        bonds.compactMap { bond in
-            guard bond.quantityHeld > 0 else { return nil }
-            let flows = bond.cashFlows()
+        positions.compactMap { position in
+            guard position.quantity > 0 else { return nil }
+            let flows = cachedBond(position.symbol)?.cashFlows() ?? []
             guard !flows.isEmpty else { return nil }
             return BondHolding(
-                name: bond.displayName,
-                quantity: bond.quantityHeld,
+                name: position.displayName,
+                quantity: position.quantity,
                 flows: flows
             )
         }
@@ -243,15 +340,36 @@ public final class BondPortfolioViewModel {
         public var total: Decimal {
             payments.reduce(0) { $0 + $1.amount }
         }
+
+        /// True when the month leans on estimated (floater) coupons.
+        public var isEstimated: Bool {
+            payments.contains { $0.isEstimated }
+        }
+    }
+
+    /// Moscow-pinned calendar: matches ISS dates and drives the
+    /// weekend-to-business-day shift of payment dates.
+    static var moscowCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        if let moscow = TimeZone(identifier: "Europe/Moscow") { calendar.timeZone = moscow }
+        return calendar
+    }
+
+    /// The merged payment calendar with weekend payouts shifted to the next
+    /// business day (how exchanges actually pay).
+    private func payments(now: Date) -> [LadderPayment] {
+        BondLadder.calendar(
+            holdings: holdings,
+            from: now,
+            shiftingToBusinessDays: Self.moscowCalendar
+        )
     }
 
     /// Upcoming payments across the portfolio, grouped by date (Core) and then
     /// by month for display. Empty when no positions are set.
     public func monthSections(now: Date = Date()) -> [PortfolioMonth] {
-        let payments = BondLadder.calendar(holdings: holdings, from: now)
-        var calendar = Calendar(identifier: .gregorian)
-        if let moscow = TimeZone(identifier: "Europe/Moscow") { calendar.timeZone = moscow }
-        let grouped = Dictionary(grouping: payments) { payment in
+        let calendar = Self.moscowCalendar
+        let grouped = Dictionary(grouping: payments(now: now)) { payment in
             calendar.date(
                 from: calendar.dateComponents([.year, .month], from: payment.date)
             ) ?? payment.date
@@ -263,12 +381,16 @@ public final class BondPortfolioViewModel {
 
     /// Everything the portfolio pays out over the whole horizon.
     public func totalIncome(now: Date = Date()) -> Decimal {
-        BondLadder.calendar(holdings: holdings, from: now)
-            .reduce(0) { $0 + $1.amount }
+        payments(now: now).reduce(0) { $0 + $1.amount }
+    }
+
+    /// True when the horizon total leans on estimated (floater) coupons.
+    public func totalIncomeIsEstimated(now: Date = Date()) -> Bool {
+        payments(now: now).contains { $0.isEstimated }
     }
 
     /// The soonest upcoming payment, for the summary row.
     public func nextPayment(now: Date = Date()) -> LadderPayment? {
-        BondLadder.calendar(holdings: holdings, from: now).first
+        payments(now: now).first
     }
 }

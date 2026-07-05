@@ -16,6 +16,7 @@ public enum AnalyticsScreen: String {
     case home
     case bonds
     case bondDetail = "bond_detail"
+    case bondPortfolios = "bond_portfolios"
     case bondPortfolio = "bond_portfolio"
     case bondCalendar = "bond_calendar"
     case bondLadder = "bond_ladder"

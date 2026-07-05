@@ -267,11 +267,11 @@ public final class BondEntity {
     /// A row with neither role is an orphan and gets purged. Defaults to
     /// `true` so rows created before the split keep behaving as favorites.
     public var isFavorite: Bool = true
-    /// How many of this bond the user holds — the portfolio builds its
-    /// payment calendar from these. 0 = no position.
+    /// LEGACY (pre-multi-portfolio): positions now live in
+    /// `BondPositionEntity`; these fields survive only for the one-time
+    /// migration (`PortfolioStore.migrateLegacyHoldingsIfNeeded`) and stay 0
+    /// afterwards. Do not read them in new code.
     public var quantityHeld: Int = 0
-    /// What the user paid per bond (dirty price, in the bond's currency);
-    /// 0 = not entered. Position cost = quantity × this.
     public var purchasePricePerBond: Decimal = 0
     /// JSON-encoded payment schedule (see `cashFlows()`/`setCashFlows(_:)`).
     public var cashFlowsJSON: Data = Data()
@@ -339,6 +339,66 @@ public final class BondEntity {
         self.snapshotUpdatedAt = snapshotUpdatedAt
         self.createdAt = createdAt
         self.sortOrder = sortOrder
+    }
+}
+
+/// A named bond portfolio. Positions reference it by `id`
+/// (`BondPositionEntity.portfolioID`) — a by-ID link, not a relationship,
+/// keeping the models CloudKit-safe.
+@Model
+public final class BondPortfolioEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""
+    public var name: String = ""
+    public var createdAt: Date = Date()
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        name: String = "",
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.name = name
+        self.createdAt = createdAt
+    }
+}
+
+/// One position inside a portfolio: a bond (by symbol — the schedule/snapshot
+/// cache lives on `BondEntity`) with a quantity and an optional purchase
+/// price. De-duplicated per (portfolioID, symbol) by `PortfolioStore`.
+@Model
+public final class BondPositionEntity {
+    public var id: UUID = UUID()
+    public var portfolioID: UUID = UUID()
+    public var exchangeIDRaw: String = ""
+    public var symbol: String = ""
+    /// Snapshot for display; the full reference data is on `BondEntity`.
+    public var displayName: String = ""
+    public var quantity: Int = 0
+    /// What the user paid per bond; 0 = not entered.
+    public var purchasePricePerBond: Decimal = 0
+    public var createdAt: Date = Date()
+
+    public init(
+        id: UUID = UUID(),
+        portfolioID: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        symbol: String = "",
+        displayName: String = "",
+        quantity: Int = 0,
+        purchasePricePerBond: Decimal = 0,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.portfolioID = portfolioID
+        self.exchangeIDRaw = exchangeIDRaw
+        self.symbol = symbol
+        self.displayName = displayName
+        self.quantity = quantity
+        self.purchasePricePerBond = purchasePricePerBond
+        self.createdAt = createdAt
     }
 }
 

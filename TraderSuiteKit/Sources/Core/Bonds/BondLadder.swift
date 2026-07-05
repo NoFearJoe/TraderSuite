@@ -17,9 +17,16 @@ public struct BondHolding: Sendable, Hashable {
 /// One combined payment date of the ladder.
 public struct LadderPayment: Sendable, Hashable {
     public let date: Date
+    /// couponAmount + principalAmount.
     public let amount: Decimal
+    /// Coupon money paid on this date.
+    public let couponAmount: Decimal
+    /// Principal money (amortizations/redemptions) paid on this date.
+    public let principalAmount: Decimal
     /// Names of the holdings paying on this date, sorted.
     public let sources: [String]
+    /// True when any merged flow is an estimate (floater coupons).
+    public let isEstimated: Bool
 }
 
 /// Bond-ladder planning: merge per-bond schedules into one payment calendar
@@ -28,20 +35,55 @@ public enum BondLadder {
 
     /// Upcoming payments across all holdings, grouped by date, sorted.
     /// Flows on or before `from` are dropped.
-    public static func calendar(holdings: [BondHolding], from: Date) -> [LadderPayment] {
-        var byDate: [Date: (amount: Decimal, sources: Set<String>)] = [:]
+    ///
+    /// `shiftingToBusinessDays`: exchanges pay weekend-dated coupons on the
+    /// next business day — pass a calendar (e.g. Moscow-pinned) to shift such
+    /// dates forward before filtering and grouping. Weekends only; exchange
+    /// holidays are out of scope.
+    public static func calendar(
+        holdings: [BondHolding],
+        from: Date,
+        shiftingToBusinessDays businessCalendar: Calendar? = nil
+    ) -> [LadderPayment] {
+        var byDate: [Date: (coupons: Decimal, principal: Decimal, sources: Set<String>, estimated: Bool)] = [:]
         for holding in holdings {
-            for flow in holding.flows where flow.date > from {
+            for flow in holding.flows {
+                let payDate = businessCalendar.map { nextBusinessDay(flow.date, calendar: $0) }
+                    ?? flow.date
+                guard payDate > from else { continue }
                 let amount = flow.amount * Decimal(holding.quantity)
-                var entry = byDate[flow.date] ?? (0, [])
-                entry.amount += amount
+                var entry = byDate[payDate] ?? (0, 0, [], false)
+                switch flow.kind {
+                case .coupon:    entry.coupons += amount
+                case .principal: entry.principal += amount
+                }
                 entry.sources.insert(holding.name)
-                byDate[flow.date] = entry
+                entry.estimated = entry.estimated || flow.isEstimated
+                byDate[payDate] = entry
             }
         }
         return byDate
-            .map { LadderPayment(date: $0.key, amount: $0.value.amount, sources: $0.value.sources.sorted()) }
+            .map { date, entry in
+                LadderPayment(
+                    date: date,
+                    amount: entry.coupons + entry.principal,
+                    couponAmount: entry.coupons,
+                    principalAmount: entry.principal,
+                    sources: entry.sources.sorted(),
+                    isEstimated: entry.estimated
+                )
+            }
             .sorted { $0.date < $1.date }
+    }
+
+    /// The date itself when it is a business day, else the next weekday.
+    public static func nextBusinessDay(_ date: Date, calendar: Calendar) -> Date {
+        var result = date
+        while calendar.isDateInWeekend(result) {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: result) else { break }
+            result = next
+        }
+        return result
     }
 
     /// Splits the budget into equal slices — one per rung — and floors each

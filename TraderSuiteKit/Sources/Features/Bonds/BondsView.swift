@@ -62,7 +62,11 @@ public struct BondsView: View {
         .trackScreen(.bonds)
         .task {
             if model == nil {
-                model = BondsViewModel(store: env.bonds, registry: env.registry)
+                model = BondsViewModel(
+                    store: env.bonds,
+                    portfolioStore: env.portfolios,
+                    registry: env.registry
+                )
             }
         }
     }
@@ -73,6 +77,19 @@ public struct BondsView: View {
 enum BondsToolRoute: Hashable {
     case portfolio
     case ladder
+}
+
+private extension View {
+    /// Tightens the gap under a section. iOS-only API — a no-op on macOS,
+    /// where `listSectionMargins` is unavailable.
+    @ViewBuilder
+    func compactBondsSectionBottom() -> some View {
+        #if os(iOS)
+        listSectionMargins(.bottom, 0)
+        #else
+        self
+        #endif
+    }
 }
 
 // MARK: - Content
@@ -112,7 +129,7 @@ private struct BondsContent: View {
         Section {
             HStack(spacing: 12) {
                 toolButton(
-                    "portfolio_title",
+                    "portfolios_title",
                     icon: "briefcase",
                     identifier: "bonds.portfolio"
                 ) { path.append(BondsToolRoute.portfolio) }
@@ -125,7 +142,7 @@ private struct BondsContent: View {
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
         }
-        .listSectionMargins(.bottom, 0)
+        .compactBondsSectionBottom()
     }
 
     private func toolButton(

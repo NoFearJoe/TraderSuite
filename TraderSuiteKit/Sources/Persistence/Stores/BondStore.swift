@@ -38,14 +38,6 @@ public struct BondStore {
         return try context.fetch(descriptor)
     }
 
-    /// The portfolio: bonds with an actual position.
-    public func holdings(forExchange exchangeIDRaw: String) throws -> [BondEntity] {
-        let descriptor = FetchDescriptor<BondEntity>(
-            predicate: #Predicate { $0.exchangeIDRaw == exchangeIDRaw && $0.quantityHeld > 0 },
-            sortBy: Self.order
-        )
-        return try context.fetch(descriptor)
-    }
 
     public func bond(symbol: String, exchangeIDRaw: String) throws -> BondEntity? {
         var descriptor = FetchDescriptor<BondEntity>(
@@ -141,28 +133,16 @@ public struct BondStore {
         try context.save()
     }
 
-    /// Persist how many of this bond the user holds (portfolio input).
-    /// Clamped to zero — a negative holding is meaningless here.
-    public func setQuantity(_ bond: BondEntity, quantity: Int) throws {
-        bond.quantityHeld = max(0, quantity)
-        try context.save()
-    }
-
-    /// Persist what the user paid per bond. Clamped to zero.
-    public func setPurchasePrice(_ bond: BondEntity, price: Decimal) throws {
-        bond.purchasePricePerBond = max(0, price)
-        try context.save()
-    }
-
     public func setFavorite(_ bond: BondEntity, _ isFavorite: Bool) throws {
         bond.isFavorite = isFavorite
         try context.save()
     }
 
-    /// Remove from the watch list honoring the roles: an entity with an open
-    /// position only loses its flag; one without any role is deleted.
-    public func removeFromFavorites(_ bond: BondEntity) throws {
-        if bond.quantityHeld > 0 {
+    /// Remove from the watch list honoring the roles: while any portfolio
+    /// holds the bond (`hasPosition`, checked via `PortfolioStore` by the
+    /// caller) the row only loses its flag; otherwise it is deleted.
+    public func removeFromFavorites(_ bond: BondEntity, hasPosition: Bool) throws {
+        if hasPosition {
             bond.isFavorite = false
             try context.save()
         } else {
@@ -170,16 +150,17 @@ public struct BondStore {
         }
     }
 
-    /// Delete rows that hold no role — not favorites and without a position.
-    /// Called on portfolio reloads instead of eagerly on every quantity edit,
-    /// so clearing a field to retype a number doesn't destroy the row.
-    public func purgeOrphans(exchangeIDRaw: String) throws {
+    /// Delete cache rows that hold no role — not favorites and not referenced
+    /// by any portfolio position (`keepingSymbols`). Called on portfolio
+    /// reloads instead of eagerly on every edit.
+    public func purgeOrphans(exchangeIDRaw: String, keepingSymbols: Set<String>) throws {
         let descriptor = FetchDescriptor<BondEntity>(
             predicate: #Predicate {
                 $0.exchangeIDRaw == exchangeIDRaw && !$0.isFavorite && $0.quantityHeld == 0
             }
         )
         let orphans = try context.fetch(descriptor)
+            .filter { !keepingSymbols.contains($0.symbol) }
         guard !orphans.isEmpty else { return }
         for orphan in orphans {
             context.delete(orphan)
@@ -204,11 +185,13 @@ public struct BondStore {
 // MARK: - Cash-flow schedule serialization
 
 /// JSON shape for one cached payment. Amounts travel as canonical Decimal
-/// strings because the stored-`Decimal` round trip is lossy.
+/// strings because the stored-`Decimal` round trip is lossy. `estimated` is
+/// optional so caches written before the flag existed still decode.
 private struct BondCashFlowDTO: Codable {
     var date: Date
     var amount: String
     var kind: String
+    var estimated: Bool?
 }
 
 public extension BondEntity {
@@ -221,7 +204,12 @@ public extension BondEntity {
         return dtos.compactMap { dto in
             guard let amount = Decimal(string: dto.amount) else { return nil }
             let kind: BondCashFlow.Kind = dto.kind == "principal" ? .principal : .coupon
-            return BondCashFlow(date: dto.date, amount: amount, kind: kind)
+            return BondCashFlow(
+                date: dto.date,
+                amount: amount,
+                kind: kind,
+                isEstimated: dto.estimated ?? false
+            )
         }
     }
 
@@ -232,7 +220,8 @@ public extension BondEntity {
             BondCashFlowDTO(
                 date: flow.date,
                 amount: NSDecimalNumber(decimal: flow.amount).stringValue,
-                kind: flow.kind == .principal ? "principal" : "coupon"
+                kind: flow.kind == .principal ? "principal" : "coupon",
+                estimated: flow.isEstimated ? true : nil
             )
         }
         cashFlowsJSON = (try? JSONEncoder().encode(dtos)) ?? Data()

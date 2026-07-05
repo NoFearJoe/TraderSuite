@@ -124,7 +124,15 @@ App          -> Features      @main, injects ModelContainer
   (`BondEntity.snapshotUpdatedAt`); the card is pull-to-refreshable via
   `BondProviding.fetchBond(symbol:)`; the tax simplification (flat rate, no
   ЛДВ) is disclosed in the deposit-comparison footer. Card inputs are drafted
-  via `CalcDraftStore` (`CalcKind.bond`). Coupon reinvestment is PER-BOND, on
+  via `CalcDraftStore` (`CalcKind.bond`). PORTFOLIOS are multiple:
+  `BondPortfolioEntity` + `BondPositionEntity` (by-ID link, CloudKit-safe;
+  `PortfolioStore`); `BondEntity` is the favorites flag + reference/schedule
+  CACHE only — its legacy quantity fields are migrated once into a default
+  portfolio (`migrateLegacyHoldingsIfNeeded`, run by `PortfolioListViewModel`)
+  and must not be read in new code. Orphan cache rows = !isFavorite && not in
+  any position (`purgeOrphans(keepingSymbols:)`). The card's portfolio section
+  has a portfolio picker; the ladder's "from portfolio" seeds from positions
+  across all portfolios. Coupon reinvestment is PER-BOND, on
   the card: `Core.BondReinvestment.simulate` walks the bond's real schedule
   (each payout buys more of the same bond at the entered dirty price —
   constant-price assumption disclosed in the section footer). ROLES: one
@@ -239,7 +247,13 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
   `BondCategory` (government/regional/corporate), which drives `BondIcon`.
 - Schedules: `securities/{secid}/bondization` (blocks `coupons`/`amortizations`,
   LOWERCASE columns, `value_rub`), paginated `limit<=100&start=N` — page until a
-  short page. Floater coupons that are not set yet have `value: null` — skip them.
+  short page. Floater coupons that are not set yet have `value: null` — they are
+  ESTIMATED from the last known coupon (`BondCashFlow.isEstimated`, "≈" in UI);
+  the estimation seed carries across pages. Weekend-dated payments are shifted
+  to the next business day for the calendar
+  (`BondLadder.calendar(shiftingToBusinessDays:)`; weekends only, no RU holiday
+  calendar). `LadderPayment` splits coupon vs principal money — amortizing
+  bonds pay both on one date and the merged sum reads as a "wrong coupon".
 
 FORTS options (`engines/futures/markets/options/securities`, `MoexOptionParsing`):
 ```

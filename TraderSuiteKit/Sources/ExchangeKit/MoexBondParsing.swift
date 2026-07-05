@@ -95,30 +95,43 @@ enum MoexBondParsing {
     }
 
     /// One page of a `bondization` document. `rowCount` is the raw row count
-    /// (needed for paging) — `flows` may be shorter because coupons with a
-    /// not-yet-determined value (floaters) are skipped and counted in
-    /// `undeterminedCoupons` instead.
+    /// (needed for paging). Coupons with a not-yet-determined value (floaters)
+    /// are counted in `undeterminedCoupons` and, when an earlier coupon value
+    /// is known, emitted as ESTIMATED flows carrying that value — dropping
+    /// them entirely hid the payments and understated yields.
+    /// `lastKnownCouponValue` carries the estimation seed to the next page.
     struct CashFlowPage {
         let flows: [BondCashFlow]
         let rowCount: Int
         let undeterminedCoupons: Int
+        let lastKnownCouponValue: Decimal?
     }
 
-    static func parseCashFlows(_ document: ISSDocument) -> CashFlowPage {
+    static func parseCashFlows(
+        _ document: ISSDocument,
+        previousKnownCouponValue: Decimal? = nil
+    ) -> CashFlowPage {
         var flows: [BondCashFlow] = []
         var rowCount = 0
         var undetermined = 0
+        var lastKnown = previousKnownCouponValue
 
         if let coupons = document["coupons"] {
             let rows = coupons.rows()
             rowCount = max(rowCount, rows.count)
             for row in rows {
                 guard let date = parseOptionalDate(row["coupondate"]) else { continue }
-                guard let amount = (row["value_rub"] ?? row["value"])?.decimalValue else {
+                if let amount = (row["value_rub"] ?? row["value"])?.decimalValue {
+                    lastKnown = amount
+                    flows.append(BondCashFlow(date: date, amount: amount, kind: .coupon))
+                } else {
                     undetermined += 1
-                    continue
+                    if let estimate = lastKnown {
+                        flows.append(BondCashFlow(
+                            date: date, amount: estimate, kind: .coupon, isEstimated: true
+                        ))
+                    }
                 }
-                flows.append(BondCashFlow(date: date, amount: amount, kind: .coupon))
             }
         }
         if let amortizations = document["amortizations"] {
@@ -132,6 +145,11 @@ enum MoexBondParsing {
                 flows.append(BondCashFlow(date: date, amount: amount, kind: .principal))
             }
         }
-        return CashFlowPage(flows: flows, rowCount: rowCount, undeterminedCoupons: undetermined)
+        return CashFlowPage(
+            flows: flows,
+            rowCount: rowCount,
+            undeterminedCoupons: undetermined,
+            lastKnownCouponValue: lastKnown
+        )
     }
 }

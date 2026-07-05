@@ -462,7 +462,6 @@
 
 
 /* Bond portfolio */
-"portfolio_title" = "Портфель";
 "portfolio_section_holdings" = "Бумаги";
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "шт.";
@@ -541,3 +540,20 @@
 "ladder_info_intro" = "Лестница облигаций — способ вложить деньги так, чтобы часть капитала возвращалась регулярно, а не одним куском в конце. Бюджет делится на равные ступени с разными сроками погашения.";
 "ladder_info_steps" = "Как построить:\n\n1. Определите бюджет — сколько вы готовы вложить.\n\n2. Задайте срок и шаг ступеней — например, 5 лет с шагом 6 месяцев: получится 10 ступеней.\n\n3. Подберите бумаги для каждой ступени — облигации, которые погашаются рядом с целевой датой ступени. Экран подбора сразу показывает подходящие выпуски.";
 "ladder_info_benefit" = "Каждые полгода одна из ступеней погашается: деньги можно тратить или реинвестировать в новую дальнюю ступень. Так лестница снижает зависимость от ставок в один момент времени и даёт регулярную ликвидность.";
+
+/* Multiple portfolios */
+"portfolios_title" = "Портфели";
+"portfolios_empty_title" = "Нет портфелей";
+"portfolios_empty_description" = "Нажмите «+», чтобы создать портфель облигаций.";
+"portfolios_create_title" = "Новый портфель";
+"portfolios_name_placeholder" = "Название";
+"portfolios_positions_format" = "Позиций: %d";
+"portfolio_default_name" = "Мой портфель";
+"bond_portfolio_picker" = "Портфель";
+"error_save_portfolio" = "Не удалось сохранить портфель.";
+
+/* Portfolio calendar: payment composition */
+"portfolio_payment_coupons" = "Купоны: %@";
+"portfolio_payment_principal" = "Погашение: %@";
+"bond_reinvest_error_price" = "Сначала укажите цену облигации в секции «Расчёт».";
+"bond_reinvest_error_quantity" = "Введите целое количество бумаг — от 1 и больше.";

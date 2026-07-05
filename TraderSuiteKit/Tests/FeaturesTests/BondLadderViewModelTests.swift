@@ -22,11 +22,13 @@ struct BondLadderViewModelTests {
     let container: ModelContainer
     let ladderStore: LadderStore
     let bondStore: BondStore
+    let portfolioStore: PortfolioStore
 
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         ladderStore = LadderStore(context: container.mainContext)
         bondStore = BondStore(context: container.mainContext)
+        portfolioStore = PortfolioStore(context: container.mainContext)
     }
 
     private func summary(
@@ -58,7 +60,7 @@ struct BondLadderViewModelTests {
 
     @Test("A blank ladder derives its rung count from term and step")
     func createBlank() throws {
-        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore)
+        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
         let ladder = try #require(model.createLadder(
             termYears: 5, stepMonths: 6, fromPortfolio: false, now: now
         ))
@@ -75,25 +77,32 @@ struct BondLadderViewModelTests {
 
     @Test("A portfolio-seeded ladder seats positions on their nearest rung")
     func createFromPortfolio() throws {
+        // Positions come from portfolios; the maturity comes from the cache row.
+        let portfolio = try portfolioStore.createPortfolio(name: "П", exchangeIDRaw: "moex")
         // Matures near rung 1 (2027-07-05) of a 2-year / 6-month ladder.
-        let near = try bondStore.add(
+        try bondStore.add(
             exchangeIDRaw: "moex", symbol: "NEAR", isin: "NEAR", displayName: "Близкая",
             currencyCode: "RUB", faceValue: 1000, couponValue: nil, couponPercent: nil,
             couponPeriodDays: 0, nextCouponDate: nil, maturityDate: mskDay(2027, 7, 20),
             offerDate: nil, buybackPrice: nil, accruedInterest: nil
         )
-        try bondStore.setQuantity(near, quantity: 5)
-        try bondStore.setPurchasePrice(near, price: d("990.5"))
+        try portfolioStore.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "NEAR", displayName: "Близкая", quantity: 5, price: d("990.5")
+        )
         // Far outside the 2-year grid — must be skipped.
-        let far = try bondStore.add(
+        try bondStore.add(
             exchangeIDRaw: "moex", symbol: "FAR", isin: "FAR", displayName: "Дальняя",
             currencyCode: "RUB", faceValue: 1000, couponValue: nil, couponPercent: nil,
             couponPeriodDays: 0, nextCouponDate: nil, maturityDate: mskDay(2041, 5, 15),
             offerDate: nil, buybackPrice: nil, accruedInterest: nil
         )
-        try bondStore.setQuantity(far, quantity: 3)
+        try portfolioStore.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "FAR", displayName: "Дальняя", quantity: 3
+        )
 
-        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore)
+        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
         let ladder = try #require(model.createLadder(
             termYears: 2, stepMonths: 6, fromPortfolio: true, now: now
         ))
@@ -112,7 +121,7 @@ struct BondLadderViewModelTests {
 
     @Test("Rung edits persist and survive a fresh editor")
     func editingPersists() throws {
-        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore)
+        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
         let ladder = try #require(list.createLadder(
             termYears: 1, stepMonths: 6, fromPortfolio: false, now: now
         ))
@@ -165,7 +174,7 @@ struct BondLadderViewModelTests {
 
     @Test("The budget splits across ALL rungs; a rung's slice splits across its bonds")
     func allocation() throws {
-        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore)
+        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
         let ladder = try #require(list.createLadder(
             termYears: 1, stepMonths: 6, fromPortfolio: false, now: now
         ))                                                 // 2 rungs

@@ -22,10 +22,12 @@ private func days(_ n: Int) -> Date { now.addingTimeInterval(TimeInterval(n) * 8
 struct BondDetailViewModelTests {
     let container: ModelContainer
     let store: BondStore
+    let portfolioStore: PortfolioStore
 
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         store = BondStore(context: container.mainContext)
+        portfolioStore = PortfolioStore(context: container.mainContext)
     }
 
     /// One-year bond: 50 coupon + 1000 principal in exactly 365 days.
@@ -71,7 +73,7 @@ struct BondDetailViewModelTests {
             )])
             : ExchangeRegistry()
         let detail = try #require(BondDetail(entity: entity))
-        return BondDetailViewModel(detail: detail, store: store, registry: registry)
+        return BondDetailViewModel(detail: detail, store: store, portfolioStore: portfolioStore, registry: registry)
     }
 
     @Test("No output until a price is typed")
@@ -167,12 +169,16 @@ struct BondDetailViewModelTests {
     @Test("Un-starring keeps the row while a position exists")
     func unstarKeepsPosition() async throws {
         let model = try makeModel()
+        // Typing a quantity with no portfolio yet creates the default one.
         model.setPortfolioQuantity("10", now: now)
+        let portfolio = try #require(try portfolioStore.portfolios(forExchange: "moex").first)
+        #expect(try portfolioStore.position(
+            symbol: "BOND1", portfolioID: portfolio.id
+        )?.quantity == 10)
 
         #expect(model.toggleTracked(now: now) == false)
         let survivor = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
         #expect(!survivor.isFavorite)
-        #expect(survivor.quantityHeld == 10)
 
         // Starring again flips the flag back on the same row.
         #expect(model.toggleTracked(now: now) == true)
@@ -187,14 +193,17 @@ struct BondDetailViewModelTests {
             exchange: .moex,
             accruedAsOf: now
         )
-        let model = BondDetailViewModel(detail: detail, store: store, registry: ExchangeRegistry())
+        let model = BondDetailViewModel(detail: detail, store: store, portfolioStore: portfolioStore, registry: ExchangeRegistry())
         #expect(!model.isTracked)
 
         model.setPortfolioQuantity("5", now: now)
         let entity = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
-        #expect(entity.quantityHeld == 5)
         #expect(!entity.isFavorite)                       // a position is not a favorite
         #expect(!model.isTracked)                         // the star stays empty
+        let portfolio = try #require(try portfolioStore.portfolios(forExchange: "moex").first)
+        #expect(try portfolioStore.position(
+            symbol: "BOND1", portfolioID: portfolio.id
+        )?.quantity == 5)
     }
 
     @Test("НКД falls back to the coupon-elapsed computation")

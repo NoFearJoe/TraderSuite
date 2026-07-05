@@ -40,6 +40,7 @@ extension MoexAdapter: BondProviding {
         var start = 0
         var flows: [BondCashFlow] = []
         var undetermined = 0
+        var lastKnownCoupon: Decimal?
         while true {
             let document = try await client.fetchDocument(
                 path: "securities/\(symbol)/bondization.json",
@@ -49,9 +50,12 @@ extension MoexAdapter: BondProviding {
                     URLQueryItem(name: "start", value: String(start)),
                 ]
             )
-            let page = MoexBondParsing.parseCashFlows(document)
+            let page = MoexBondParsing.parseCashFlows(
+                document, previousKnownCouponValue: lastKnownCoupon
+            )
             flows.append(contentsOf: page.flows)
             undetermined += page.undeterminedCoupons
+            lastKnownCoupon = page.lastKnownCouponValue ?? lastKnownCoupon
             if page.rowCount < limit { break }
             start += limit
         }

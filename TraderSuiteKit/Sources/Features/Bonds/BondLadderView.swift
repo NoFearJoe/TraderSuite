@@ -88,7 +88,11 @@ struct BondLadderView: View {
         .trackScreen(.bondLadder)
         .task {
             if model == nil {
-                model = LadderListViewModel(store: env.ladders, bondStore: env.bonds)
+                model = LadderListViewModel(
+                    store: env.ladders,
+                    bondStore: env.bonds,
+                    portfolioStore: env.portfolios
+                )
             }
         }
         .onAppear { model?.reload() }

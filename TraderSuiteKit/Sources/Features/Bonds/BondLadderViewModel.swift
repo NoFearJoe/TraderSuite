@@ -61,14 +61,21 @@ enum LadderGrid {
 public final class LadderListViewModel {
     private let store: LadderStore
     private let bondStore: BondStore
+    private let portfolioStore: PortfolioStore
     public let exchange: ExchangeID
 
     public private(set) var ladders: [BondLadderEntity] = []
     public var errorMessage: String?
 
-    public init(store: LadderStore, bondStore: BondStore, exchange: ExchangeID = .moex) {
+    public init(
+        store: LadderStore,
+        bondStore: BondStore,
+        portfolioStore: PortfolioStore,
+        exchange: ExchangeID = .moex
+    ) {
         self.store = store
         self.bondStore = bondStore
+        self.portfolioStore = portfolioStore
         self.exchange = exchange
         reload()
     }
@@ -99,18 +106,24 @@ public final class LadderListViewModel {
                 start: now, stepMonths: stepMonths, rungCount: rungCount
             )
             let tolerance = TimeInterval(stepMonths) * 30 * 86_400 / 2
-            let holdings = (try? bondStore.holdings(forExchange: exchange.rawValue)) ?? []
-            for bond in holdings {
-                guard let maturity = bond.maturityDate,
+            // Positions across ALL portfolios, one entry per bond.
+            let positions = (try? portfolioStore.allPositions(forExchange: exchange.rawValue)) ?? []
+            var seen: Set<String> = []
+            for position in positions where position.quantity > 0 {
+                guard seen.insert(position.symbol).inserted,
+                      let bond = try? bondStore.bond(
+                          symbol: position.symbol, exchangeIDRaw: exchange.rawValue
+                      ),
+                      let maturity = bond.maturityDate,
                       let rung = LadderGrid.nearestRung(
                           for: maturity, targets: targets, tolerance: tolerance
                       ) else { continue }
-                let price = bond.purchasePricePerBond > 0
-                    ? bond.purchasePricePerBond
+                let price = position.purchasePricePerBond > 0
+                    ? position.purchasePricePerBond
                     : bond.faceValue
                 rungs[rung].append(RungBond(
-                    symbol: bond.symbol,
-                    displayName: bond.displayName,
+                    symbol: position.symbol,
+                    displayName: position.displayName,
                     maturityDate: maturity,
                     priceString: NSDecimalNumber(decimal: price).stringValue
                 ))

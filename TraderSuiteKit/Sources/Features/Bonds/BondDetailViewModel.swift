@@ -20,6 +20,7 @@ public final class BondDetailViewModel {
     /// Reference snapshot shown by the card; replaced by `refresh()`.
     public private(set) var detail: BondDetail
     private let store: BondStore
+    private let portfolioStore: PortfolioStore
     private let registry: ExchangeRegistry
 
     // MARK: Inputs (bound to text fields)
@@ -77,27 +78,56 @@ public final class BondDetailViewModel {
     public var errorMessage: String?
 
     /// Whether the bond is a FAVORITE (drives the star button). Independent
-    /// of the portfolio position below.
+    /// of the portfolio positions below.
     public private(set) var isTracked = false
-    /// Portfolio position size, mirrored to `BondEntity.quantityHeld`.
+    /// Portfolios of the exchange, for the card's portfolio picker.
+    public private(set) var portfolios: [BondPortfolioEntity] = []
+    /// The portfolio the card's quantity field edits.
+    public var selectedPortfolioID: UUID? {
+        didSet { refreshPortfolioQuantity() }
+    }
+    /// Position size in the selected portfolio.
     public private(set) var portfolioQuantityText = ""
 
-    public init(detail: BondDetail, store: BondStore, registry: ExchangeRegistry) {
+    public init(
+        detail: BondDetail,
+        store: BondStore,
+        portfolioStore: PortfolioStore,
+        registry: ExchangeRegistry
+    ) {
         self.detail = detail
         self.store = store
+        self.portfolioStore = portfolioStore
         self.registry = registry
         refreshTrackedState()
     }
 
-    // MARK: Roles (favorite / portfolio)
+    // MARK: Roles (favorite / portfolios)
 
     public func refreshTrackedState() {
         let entity = try? store.bond(
             symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
         )
         isTracked = entity?.isFavorite ?? false
-        let quantity = entity?.quantityHeld ?? 0
-        portfolioQuantityText = quantity > 0 ? String(quantity) : ""
+        portfolios = (try? portfolioStore.portfolios(
+            forExchange: detail.exchange.rawValue
+        )) ?? []
+        if selectedPortfolioID == nil || !portfolios.contains(where: { $0.id == selectedPortfolioID }) {
+            selectedPortfolioID = portfolios.first?.id
+        } else {
+            refreshPortfolioQuantity()
+        }
+    }
+
+    private func refreshPortfolioQuantity() {
+        guard let selectedPortfolioID,
+              let position = try? portfolioStore.position(
+                  symbol: detail.symbol, portfolioID: selectedPortfolioID
+              ) else {
+            portfolioQuantityText = ""
+            return
+        }
+        portfolioQuantityText = position.quantity > 0 ? String(position.quantity) : ""
     }
 
     /// Favorites on this exchange — the free-tier cap counts these.
@@ -105,8 +135,8 @@ public final class BondDetailViewModel {
         (try? store.favorites(forExchange: detail.exchange.rawValue).count) ?? 0
     }
 
-    /// Star button: toggle the favorite role. An entity with an open position
-    /// survives un-starring (it stays in the portfolio).
+    /// Star button: toggle the favorite role. An entity held by any portfolio
+    /// survives un-starring (it stays a cache row for the positions).
     /// Returns the new favorite state.
     @discardableResult
     public func toggleTracked(now: Date = Date()) -> Bool {
@@ -115,7 +145,10 @@ public final class BondDetailViewModel {
                 symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
             ) {
                 if entity.isFavorite {
-                    try store.removeFromFavorites(entity)
+                    let hasPosition = (try? portfolioStore.hasPosition(
+                        symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
+                    )) ?? false
+                    try store.removeFromFavorites(entity, hasPosition: hasPosition)
                 } else {
                     try store.setFavorite(entity, true)
                 }
@@ -129,22 +162,39 @@ public final class BondDetailViewModel {
         return isTracked
     }
 
-    /// Portfolio field on the card: persist the typed position size. Setting
-    /// a quantity on a bond the store doesn't know yet creates it as a
-    /// holding-only row (NOT a favorite) — the roles stay independent.
+    /// Portfolio field on the card: persist the typed position size in the
+    /// SELECTED portfolio. With no portfolio yet, typing a quantity creates
+    /// the default one. The bond's cache row is created holding-only when
+    /// missing (NOT a favorite) — the roles stay independent.
     public func setPortfolioQuantity(_ text: String, now: Date = Date()) {
         portfolioQuantityText = text
         let quantity = parseDecimal(text)
             .map { max(0, NSDecimalNumber(decimal: $0).intValue) } ?? 0
         do {
-            var entity = try store.bond(
-                symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
-            )
-            if entity == nil, quantity > 0 {
-                entity = try ensureEntity(isFavorite: false, now: now)
+            if selectedPortfolioID == nil, quantity > 0 {
+                let created = try portfolioStore.createPortfolio(
+                    name: String(localized: "portfolio_default_name"),
+                    exchangeIDRaw: detail.exchange.rawValue,
+                    now: now
+                )
+                portfolios = try portfolioStore.portfolios(forExchange: detail.exchange.rawValue)
+                selectedPortfolioID = created.id
+                portfolioQuantityText = text            // the didSet reset it
             }
-            guard let entity else { return }
-            try store.setQuantity(entity, quantity: quantity)
+            guard let selectedPortfolioID else { return }
+            if (try store.bond(
+                symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
+            )) == nil, quantity > 0 {
+                try ensureEntity(isFavorite: false, now: now)
+            }
+            try portfolioStore.upsertPosition(
+                portfolioID: selectedPortfolioID,
+                exchangeIDRaw: detail.exchange.rawValue,
+                symbol: detail.symbol,
+                displayName: detail.displayName,
+                quantity: quantity,
+                now: now
+            )
         } catch {
             errorMessage = String(localized: "error_add_bond")
         }

@@ -68,6 +68,7 @@ struct BondStoreTests {
         let bond = try addSample()
         let flows = [
             BondCashFlow(date: Date(timeIntervalSince1970: 1_790_000_000), amount: d("35.4"), kind: .coupon),
+            BondCashFlow(date: Date(timeIntervalSince1970: 1_806_000_000), amount: d("35.4"), kind: .coupon, isEstimated: true),
             BondCashFlow(date: Date(timeIntervalSince1970: 2_250_000_000), amount: 1000, kind: .principal),
         ]
         let stamp = Date(timeIntervalSince1970: 1_780_000_000)
@@ -80,6 +81,19 @@ struct BondStoreTests {
         #expect(decoded == flows)
         // The lossy-Decimal gotcha is bypassed: 35.4 survives exactly.
         #expect(decoded.first?.amount == d("35.4"))
+        // The estimate flag survives the JSON round trip.
+        #expect(decoded[1].isEstimated)
+    }
+
+    @Test("Schedule caches written before the estimate flag still decode")
+    func legacyCashFlowsDecode() throws {
+        let bond = try addSample()
+        bond.cashFlowsJSON = Data("""
+        [{"date":700000000,"amount":"35.4","kind":"coupon"}]
+        """.utf8)
+        let decoded = bond.cashFlows()
+        #expect(decoded.count == 1)
+        #expect(decoded.first?.isEstimated == false)
     }
 
     @Test("Reorder persists the explicit order")
@@ -91,57 +105,30 @@ struct BondStoreTests {
         #expect(bonds.map(\.symbol) == ["B", "A"])
     }
 
-    @Test("Held quantity persists and clamps at zero")
-    func quantity() throws {
-        let bond = try addSample()
-        try store.setQuantity(bond, quantity: 12)
-        #expect(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex")?.quantityHeld == 12)
-        try store.setQuantity(bond, quantity: -5)
-        #expect(bond.quantityHeld == 0)
-    }
-
-    @Test("Favorites and holdings are independent roles on one row")
-    func roles() throws {
-        let bond = try addSample()
-        #expect(bond.isFavorite)                          // migration-safe default
-        try store.setQuantity(bond, quantity: 10)
-
-        #expect(try store.favorites(forExchange: "moex").count == 1)
-        #expect(try store.holdings(forExchange: "moex").count == 1)
-
-        try store.setFavorite(bond, false)
-        #expect(try store.favorites(forExchange: "moex").isEmpty)
-        #expect(try store.holdings(forExchange: "moex").count == 1)
-    }
-
-    @Test("Un-starring keeps a row with a position, deletes one without")
+    @Test("Un-starring keeps a row referenced by a position, deletes one without")
     func removeFromFavorites() throws {
         let held = try addSample(symbol: "HELD", name: "С позицией")
-        try store.setQuantity(held, quantity: 5)
-        try store.removeFromFavorites(held)
+        try store.removeFromFavorites(held, hasPosition: true)
         let survivor = try #require(try store.bond(symbol: "HELD", exchangeIDRaw: "moex"))
         #expect(!survivor.isFavorite)
-        #expect(survivor.quantityHeld == 5)
 
         let watchOnly = try addSample(symbol: "WATCH", name: "Без позиции")
-        try store.removeFromFavorites(watchOnly)
+        try store.removeFromFavorites(watchOnly, hasPosition: false)
         #expect(try store.bond(symbol: "WATCH", exchangeIDRaw: "moex") == nil)
     }
 
-    @Test("purgeOrphans deletes only rows without any role")
+    @Test("purgeOrphans keeps favorites and position-referenced rows")
     func purge() throws {
-        let favorite = try addSample(symbol: "FAV", name: "Избранное")
-        let holding = try addSample(symbol: "POS", name: "Позиция")
-        try store.setQuantity(holding, quantity: 3)
-        try store.setFavorite(holding, false)
+        try addSample(symbol: "FAV", name: "Избранное")
+        let cached = try addSample(symbol: "POS", name: "Кэш позиции")
+        try store.setFavorite(cached, false)
         let orphan = try addSample(symbol: "ORPH", name: "Сирота")
         try store.setFavorite(orphan, false)
 
-        try store.purgeOrphans(exchangeIDRaw: "moex")
+        try store.purgeOrphans(exchangeIDRaw: "moex", keepingSymbols: ["POS"])
         #expect(try store.bond(symbol: "FAV", exchangeIDRaw: "moex") != nil)
         #expect(try store.bond(symbol: "POS", exchangeIDRaw: "moex") != nil)
         #expect(try store.bond(symbol: "ORPH", exchangeIDRaw: "moex") == nil)
-        _ = favorite
     }
 
     @Test("Delete removes the bond")

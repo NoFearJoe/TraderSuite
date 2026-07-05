@@ -115,6 +115,7 @@ public struct BondSortOrder: Sendable, Hashable {
 @Observable
 public final class BondsViewModel {
     private let store: BondStore
+    private let portfolioStore: PortfolioStore
     private let registry: ExchangeRegistry
 
     public private(set) var bonds: [BondEntity] = []
@@ -131,8 +132,9 @@ public final class BondsViewModel {
     /// The full bond list per exchange, cached so typing doesn't refetch.
     private var listCache: [ExchangeID: [BondSummary]] = [:]
 
-    public init(store: BondStore, registry: ExchangeRegistry) {
+    public init(store: BondStore, portfolioStore: PortfolioStore, registry: ExchangeRegistry) {
         self.store = store
+        self.portfolioStore = portfolioStore
         self.registry = registry
         reload()
     }
@@ -261,11 +263,14 @@ public final class BondsViewModel {
         return errorMessage == nil
     }
 
-    /// Un-star: a bond with an open position stays in the store (and in the
-    /// portfolio) and merely leaves the favorites list.
+    /// Un-star: a bond held by any portfolio stays in the store as a cache
+    /// row and merely leaves the favorites list.
     public func remove(_ bond: BondEntity) {
         do {
-            try store.removeFromFavorites(bond)
+            let hasPosition = (try? portfolioStore.hasPosition(
+                symbol: bond.symbol, exchangeIDRaw: bond.exchangeIDRaw
+            )) ?? false
+            try store.removeFromFavorites(bond, hasPosition: hasPosition)
             reload()
         } catch {
             errorMessage = String(localized: "error_remove_watchlist")

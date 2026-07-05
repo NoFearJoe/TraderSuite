@@ -67,17 +67,19 @@ func sampleBondSummary(
 struct BondsViewModelTests {
     let container: ModelContainer
     let store: BondStore
+    let portfolioStore: PortfolioStore
     let registry: ExchangeRegistry
     let model: BondsViewModel
 
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         store = BondStore(context: container.mainContext)
+        portfolioStore = PortfolioStore(context: container.mainContext)
         registry = ExchangeRegistry(adapters: [FakeBondAdapter(list: [
             sampleBondSummary(),
             sampleBondSummary(symbol: "RU000A105EX7", name: "Корп БО-01", isin: "RU000A105EX7"),
         ])])
-        model = BondsViewModel(store: store, registry: registry)
+        model = BondsViewModel(store: store, portfolioStore: portfolioStore, registry: registry)
     }
 
     @Test("Search filters by name and by ISIN")
@@ -121,6 +123,7 @@ struct BondsViewModelTests {
     func sorting() async {
         let sortable = BondsViewModel(
             store: store,
+            portfolioStore: portfolioStore,
             registry: ExchangeRegistry(adapters: [FakeBondAdapter(list: [
                 sampleBondSummary(symbol: "B", name: "Бонд Б", isin: "B",
                                   couponPercent: d("12"),
@@ -168,17 +171,20 @@ struct BondsViewModelTests {
         #expect(!model.removeTracked(symbol: "SU26238RMFS4", exchange: .moex))
     }
 
-    @Test("Un-starring a bond with a position keeps it in the portfolio")
+    @Test("Un-starring a bond held by a portfolio keeps its cache row")
     func removeKeepsHolding() async throws {
         _ = model.add(sampleBondSummary(), exchange: .moex)
         let entity = try #require(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex"))
-        try store.setQuantity(entity, quantity: 10)
+        let portfolio = try portfolioStore.createPortfolio(name: "П", exchangeIDRaw: "moex")
+        try portfolioStore.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "SU26238RMFS4", displayName: "ОФЗ 26238", quantity: 10
+        )
 
         model.remove(entity)
         #expect(model.bonds.isEmpty)                      // gone from favorites...
         let survivor = try #require(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex"))
-        #expect(!survivor.isFavorite)
-        #expect(survivor.quantityHeld == 10)              // ...but the position stays
+        #expect(!survivor.isFavorite)                     // ...but the cache row stays
 
         // Re-starring from search flips the flag back on the same row.
         #expect(model.add(sampleBondSummary(), exchange: .moex))
@@ -198,7 +204,7 @@ struct BondsViewModelTests {
 
     @Test("An exchange without a bond capability reports an error")
     func noCapability() async {
-        let bare = BondsViewModel(store: store, registry: ExchangeRegistry())
+        let bare = BondsViewModel(store: store, portfolioStore: portfolioStore, registry: ExchangeRegistry())
         await bare.search("офз", exchange: .moex)
         #expect(bare.searchResults.isEmpty)
         #expect(bare.errorMessage != nil)

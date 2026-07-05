@@ -1,0 +1,125 @@
+import Testing
+import Foundation
+import SwiftData
+import Core
+@testable import Persistence
+
+private func d(_ s: String) -> Decimal { Decimal(string: s)! }
+
+@MainActor
+@Suite("Portfolio store")
+struct PortfolioStoreTests {
+    let container: ModelContainer
+    let store: PortfolioStore
+
+    init() throws {
+        container = try PersistenceContainer.make(inMemory: true)
+        store = PortfolioStore(context: container.mainContext)
+    }
+
+    @Test("Portfolios are per exchange, oldest first")
+    func portfolioCRUD() throws {
+        let first = try store.createPortfolio(
+            name: "Мой портфель", exchangeIDRaw: "moex",
+            now: Date(timeIntervalSince1970: 1_000)
+        )
+        try store.createPortfolio(
+            name: "Пенсионный", exchangeIDRaw: "moex",
+            now: Date(timeIntervalSince1970: 2_000)
+        )
+        #expect(try store.portfolios(forExchange: "moex").map(\.name)
+            == ["Мой портфель", "Пенсионный"])
+
+        try store.rename(first, to: "Основной")
+        #expect(try store.portfolios(forExchange: "moex").first?.name == "Основной")
+    }
+
+    @Test("Positions upsert per (portfolio, symbol); a nil price keeps the stored one")
+    func positionUpsert() throws {
+        let portfolio = try store.createPortfolio(name: "П", exchangeIDRaw: "moex")
+        try store.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "SU26238RMFS4", displayName: "ОФЗ 26238",
+            quantity: 10, price: d("547.5")
+        )
+        try store.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "SU26238RMFS4", displayName: "ОФЗ 26238",
+            quantity: 12, price: nil
+        )
+        let positions = try store.positions(in: portfolio.id)
+        #expect(positions.count == 1)
+        #expect(positions.first?.quantity == 12)
+        #expect(positions.first?.purchasePricePerBond == d("547.5"))
+    }
+
+    @Test("The same bond holds independent positions in different portfolios")
+    func independentPortfolios() throws {
+        let main = try store.createPortfolio(name: "Основной", exchangeIDRaw: "moex")
+        let pension = try store.createPortfolio(name: "Пенсионный", exchangeIDRaw: "moex")
+        try store.upsertPosition(
+            portfolioID: main.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 10
+        )
+        try store.upsertPosition(
+            portfolioID: pension.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 3
+        )
+        #expect(try store.position(symbol: "A", portfolioID: main.id)?.quantity == 10)
+        #expect(try store.position(symbol: "A", portfolioID: pension.id)?.quantity == 3)
+        #expect(try store.allPositions(forExchange: "moex").count == 2)
+        #expect(try store.positionSymbols(forExchange: "moex") == ["A"])
+    }
+
+    @Test("Deleting a portfolio cascades to its positions")
+    func cascadeDelete() throws {
+        let portfolio = try store.createPortfolio(name: "П", exchangeIDRaw: "moex")
+        try store.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 5
+        )
+        try store.deletePortfolio(portfolio)
+        #expect(try store.portfolios(forExchange: "moex").isEmpty)
+        #expect(try store.allPositions(forExchange: "moex").isEmpty)
+    }
+
+    @Test("hasPosition sees only live (quantity > 0) positions")
+    func hasPosition() throws {
+        let portfolio = try store.createPortfolio(name: "П", exchangeIDRaw: "moex")
+        let position = try store.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 5
+        )
+        #expect(try store.hasPosition(symbol: "A", exchangeIDRaw: "moex"))
+        try store.setQuantity(position, quantity: 0)
+        #expect(try !store.hasPosition(symbol: "A", exchangeIDRaw: "moex"))
+    }
+
+    @Test("Legacy holdings migrate once into a default portfolio")
+    func migration() throws {
+        let context = container.mainContext
+        let legacy = BondEntity(
+            exchangeIDRaw: "moex", symbol: "SU26238RMFS4", isin: "RU000A1038V6",
+            displayName: "ОФЗ 26238", currencyCode: "RUB", faceValue: 1000
+        )
+        legacy.quantityHeld = 7
+        legacy.purchasePricePerBond = d("547.5")
+        context.insert(legacy)
+        try context.save()
+
+        #expect(try store.migrateLegacyHoldingsIfNeeded(
+            exchangeIDRaw: "moex", defaultName: "Мой портфель"
+        ))
+        let portfolios = try store.portfolios(forExchange: "moex")
+        #expect(portfolios.map(\.name) == ["Мой портфель"])
+        let positions = try store.positions(in: portfolios[0].id)
+        #expect(positions.map(\.symbol) == ["SU26238RMFS4"])
+        #expect(positions.first?.quantity == 7)
+        #expect(positions.first?.purchasePricePerBond == d("547.5"))
+        // Legacy fields are zeroed so the migration never repeats.
+        #expect(legacy.quantityHeld == 0)
+        #expect(try !store.migrateLegacyHoldingsIfNeeded(
+            exchangeIDRaw: "moex", defaultName: "Мой портфель"
+        ))
+    }
+}

@@ -462,7 +462,6 @@
 
 
 /* Bond portfolio */
-"portfolio_title" = "Portfolio";
 "portfolio_section_holdings" = "Holdings";
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "pcs";
@@ -541,3 +540,20 @@
 "ladder_info_intro" = "A bond ladder returns parts of your capital regularly instead of one lump sum at the end. The budget is split into equal rungs with staggered maturities.";
 "ladder_info_steps" = "How to build one:\n\n1. Set the budget — how much you are ready to invest.\n\n2. Choose the term and rung spacing — e.g. 5 years every 6 months makes 10 rungs.\n\n3. Pick bonds for each rung — issues maturing near the rung's target date. The picker shows matching issues right away.";
 "ladder_info_benefit" = "Every step one rung matures: spend the money or reinvest it into a new far rung. The ladder reduces dependence on rates at any single moment and provides regular liquidity.";
+
+/* Multiple portfolios */
+"portfolios_title" = "Portfolios";
+"portfolios_empty_title" = "No Portfolios";
+"portfolios_empty_description" = "Tap “+” to create a bond portfolio.";
+"portfolios_create_title" = "New Portfolio";
+"portfolios_name_placeholder" = "Name";
+"portfolios_positions_format" = "Positions: %d";
+"portfolio_default_name" = "My Portfolio";
+"bond_portfolio_picker" = "Portfolio";
+"error_save_portfolio" = "Failed to save the portfolio.";
+
+/* Portfolio calendar: payment composition */
+"portfolio_payment_coupons" = "Coupons: %@";
+"portfolio_payment_principal" = "Principal: %@";
+"bond_reinvest_error_price" = "Enter the bond's price in the Calculation section first.";
+"bond_reinvest_error_quantity" = "Enter a whole quantity of 1 or more.";

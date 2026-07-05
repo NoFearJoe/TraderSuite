@@ -3,11 +3,131 @@ import Core
 import ExchangeKit
 import Persistence
 
-/// The bond portfolio: the user's actual positions (set on the bond card or
-/// edited here) and their merged payment calendar — the soonest payment, the
-/// total payout, then month by month as a list or a calendar grid.
+// MARK: - Portfolio list (root)
+
+/// The portfolios of the bonds tab: any number of named portfolios, each with
+/// its own positions and payment calendar. "+" creates one; tapping opens it.
 struct BondPortfolioView: View {
     @Environment(AppEnvironment.self) private var env
+    @State private var model: PortfolioListViewModel?
+    @State private var showCreateAlert = false
+    @State private var newName = ""
+    @State private var presentedPortfolio: BondPortfolioEntity?
+
+    var body: some View {
+        Group {
+            if let model {
+                portfolioList(model)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(Text("portfolios_title"))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    newName = ""
+                    showCreateAlert = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(Text("portfolios_create_title"))
+                .accessibilityIdentifier("portfolios.add")
+            }
+        }
+        .alert(Text("portfolios_create_title"), isPresented: $showCreateAlert) {
+            TextField(String(localized: "portfolios_name_placeholder"), text: $newName)
+            Button(String(localized: "ladder_setup_create")) {
+                if let created = model?.create(name: newName) {
+                    presentedPortfolio = created
+                }
+            }
+            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+        }
+        .navigationDestination(item: $presentedPortfolio) { portfolio in
+            PortfolioDetailView(portfolio: portfolio)
+        }
+        .trackScreen(.bondPortfolios)
+        .task {
+            if model == nil {
+                model = PortfolioListViewModel(store: env.portfolios)
+            }
+        }
+        .onAppear { model?.reload() }
+    }
+
+    @ViewBuilder
+    private func portfolioList(_ model: PortfolioListViewModel) -> some View {
+        if model.portfolios.isEmpty {
+            ContentUnavailableView {
+                Label(String(localized: "portfolios_empty_title"), systemImage: "briefcase")
+            } description: {
+                Text("portfolios_empty_description")
+            }
+        } else {
+            List {
+                if let error = model.errorMessage {
+                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
+                }
+                ForEach(model.portfolios, id: \.id) { portfolio in
+                    Button {
+                        presentedPortfolio = portfolio
+                    } label: {
+                        portfolioRow(model, portfolio)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("portfolios.row.\(portfolio.id.uuidString)")
+                }
+                .onDelete { offsets in
+                    let items = model.portfolios
+                    for index in offsets where items.indices.contains(index) {
+                        model.delete(items[index])
+                    }
+                }
+            }
+        }
+    }
+
+    private func portfolioRow(
+        _ model: PortfolioListViewModel,
+        _ portfolio: BondPortfolioEntity
+    ) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(portfolio.name).font(.headline)
+                Text(String(
+                    format: String(localized: "portfolios_positions_format"),
+                    model.positionCount(portfolio)
+                ))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+            let cost = model.totalCost(portfolio)
+            if cost > 0 {
+                Text(formatMoney(cost, currencyCode: model.exchange.currencyCode))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+// MARK: - Portfolio detail
+
+/// Screens pushed from the tool buttons under the summary.
+private enum PortfolioTool: String, Hashable {
+    case calendar
+}
+
+/// One portfolio: summary, the payment-calendar tool, and the positions
+/// (quantity + purchase price per bond).
+private struct PortfolioDetailView: View {
+    @Environment(AppEnvironment.self) private var env
+    let portfolio: BondPortfolioEntity
     @State private var model: BondPortfolioViewModel?
     @State private var showAddBond = false
 
@@ -19,7 +139,7 @@ struct BondPortfolioView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(Text("portfolio_title"))
+        .navigationTitle(portfolio.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -42,7 +162,12 @@ struct BondPortfolioView: View {
         .trackScreen(.bondPortfolio)
         .task {
             if model == nil {
-                let created = BondPortfolioViewModel(store: env.bonds, registry: env.registry)
+                let created = BondPortfolioViewModel(
+                    portfolio: portfolio,
+                    store: env.portfolios,
+                    bondStore: env.bonds,
+                    registry: env.registry
+                )
                 model = created
                 await created.loadMissingSchedules()
             }
@@ -56,11 +181,6 @@ private enum PortfolioDisplayMode: String, CaseIterable {
     case list
 }
 
-/// Screens pushed from the tool buttons under the summary.
-private enum PortfolioTool: String, Hashable {
-    case calendar
-}
-
 private struct PortfolioContent: View {
     @Bindable var model: BondPortfolioViewModel
     /// Programmatic pushes: `NavigationLink`s inside rows with text fields
@@ -70,7 +190,7 @@ private struct PortfolioContent: View {
     @State private var presentedTool: PortfolioTool?
 
     var body: some View {
-        if model.bonds.isEmpty {
+        if model.positions.isEmpty {
             ContentUnavailableView {
                 Label(String(localized: "portfolio_empty_title"), systemImage: "chart.pie")
             } description: {
@@ -101,7 +221,6 @@ private struct PortfolioContent: View {
     }
 
     /// Standalone action under the summary — a button, not a list cell.
-    /// (The ladder builder moved to the bonds tab's tool row.)
     private var toolButtons: some View {
         Section {
             toolButton(
@@ -134,15 +253,15 @@ private struct PortfolioContent: View {
         .accessibilityIdentifier(identifier)
     }
 
-    // MARK: Holdings (quantities)
+    // MARK: Holdings (positions)
 
     private var holdingsSection: some View {
         Section {
-            ForEach(model.bonds, id: \.symbol) { bond in
-                holdingRow(bond)
+            ForEach(model.positions, id: \.symbol) { position in
+                holdingRow(position)
             }
             .onDelete { offsets in
-                let items = model.bonds
+                let items = model.positions
                 for index in offsets where items.indices.contains(index) {
                     model.removePosition(items[index])
                 }
@@ -155,19 +274,20 @@ private struct PortfolioContent: View {
     /// One position: icon + name + position cost on the left (tappable —
     /// opens the bond card); the editable quantity and purchase price on
     /// the right.
-    private func holdingRow(_ bond: BondEntity) -> some View {
+    private func holdingRow(_ position: BondPositionEntity) -> some View {
         HStack(spacing: 12) {
-            openCardLink(bond) {
+            openCardLink(position) {
                 HStack(spacing: 12) {
                     BondIcon(
-                        category: BondCategory(rawValue: bond.categoryRaw),
-                        displayName: bond.displayName,
-                        symbol: bond.symbol,
+                        category: model.cachedBond(position.symbol)
+                            .flatMap { BondCategory(rawValue: $0.categoryRaw) },
+                        displayName: position.displayName,
+                        symbol: position.symbol,
                         size: 32
                     )
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(bond.displayName)
-                        let cost = model.positionCost(bond)
+                        Text(position.displayName)
+                        let cost = model.positionCost(position)
                         if cost > 0 {
                             Text(money(cost))
                                 .font(.footnote)
@@ -182,25 +302,25 @@ private struct PortfolioContent: View {
                 HStack(spacing: 4) {
                     TextField(
                         String(localized: "portfolio_quantity_placeholder"),
-                        text: quantityBinding(bond.symbol)
+                        text: quantityBinding(position.symbol)
                     )
                     .multilineTextAlignment(.trailing)
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
-                    .accessibilityIdentifier("portfolio.quantity.\(bond.symbol)")
+                    .accessibilityIdentifier("portfolio.quantity.\(position.symbol)")
                     Text("portfolio_pieces_suffix").foregroundStyle(.secondary)
                 }
                 HStack(spacing: 4) {
                     TextField(
                         String(localized: "portfolio_price_placeholder"),
-                        text: priceBinding(bond.symbol)
+                        text: priceBinding(position.symbol)
                     )
                     .multilineTextAlignment(.trailing)
                     #if os(iOS)
                     .keyboardType(.decimalPad)
                     #endif
-                    .accessibilityIdentifier("portfolio.price.\(bond.symbol)")
+                    .accessibilityIdentifier("portfolio.price.\(position.symbol)")
                     Text(model.exchange.currencyCode).foregroundStyle(.secondary)
                 }
                 .font(.footnote)
@@ -210,18 +330,21 @@ private struct PortfolioContent: View {
     }
 
     /// Wraps the row's identity area in a tap that pushes the bond card
-    /// (programmatically — see `presentedDetail`); no disclosure indicator,
-    /// and a plain tap works next to the row's text fields.
+    /// (programmatically — see `presentedDetail`); plain content when the
+    /// bond's cache row is gone.
     @ViewBuilder
-    private func openCardLink(_ bond: BondEntity, @ViewBuilder content: () -> some View) -> some View {
-        if let detail = BondDetail(entity: bond) {
+    private func openCardLink(
+        _ position: BondPositionEntity,
+        @ViewBuilder content: () -> some View
+    ) -> some View {
+        if let bond = model.cachedBond(position.symbol), let detail = BondDetail(entity: bond) {
             Button {
                 presentedDetail = detail
             } label: {
                 content()
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("portfolio.open.\(bond.symbol)")
+            .accessibilityIdentifier("portfolio.open.\(position.symbol)")
         } else {
             content()
         }
@@ -248,119 +371,17 @@ private struct PortfolioContent: View {
             if let next = model.nextPayment() {
                 ResultRow(
                     String(localized: "portfolio_next_payment"),
-                    "\(formatDate(next.date)) · \(money(next.amount))"
+                    "\(formatDate(next.date)) · \(next.isEstimated ? "≈ " : "")\(money(next.amount))"
                 )
             }
-            ResultRow(String(localized: "portfolio_total_income"), money(model.totalIncome()))
+            ResultRow(
+                String(localized: "portfolio_total_income"),
+                (model.totalIncomeIsEstimated() ? "≈ " : "") + money(model.totalIncome())
+            )
             let totalCost = model.totalCost()
             if totalCost > 0 {
                 ResultRow(String(localized: "portfolio_total_cost"), money(totalCost))
             }
-        }
-        .compactSectionBottom()
-    }
-
-    private func money(_ amount: Decimal) -> String {
-        formatMoney(amount, currencyCode: model.exchange.currencyCode)
-    }
-}
-
-// MARK: - Payment calendar screen
-
-/// The portfolio's payment calendar: month sections as a grid (default) or a
-/// plain list, with per-month totals.
-private struct PortfolioCalendarView: View {
-    @Bindable var model: BondPortfolioViewModel
-    /// Persisted so the screen reopens in the user's preferred view.
-    @AppStorage("bonds.portfolio.displayMode") private var displayModeRaw = PortfolioDisplayMode.calendar.rawValue
-    /// The payment picked in the grid; its details show under that month.
-    @State private var selectedPayment: LadderPayment?
-
-    private var displayMode: PortfolioDisplayMode {
-        PortfolioDisplayMode(rawValue: displayModeRaw) ?? .calendar
-    }
-
-    var body: some View {
-        Form {
-            calendarSections
-        }
-        #if os(macOS)
-        .formStyle(.grouped)
-        #endif
-        .navigationTitle(Text("portfolio_payment_calendar"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .trackScreen(.bondCalendar)
-    }
-
-    @ViewBuilder
-    private var calendarSections: some View {
-        let months = model.monthSections()
-        if model.isLoading {
-            Section {
-                HStack {
-                    ProgressView()
-                    Text("portfolio_loading").foregroundStyle(.secondary)
-                }
-            }
-        } else if months.isEmpty {
-            Section {
-                Text("portfolio_calendar_hint")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-        } else {
-            Section {
-                Picker(String(localized: "portfolio_view_mode"), selection: $displayModeRaw) {
-                    Text("portfolio_view_calendar").tag(PortfolioDisplayMode.calendar.rawValue)
-                    Text("portfolio_view_list").tag(PortfolioDisplayMode.list.rawValue)
-                }
-                .pickerStyle(.segmented)
-                .accessibilityIdentifier("portfolio.viewMode")
-            }
-
-            ForEach(months) { month in
-                Section {
-                    switch displayMode {
-                    case .list:
-                        ForEach(month.payments, id: \.date) { payment in
-                            paymentRow(payment)
-                        }
-                    case .calendar:
-                        MonthGrid(
-                            month: month.id,
-                            payments: month.payments,
-                            selected: $selectedPayment
-                        )
-                        if let selected = selectedPayment,
-                           month.payments.contains(selected) {
-                            paymentRow(selected)
-                        }
-                    }
-                } header: {
-                    Text(formatMonthYear(month.id))
-                } footer: {
-                    Text(String(
-                        format: String(localized: "portfolio_month_total"),
-                        money(month.total)
-                    ))
-                }
-            }
-        }
-    }
-
-    private func paymentRow(_ payment: LadderPayment) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(formatDate(payment.date))
-                Text(payment.sources.joined(separator: ", "))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(money(payment.amount))
-                .foregroundStyle(.secondary)
         }
     }
 
@@ -530,6 +551,130 @@ private struct PortfolioSearchResults: View {
     }
 }
 
+// MARK: - Payment calendar screen
+
+/// The portfolio's payment calendar: month sections as a grid (default) or a
+/// plain list, with per-month totals.
+struct PortfolioCalendarView: View {
+    @Bindable var model: BondPortfolioViewModel
+    /// Persisted so the screen reopens in the user's preferred view.
+    @AppStorage("bonds.portfolio.displayMode") private var displayModeRaw = PortfolioDisplayMode.calendar.rawValue
+    /// The payment picked in the grid; its details show under that month.
+    @State private var selectedPayment: LadderPayment?
+
+    private var displayMode: PortfolioDisplayMode {
+        PortfolioDisplayMode(rawValue: displayModeRaw) ?? .calendar
+    }
+
+    var body: some View {
+        Form {
+            calendarSections
+        }
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
+        .navigationTitle(Text("portfolio_payment_calendar"))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .trackScreen(.bondCalendar)
+    }
+
+    @ViewBuilder
+    private var calendarSections: some View {
+        let months = model.monthSections()
+        if model.isLoading {
+            Section {
+                HStack {
+                    ProgressView()
+                    Text("portfolio_loading").foregroundStyle(.secondary)
+                }
+            }
+        } else if months.isEmpty {
+            Section {
+                Text("portfolio_calendar_hint")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } else {
+            Section {
+                Picker(String(localized: "portfolio_view_mode"), selection: $displayModeRaw) {
+                    Text("portfolio_view_calendar").tag(PortfolioDisplayMode.calendar.rawValue)
+                    Text("portfolio_view_list").tag(PortfolioDisplayMode.list.rawValue)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("portfolio.viewMode")
+            }
+
+            ForEach(months) { month in
+                Section {
+                    switch displayMode {
+                    case .list:
+                        ForEach(month.payments, id: \.date) { payment in
+                            paymentRow(payment)
+                        }
+                    case .calendar:
+                        MonthGrid(
+                            month: month.id,
+                            payments: month.payments,
+                            selected: $selectedPayment
+                        )
+                        if let selected = selectedPayment,
+                           month.payments.contains(selected) {
+                            paymentRow(selected)
+                        }
+                    }
+                } header: {
+                    Text(formatMonthYear(month.id))
+                } footer: {
+                    Text(String(
+                        format: String(localized: "portfolio_month_total"),
+                        (month.isEstimated ? "≈ " : "") + money(month.total)
+                    ))
+                }
+            }
+        }
+    }
+
+    /// A payment row: date + payers, the coupon/principal breakdown when the
+    /// date returns principal (amortizing bonds / maturities — the principal
+    /// line is tertiary: it's a capital return, not income), and "≈" on
+    /// estimated amounts.
+    private func paymentRow(_ payment: LadderPayment) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(formatDate(payment.date))
+                Text(payment.sources.joined(separator: ", "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                if payment.principalAmount > 0 {
+                    if payment.couponAmount > 0 {
+                        Text(String(
+                            format: String(localized: "portfolio_payment_coupons"),
+                            money(payment.couponAmount)
+                        ))
+                        .font(.footnote)
+                        .foregroundStyle(.tertiary)
+                    }
+                    Text(String(
+                        format: String(localized: "portfolio_payment_principal"),
+                        money(payment.principalAmount)
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+                }
+            }
+            Spacer()
+            Text((payment.isEstimated ? "≈ " : "") + money(payment.amount))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func money(_ amount: Decimal) -> String {
+        formatMoney(amount, currencyCode: model.exchange.currencyCode)
+    }
+}
+
 // MARK: - Month grid
 
 /// One month as a weekday-aligned grid. Days with payments are filled with the
@@ -622,7 +767,7 @@ struct MonthGrid: View {
                                     .frame(width: 40, height: 40)
                             }
                         }
-                    Text(formatCompactMoney(payment.amount))
+                    Text((payment.isEstimated ? "≈" : "") + formatCompactMoney(payment.amount))
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(Color.accentColor)
                         .lineLimit(1)
