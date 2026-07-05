@@ -22,6 +22,9 @@ public struct BondDetail: Sendable, Hashable {
     public let offerDate: Date?
     public let buybackPrice: Decimal?
     public let accruedInterest: Decimal?
+    /// When `accruedInterest` was fetched — НКД grows daily, so a stale value
+    /// must be recomputed rather than shown as-is. nil = unknown age.
+    public let accruedAsOf: Date?
     /// Exchange listing level (1 = top tier); nil = unknown.
     public let listingLevel: Int?
 
@@ -43,11 +46,14 @@ public struct BondDetail: Sendable, Hashable {
         self.offerDate = entity.offerDate
         self.buybackPrice = entity.buybackPrice
         self.accruedInterest = entity.accruedInterest
+        self.accruedAsOf = entity.snapshotUpdatedAt
         self.listingLevel = entity.listingLevel > 0 ? entity.listingLevel : nil
     }
 
     /// Snapshot a search hit, so the card can open before the bond is tracked.
-    public init(summary: BondSummary, exchange: ExchangeID) {
+    /// `accruedAsOf` is "now": search hits come from a live (or minutes-old
+    /// cached) market list.
+    public init(summary: BondSummary, exchange: ExchangeID, accruedAsOf: Date = Date()) {
         self.exchange = exchange
         self.symbol = summary.symbol
         self.isin = summary.isin ?? ""
@@ -62,6 +68,7 @@ public struct BondDetail: Sendable, Hashable {
         self.offerDate = summary.offerDate
         self.buybackPrice = summary.buybackPrice
         self.accruedInterest = summary.accruedInterest
+        self.accruedAsOf = accruedAsOf
         self.listingLevel = summary.listingLevel
     }
 }

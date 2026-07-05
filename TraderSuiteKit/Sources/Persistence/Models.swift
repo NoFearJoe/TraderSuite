@@ -262,6 +262,12 @@ public final class BondEntity {
     public var cashFlowsJSON: Data = Data()
     /// When the cached schedule was last fetched; nil = never.
     public var flowsUpdatedAt: Date?
+    /// True when the schedule has future coupons the exchange hasn't set yet
+    /// (floaters) — yield math over it is an estimate.
+    public var hasUndeterminedCoupons: Bool = false
+    /// When the snapshot fields above (НКД, next coupon, offer) were fetched —
+    /// НКД grows daily, so stale snapshots must be recomputed, not trusted.
+    public var snapshotUpdatedAt: Date = Date()
     public var createdAt: Date = Date()
     /// User-defined position (drag-to-reorder), matching `WatchlistEntity`.
     public var sortOrder: Int = 0
@@ -285,6 +291,8 @@ public final class BondEntity {
         listingLevel: Int = 0,
         cashFlowsJSON: Data = Data(),
         flowsUpdatedAt: Date? = nil,
+        hasUndeterminedCoupons: Bool = false,
+        snapshotUpdatedAt: Date = Date(),
         createdAt: Date = Date(),
         sortOrder: Int = 0
     ) {
@@ -306,6 +314,8 @@ public final class BondEntity {
         self.listingLevel = listingLevel
         self.cashFlowsJSON = cashFlowsJSON
         self.flowsUpdatedAt = flowsUpdatedAt
+        self.hasUndeterminedCoupons = hasUndeterminedCoupons
+        self.snapshotUpdatedAt = snapshotUpdatedAt
         self.createdAt = createdAt
         self.sortOrder = sortOrder
     }

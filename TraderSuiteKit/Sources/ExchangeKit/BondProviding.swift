@@ -60,6 +60,21 @@ public struct BondSummary: Sendable, Hashable {
     }
 }
 
+/// A bond's payment schedule plus what the exchange could NOT tell us: whether
+/// some future coupons are still undetermined (floaters/linkers). Yield math
+/// over such a schedule is an estimate — the UI must say so.
+public struct BondSchedule: Sendable, Hashable {
+    /// Dated, valued payments per bond (past and future), ready for `Core.BondMath`.
+    public let flows: [BondCashFlow]
+    /// True when the exchange lists coupons whose value is not set yet.
+    public let hasUndeterminedCoupons: Bool
+
+    public init(flows: [BondCashFlow], hasUndeterminedCoupons: Bool) {
+        self.flows = flows
+        self.hasUndeterminedCoupons = hasUndeterminedCoupons
+    }
+}
+
 /// Optional adapter capability: exchanges with a bond market. Check with
 /// `adapter as? any BondProviding` — exchanges without one (e.g. pure
 /// derivatives venues) simply don't conform, and the feature stays hidden.
@@ -67,8 +82,13 @@ public protocol BondProviding: Sendable {
     /// List bonds tradable on this exchange.
     func fetchBonds() async throws -> [BondSummary]
 
-    /// Full payment schedule (coupons + amortizations + redemption) per bond,
-    /// ready for `Core.BondMath`. Coupons whose value the exchange has not yet
-    /// determined (floaters) are omitted.
-    func fetchBondCashFlows(symbol: String) async throws -> [BondCashFlow]
+    /// Fresh reference data for one bond (НКД, next coupon, offer) — used to
+    /// refresh a stale snapshot without refetching the whole market list.
+    /// nil when the exchange no longer lists the symbol.
+    func fetchBond(symbol: String) async throws -> BondSummary?
+
+    /// Full payment schedule (coupons + amortizations + redemption) per bond.
+    /// Coupons whose value the exchange has not yet determined are omitted
+    /// from `flows` and reported via `hasUndeterminedCoupons`.
+    func fetchBondSchedule(symbol: String) async throws -> BondSchedule
 }

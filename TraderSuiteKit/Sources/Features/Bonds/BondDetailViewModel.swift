@@ -13,8 +13,12 @@ public final class BondDetailViewModel {
     /// How long a cached schedule stays fresh. Coupon schedules change rarely
     /// (new floater coupons, offers) — a day is plenty.
     private static let flowsMaxAge: TimeInterval = 86_400
+    /// How long the exchange's НКД snapshot is trusted. НКД grows every day,
+    /// so past this age it is recomputed from the schedule instead.
+    private static let accruedMaxAge: TimeInterval = 86_400
 
-    public let detail: BondDetail
+    /// Reference snapshot shown by the card; replaced by `refresh()`.
+    public private(set) var detail: BondDetail
     private let store: BondStore
     private let registry: ExchangeRegistry
 
@@ -33,13 +37,38 @@ public final class BondDetailViewModel {
     /// Broker commission in percent of trade value (bond fees are percentage).
     public var commissionText = ""
     /// Tax rate in percent. 13 is the common RU retail rate.
-    public var taxRateText = "13"
+    public var taxRateText = BondCalcDraft.defaultTaxText
     /// Bank-deposit annual rate in percent, for the comparison block.
     public var depositRateText = ""
+
+    // MARK: Draft persistence
+
+    /// Snapshot of the inputs for `CalcDraftStore` (see the futures calculators).
+    var draft: BondCalcDraft {
+        BondCalcDraft(
+            isMoneyPrice: priceMode == .money,
+            priceText: priceText,
+            commissionText: commissionText,
+            taxRateText: taxRateText,
+            depositRateText: depositRateText
+        )
+    }
+
+    func apply(_ draft: BondCalcDraft) {
+        priceMode = draft.isMoneyPrice ? .money : .percent
+        priceText = draft.priceText
+        commissionText = draft.commissionText
+        taxRateText = draft.taxRateText
+        depositRateText = draft.depositRateText
+    }
 
     // MARK: Schedule
 
     public private(set) var flows: [BondCashFlow] = []
+    /// True when the exchange lists future coupons it hasn't set yet
+    /// (floaters) — every yield on the card is then an estimate and the UI
+    /// shows a warning badge.
+    public private(set) var hasUndeterminedCoupons = false
     public private(set) var isLoadingFlows = false
     public var errorMessage: String?
 
@@ -121,6 +150,7 @@ public final class BondDetailViewModel {
             let cached = entity.cashFlows()
             if !cached.isEmpty {
                 flows = cached
+                hasUndeterminedCoupons = entity.hasUndeterminedCoupons
                 return
             }
         }
@@ -132,19 +162,81 @@ public final class BondDetailViewModel {
         isLoadingFlows = true
         defer { isLoadingFlows = false }
         do {
-            let fetched = try await provider.fetchBondCashFlows(symbol: detail.symbol)
-            flows = fetched
+            let schedule = try await provider.fetchBondSchedule(symbol: detail.symbol)
+            flows = schedule.flows
+            hasUndeterminedCoupons = schedule.hasUndeterminedCoupons
             if let entity {
-                try? store.saveCashFlows(entity, flows: fetched, updatedAt: now)
+                try? store.saveCashFlows(
+                    entity,
+                    flows: schedule.flows,
+                    hasUndeterminedCoupons: schedule.hasUndeterminedCoupons,
+                    updatedAt: now
+                )
             }
-            if fetched.isEmpty {
+            if schedule.flows.isEmpty {
                 errorMessage = String(localized: "error_load_schedule")
             }
         } catch {
-            if let entity { flows = entity.cashFlows() }   // stale cache fallback
+            if let entity {                                 // stale cache fallback
+                flows = entity.cashFlows()
+                hasUndeterminedCoupons = entity.hasUndeterminedCoupons
+            }
             if flows.isEmpty {
                 errorMessage = String(localized: "error_load_schedule")
             }
+        }
+    }
+
+    /// Pull-to-refresh: refetch the reference snapshot (НКД, next coupon,
+    /// offer) and the schedule, bypassing both caches. A tracked entity gets
+    /// the fresh data persisted.
+    public func refresh(now: Date = Date()) async {
+        guard let provider = await registry.bondProvider(for: detail.exchange) else {
+            errorMessage = String(localized: "error_bonds_unavailable")
+            return
+        }
+        do {
+            if let summary = try await provider.fetchBond(symbol: detail.symbol) {
+                detail = BondDetail(summary: summary, exchange: detail.exchange, accruedAsOf: now)
+                if (try? store.bond(
+                    symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
+                )) != nil {
+                    _ = try? store.add(
+                        exchangeIDRaw: detail.exchange.rawValue,
+                        symbol: detail.symbol,
+                        isin: detail.isin,
+                        displayName: detail.displayName,
+                        currencyCode: detail.currencyCode,
+                        faceValue: detail.faceValue,
+                        couponValue: detail.couponValue,
+                        couponPercent: detail.couponPercent,
+                        couponPeriodDays: detail.couponPeriodDays ?? 0,
+                        nextCouponDate: detail.nextCouponDate,
+                        maturityDate: detail.maturityDate,
+                        offerDate: detail.offerDate,
+                        buybackPrice: detail.buybackPrice,
+                        accruedInterest: detail.accruedInterest,
+                        listingLevel: detail.listingLevel ?? 0,
+                        now: now
+                    )
+                }
+            }
+            let schedule = try await provider.fetchBondSchedule(symbol: detail.symbol)
+            flows = schedule.flows
+            hasUndeterminedCoupons = schedule.hasUndeterminedCoupons
+            if let entity = try? store.bond(
+                symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
+            ) {
+                try? store.saveCashFlows(
+                    entity,
+                    flows: schedule.flows,
+                    hasUndeterminedCoupons: schedule.hasUndeterminedCoupons,
+                    updatedAt: now
+                )
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = String(localized: "error_refresh_bond")
         }
     }
 
@@ -173,23 +265,55 @@ public final class BondDetailViewModel {
         min(max((parseDecimal(taxRateText) ?? 0) / 100, 0), Decimal(string: "0.99")!)
     }
 
-    /// Accrued coupon (НКД): the exchange-published value when available,
-    /// otherwise derived from the coupon size and the days already elapsed
-    /// in the current period.
+    /// Accrued coupon (НКД). The exchange-published value is trusted only
+    /// while fresh — НКД grows daily, so a stale snapshot is recomputed from
+    /// the cached schedule (previous/next coupon dates), falling back to the
+    /// summary's coupon fields, and only then to the stale published value.
     public func accruedInterest(now: Date = Date()) -> Decimal {
-        if let published = detail.accruedInterest { return published }
+        if let published = detail.accruedInterest,
+           let asOf = detail.accruedAsOf,
+           now >= asOf,
+           now.timeIntervalSince(asOf) < Self.accruedMaxAge {
+            return published
+        }
+        if let fromSchedule = accruedFromSchedule(now: now) { return fromSchedule }
+        if let fromFields = accruedFromCouponFields(now: now) { return fromFields }
+        return detail.accruedInterest ?? 0
+    }
+
+    /// Elapsed share of the current coupon, from the schedule's previous and
+    /// next coupon dates. nil when the schedule doesn't bracket `now`.
+    private func accruedFromSchedule(now: Date) -> Decimal? {
+        let coupons = flows.filter { $0.kind == .coupon }
+        guard let previous = coupons.last(where: { $0.date <= now }),
+              let next = coupons.first(where: { $0.date > now }),
+              next.amount > 0 else {
+            return nil
+        }
+        let periodDays = Int(next.date.timeIntervalSince(previous.date) / 86_400)
+        let elapsedDays = Int(now.timeIntervalSince(previous.date) / 86_400)
+        return try? BondMath.accruedInterest(
+            couponValue: next.amount,
+            couponPeriodDays: periodDays,
+            daysSinceCouponStart: min(max(elapsedDays, 0), periodDays)
+        )
+    }
+
+    /// Elapsed share of the current coupon from the summary fields alone —
+    /// works before the schedule has loaded.
+    private func accruedFromCouponFields(now: Date) -> Decimal? {
         guard let couponValue = detail.couponValue,
               let period = detail.couponPeriodDays, period > 0,
               let nextCoupon = detail.nextCouponDate, nextCoupon > now else {
-            return 0
+            return nil
         }
         let daysToNext = Int(nextCoupon.timeIntervalSince(now) / 86_400)
         let daysSinceStart = min(max(period - daysToNext, 0), period)
-        return (try? BondMath.accruedInterest(
+        return try? BondMath.accruedInterest(
             couponValue: couponValue,
             couponPeriodDays: period,
             daysSinceCouponStart: daysSinceStart
-        )) ?? 0
+        )
     }
 
     /// Coupon money per year, for the current yield: prefer the published

@@ -82,22 +82,26 @@ enum MoexBondParsing {
 
     /// One page of a `bondization` document. `rowCount` is the raw row count
     /// (needed for paging) — `flows` may be shorter because coupons with a
-    /// not-yet-determined value (floaters) are skipped.
+    /// not-yet-determined value (floaters) are skipped and counted in
+    /// `undeterminedCoupons` instead.
     struct CashFlowPage {
         let flows: [BondCashFlow]
         let rowCount: Int
+        let undeterminedCoupons: Int
     }
 
     static func parseCashFlows(_ document: ISSDocument) -> CashFlowPage {
         var flows: [BondCashFlow] = []
         var rowCount = 0
+        var undetermined = 0
 
         if let coupons = document["coupons"] {
             let rows = coupons.rows()
             rowCount = max(rowCount, rows.count)
             for row in rows {
-                guard let date = parseOptionalDate(row["coupondate"]),
-                      let amount = (row["value_rub"] ?? row["value"])?.decimalValue else {
+                guard let date = parseOptionalDate(row["coupondate"]) else { continue }
+                guard let amount = (row["value_rub"] ?? row["value"])?.decimalValue else {
+                    undetermined += 1
                     continue
                 }
                 flows.append(BondCashFlow(date: date, amount: amount, kind: .coupon))
@@ -114,6 +118,6 @@ enum MoexBondParsing {
                 flows.append(BondCashFlow(date: date, amount: amount, kind: .principal))
             }
         }
-        return CashFlowPage(flows: flows, rowCount: rowCount)
+        return CashFlowPage(flows: flows, rowCount: rowCount, undeterminedCoupons: undetermined)
     }
 }

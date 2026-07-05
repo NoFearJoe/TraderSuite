@@ -5,6 +5,7 @@ import Foundation
 enum CalcKind: String {
     case lot
     case averaging
+    case bond
 }
 
 /// A snapshot of the lot-sizing screen's input fields, persisted between visits.
@@ -19,6 +20,27 @@ struct LotCalcDraft: Codable, Equatable {
     var isEmpty: Bool {
         entryText.trimmingCharacters(in: .whitespaces).isEmpty
             && stopText.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+}
+
+/// A snapshot of the bond card's input fields, persisted between visits.
+struct BondCalcDraft: Codable, Equatable {
+    /// The default tax text a fresh card starts with; a draft that still holds
+    /// it (with everything else blank) is not worth restoring.
+    static let defaultTaxText = "13"
+
+    var isMoneyPrice: Bool = true
+    var priceText: String = ""
+    var commissionText: String = ""
+    var taxRateText: String = defaultTaxText
+    var depositRateText: String = ""
+
+    /// Nothing worth restoring — every field is blank or at its default.
+    var isEmpty: Bool {
+        priceText.trimmingCharacters(in: .whitespaces).isEmpty
+            && commissionText.trimmingCharacters(in: .whitespaces).isEmpty
+            && depositRateText.trimmingCharacters(in: .whitespaces).isEmpty
+            && taxRateText == Self.defaultTaxText
     }
 }
 

@@ -42,14 +42,16 @@ struct BondDetailViewModelTests {
         nextCouponDate: Date? = nil,
         accruedInterest: Decimal? = nil,
         flows: [BondCashFlow] = simpleFlows,
-        withProvider: Bool = true
+        withProvider: Bool = true,
+        listSummaries: [BondSummary] = [],
+        undetermined: Bool = false
     ) throws -> BondDetailViewModel {
         let entity = try store.add(
             exchangeIDRaw: "moex",
             symbol: "BOND1",
             isin: "RU000TEST",
             displayName: "Тест-бонд",
-            currencyCode: "SUR",
+            currencyCode: "RUB",
             faceValue: 1000,
             couponValue: couponValue,
             couponPercent: nil,
@@ -58,10 +60,15 @@ struct BondDetailViewModelTests {
             maturityDate: days(365),
             offerDate: offerDate,
             buybackPrice: buybackPrice,
-            accruedInterest: accruedInterest
+            accruedInterest: accruedInterest,
+            now: now                    // snapshot age is measured from the fixed test clock
         )
         let registry = withProvider
-            ? ExchangeRegistry(adapters: [FakeBondAdapter(flowsBySymbol: ["BOND1": flows])])
+            ? ExchangeRegistry(adapters: [FakeBondAdapter(
+                list: listSummaries,
+                flowsBySymbol: ["BOND1": flows],
+                undeterminedSymbols: undetermined ? ["BOND1"] : []
+            )])
             : ExchangeRegistry()
         let detail = try #require(BondDetail(entity: entity))
         return BondDetailViewModel(detail: detail, store: store, registry: registry)
@@ -188,5 +195,86 @@ struct BondDetailViewModelTests {
         await model.loadFlows(now: now)
         #expect(model.flows.isEmpty)
         #expect(model.errorMessage != nil)
+    }
+
+    @Test("Draft snapshots and restores the inputs, including the price mode")
+    func draftRoundTrip() throws {
+        let model = try makeModel()
+        model.priceMode = .percent
+        model.priceText = "95"
+        model.commissionText = "0,3"
+        model.taxRateText = "15"
+        model.depositRateText = "16"
+
+        let draft = model.draft
+        #expect(!draft.isEmpty)
+        // Through JSON, as the store persists it.
+        let decoded = try JSONDecoder().decode(
+            BondCalcDraft.self, from: JSONEncoder().encode(draft)
+        )
+
+        let restored = try makeModel()
+        restored.apply(decoded)
+        #expect(restored.priceMode == .percent)
+        #expect(restored.priceText == "95")
+        #expect(restored.commissionText == "0,3")
+        #expect(restored.taxRateText == "15")
+        #expect(restored.depositRateText == "16")
+    }
+
+    @Test("A pristine card yields an empty draft; a changed tax alone does not")
+    func draftEmptiness() throws {
+        let model = try makeModel()
+        #expect(model.draft.isEmpty)
+        model.taxRateText = "15"
+        #expect(!model.draft.isEmpty)
+    }
+
+    @Test("Fresh published НКД is trusted; a stale one is recomputed from the schedule")
+    func accruedFreshness() async throws {
+        // Schedule brackets `now`: previous coupon 91 days ago, next in 91 days.
+        let bracketed = [
+            BondCashFlow(date: days(-91), amount: d("36.4"), kind: .coupon),
+            BondCashFlow(date: days(91), amount: d("36.4"), kind: .coupon),
+            BondCashFlow(date: days(365), amount: 1000, kind: .principal),
+        ]
+        let model = try makeModel(accruedInterest: d("6.61"), flows: bracketed)
+        await model.loadFlows(now: now)
+
+        // Snapshot taken at `now` -> trusted as-is.
+        #expect(model.accruedInterest(now: now) == d("6.61"))
+        // Two days later the snapshot is stale: 93 of 182 days elapsed.
+        #expect(model.accruedInterest(now: days(2)) == d("18.6"))
+    }
+
+    @Test("The floater flag survives the network path and the entity cache")
+    func floaterFlag() async throws {
+        let fetching = try makeModel(undetermined: true)
+        await fetching.loadFlows(now: now)
+        #expect(fetching.hasUndeterminedCoupons)
+
+        // Offline reopen: the flag comes back from the cached entity.
+        let offline = try makeModel(withProvider: false)
+        await offline.loadFlows(now: days(0).addingTimeInterval(3600))
+        #expect(offline.flows == Self.simpleFlows)
+        #expect(offline.hasUndeterminedCoupons)
+    }
+
+    @Test("Refresh refetches the snapshot and schedule and persists both")
+    func refresh() async throws {
+        let updated = sampleBondSummary(symbol: "BOND1", name: "Тест-бонд")   // НКД 17.7
+        let model = try makeModel(accruedInterest: d("6.61"), listSummaries: [updated])
+        await model.loadFlows(now: now)
+
+        let later = days(3)
+        await model.refresh(now: later)
+        #expect(model.detail.accruedInterest == d("17.7"))
+        #expect(model.detail.accruedAsOf == later)
+        #expect(model.errorMessage == nil)
+
+        let entity = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
+        #expect(entity.accruedInterest == d("17.7"))
+        #expect(entity.snapshotUpdatedAt == later)
+        #expect(entity.flowsUpdatedAt == later)
     }
 }

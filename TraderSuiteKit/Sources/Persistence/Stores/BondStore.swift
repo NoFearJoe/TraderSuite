@@ -75,6 +75,7 @@ public struct BondStore {
             existing.buybackPrice = buybackPrice
             existing.accruedInterest = accruedInterest
             existing.listingLevel = listingLevel
+            existing.snapshotUpdatedAt = now
             try context.save()
             return existing
         }
@@ -94,6 +95,7 @@ public struct BondStore {
             buybackPrice: buybackPrice,
             accruedInterest: accruedInterest,
             listingLevel: listingLevel,
+            snapshotUpdatedAt: now,
             createdAt: now
         )
         context.insert(bond)
@@ -102,8 +104,14 @@ public struct BondStore {
     }
 
     /// Cache a freshly fetched payment schedule on the entity.
-    public func saveCashFlows(_ bond: BondEntity, flows: [BondCashFlow], updatedAt: Date = .now) throws {
+    public func saveCashFlows(
+        _ bond: BondEntity,
+        flows: [BondCashFlow],
+        hasUndeterminedCoupons: Bool = false,
+        updatedAt: Date = .now
+    ) throws {
         bond.setCashFlows(flows)
+        bond.hasUndeterminedCoupons = hasUndeterminedCoupons
         bond.flowsUpdatedAt = updatedAt
         try context.save()
     }

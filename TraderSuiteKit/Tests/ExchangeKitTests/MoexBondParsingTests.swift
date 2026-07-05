@@ -85,6 +85,8 @@ struct MoexBondParsingTests {
         #expect(page.rowCount == 3)
         // ...but only determined, dated flows survive: 1 coupon + 1 principal.
         #expect(page.flows.count == 2)
+        // The dated-but-valueless floater coupon is counted, not silently lost.
+        #expect(page.undeterminedCoupons == 1)
 
         let coupon = try #require(page.flows.first { $0.kind == .coupon })
         #expect(coupon.amount == Decimal(string: "35.4"))
@@ -111,5 +113,6 @@ struct MoexBondParsingTests {
         #expect(MoexBondParsing.parseBonds(empty).isEmpty)
         #expect(MoexBondParsing.parseCashFlows(empty).flows.isEmpty)
         #expect(MoexBondParsing.parseCashFlows(empty).rowCount == 0)
+        #expect(MoexBondParsing.parseCashFlows(empty).undeterminedCoupons == 0)
     }
 }

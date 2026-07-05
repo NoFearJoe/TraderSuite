@@ -118,7 +118,13 @@ App          -> Features      @main, injects ModelContainer
   in the JSON cache are canonical strings due to the lossy-Decimal gotcha;
   star in the toolbar tracks/untracks). Reliability = MOEX LISTLEVEL
   (`BondSummary.listingLevel`); ISS's legacy "SUR" currency is normalized to
-  "RUB" in `MoexBondParsing`. Options tab UI: NOT started (placeholder).
+  "RUB" in `MoexBondParsing`. Honesty guards: `BondSchedule` carries
+  `hasUndeterminedCoupons` (floaters -> warning badge, yields are estimates);
+  a published НКД older than 24h is recomputed from the cached schedule
+  (`BondEntity.snapshotUpdatedAt`); the card is pull-to-refreshable via
+  `BondProviding.fetchBond(symbol:)`; the tax simplification (flat rate, no
+  ЛДВ) is disclosed in the deposit-comparison footer. Options tab UI: NOT
+  started (placeholder).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes

@@ -53,11 +53,14 @@ struct BondStoreTests {
 
     @Test("Re-adding the same bond updates in place, does not duplicate")
     func addDeduplicates() throws {
-        try addSample()
+        let first = try addSample()
+        let stampBefore = first.snapshotUpdatedAt
         try addSample(name: "ОФЗ 26238 (обновл.)")
         let bonds = try store.all()
         #expect(bonds.count == 1)
         #expect(bonds.first?.displayName == "ОФЗ 26238 (обновл.)")
+        // The snapshot clock moves forward on every refresh.
+        #expect(bonds.first!.snapshotUpdatedAt >= stampBefore)
     }
 
     @Test("The cash-flow schedule round-trips exactly (amounts as strings)")
@@ -68,10 +71,11 @@ struct BondStoreTests {
             BondCashFlow(date: Date(timeIntervalSince1970: 2_250_000_000), amount: 1000, kind: .principal),
         ]
         let stamp = Date(timeIntervalSince1970: 1_780_000_000)
-        try store.saveCashFlows(bond, flows: flows, updatedAt: stamp)
+        try store.saveCashFlows(bond, flows: flows, hasUndeterminedCoupons: true, updatedAt: stamp)
 
         let reloaded = try #require(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex"))
         #expect(reloaded.flowsUpdatedAt == stamp)
+        #expect(reloaded.hasUndeterminedCoupons)
         let decoded = reloaded.cashFlows()
         #expect(decoded == flows)
         // The lossy-Decimal gotcha is bypassed: 35.4 survives exactly.

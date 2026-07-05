@@ -36,9 +36,43 @@ struct BondDetailView: View {
                 let created = BondDetailViewModel(
                     detail: detail, store: env.bonds, registry: env.registry
                 )
+                loadDraft(into: created)
                 model = created
                 await created.loadFlows()
             }
+        }
+        .onDisappear {
+            if let model { saveDraft(model) }
+        }
+    }
+
+    // MARK: Draft persistence (same mechanism as the futures calculators)
+
+    private func loadDraft(into model: BondDetailViewModel) {
+        guard let entity = try? env.calcDrafts.draft(
+                exchangeIDRaw: detail.exchange.rawValue,
+                symbol: detail.symbol,
+                kindRaw: CalcKind.bond.rawValue),
+              let draft = try? JSONDecoder().decode(BondCalcDraft.self, from: entity.payload)
+        else { return }
+        model.apply(draft)
+    }
+
+    private func saveDraft(_ model: BondDetailViewModel) {
+        let draft = model.draft
+        if draft.isEmpty {
+            try? env.calcDrafts.delete(
+                exchangeIDRaw: detail.exchange.rawValue,
+                symbol: detail.symbol,
+                kindRaw: CalcKind.bond.rawValue
+            )
+        } else if let data = try? JSONEncoder().encode(draft) {
+            try? env.calcDrafts.save(
+                exchangeIDRaw: detail.exchange.rawValue,
+                symbol: detail.symbol,
+                kindRaw: CalcKind.bond.rawValue,
+                payload: data
+            )
         }
     }
 
@@ -83,6 +117,7 @@ private struct BondDetailForm: View {
             yieldSection(output)
             depositSection(output)
         }
+        .refreshable { await model.refresh() }
         .dismissKeyboardOnTap()
         #if os(macOS)
         .formStyle(.grouped)
@@ -170,6 +205,16 @@ private struct BondDetailForm: View {
     @ViewBuilder
     private func yieldSection(_ output: BondDetailViewModel.Output?) -> some View {
         Section("bond_section_yield") {
+            if model.hasUndeterminedCoupons {
+                Label {
+                    Text("bond_floater_warning")
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
             if model.isLoadingFlows {
                 HStack {
                     ProgressView()
@@ -215,7 +260,20 @@ private struct BondDetailForm: View {
 
     @ViewBuilder
     private func depositSection(_ output: BondDetailViewModel.Output?) -> some View {
-        Section("bond_section_deposit") {
+        Section {
+            depositRows(output)
+        } header: {
+            Text("bond_section_deposit")
+        } footer: {
+            // The tax model is simplified on purpose — say so where the
+            // numbers are shown.
+            Text("bond_tax_disclaimer")
+        }
+    }
+
+    @ViewBuilder
+    private func depositRows(_ output: BondDetailViewModel.Output?) -> some View {
+        Group {
             DecimalField(
                 String(localized: "bond_deposit_rate"),
                 text: $model.depositRateText,

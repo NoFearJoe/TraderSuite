@@ -13,6 +13,8 @@ struct FakeBondAdapter: ExchangeAdapter, BondProviding {
     let exchangeID: ExchangeID = .moex
     var list: [BondSummary] = []
     var flowsBySymbol: [String: [BondCashFlow]] = [:]
+    /// Symbols whose schedule reports not-yet-determined coupons (floaters).
+    var undeterminedSymbols: Set<String> = []
 
     func fetchInstruments() async throws -> [InstrumentSummary] { [] }
     func fetchSpec(symbol: String) async throws -> ContractSpec {
@@ -22,8 +24,14 @@ struct FakeBondAdapter: ExchangeAdapter, BondProviding {
         throw ExchangeError.instrumentNotFound(family)
     }
     func fetchBonds() async throws -> [BondSummary] { list }
-    func fetchBondCashFlows(symbol: String) async throws -> [BondCashFlow] {
-        flowsBySymbol[symbol] ?? []
+    func fetchBond(symbol: String) async throws -> BondSummary? {
+        list.first { $0.symbol == symbol }
+    }
+    func fetchBondSchedule(symbol: String) async throws -> BondSchedule {
+        BondSchedule(
+            flows: flowsBySymbol[symbol] ?? [],
+            hasUndeterminedCoupons: undeterminedSymbols.contains(symbol)
+        )
     }
 }
 

@@ -436,3 +436,8 @@
 "bond_reliability" = "Reliability";
 "bond_reliability_accessibility" = "Reliability: %d of %d";
 "bond_maturity_until" = "until %@";
+
+/* Bonds: honesty of the math */
+"bond_floater_warning" = "Some coupons of this issue are not set yet (floating rate). The yield is an estimate and may be understated.";
+"bond_tax_disclaimer" = "Tax is simplified: a flat rate on coupons and on the gain at maturity. Long-term holding relief is not applied.";
+"error_refresh_bond" = "Failed to refresh the bond data.";
