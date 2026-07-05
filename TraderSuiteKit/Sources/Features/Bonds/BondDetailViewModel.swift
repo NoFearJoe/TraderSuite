@@ -76,8 +76,11 @@ public final class BondDetailViewModel {
     public private(set) var isLoadingFlows = false
     public var errorMessage: String?
 
-    /// Whether the bond is in the user's tracked list (drives the star button).
+    /// Whether the bond is a FAVORITE (drives the star button). Independent
+    /// of the portfolio position below.
     public private(set) var isTracked = false
+    /// Portfolio position size, mirrored to `BondEntity.quantityHeld`.
+    public private(set) var portfolioQuantityText = ""
 
     public init(detail: BondDetail, store: BondStore, registry: ExchangeRegistry) {
         self.detail = detail
@@ -86,58 +89,100 @@ public final class BondDetailViewModel {
         refreshTrackedState()
     }
 
-    // MARK: Tracked list
+    // MARK: Roles (favorite / portfolio)
 
     public func refreshTrackedState() {
-        isTracked = (try? store.bond(
+        let entity = try? store.bond(
             symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
-        )) != nil
+        )
+        isTracked = entity?.isFavorite ?? false
+        let quantity = entity?.quantityHeld ?? 0
+        portfolioQuantityText = quantity > 0 ? String(quantity) : ""
     }
 
-    /// Tracked bonds on this exchange — the free-tier cap counts these.
+    /// Favorites on this exchange — the free-tier cap counts these.
     public var trackedCount: Int {
-        (try? store.bonds(forExchange: detail.exchange.rawValue).count) ?? 0
+        (try? store.favorites(forExchange: detail.exchange.rawValue).count) ?? 0
     }
 
-    /// Star button: add the bond to the tracked list or remove it.
-    /// Returns the new tracked state.
+    /// Star button: toggle the favorite role. An entity with an open position
+    /// survives un-starring (it stays in the portfolio).
+    /// Returns the new favorite state.
     @discardableResult
     public func toggleTracked(now: Date = Date()) -> Bool {
         do {
             if let entity = try store.bond(
                 symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
             ) {
-                try store.delete(entity)
-            } else {
-                let entity = try store.add(
-                    exchangeIDRaw: detail.exchange.rawValue,
-                    symbol: detail.symbol,
-                    isin: detail.isin,
-                    displayName: detail.displayName,
-                    currencyCode: detail.currencyCode,
-                    faceValue: detail.faceValue,
-                    couponValue: detail.couponValue,
-                    couponPercent: detail.couponPercent,
-                    couponPeriodDays: detail.couponPeriodDays ?? 0,
-                    nextCouponDate: detail.nextCouponDate,
-                    maturityDate: detail.maturityDate,
-                    offerDate: detail.offerDate,
-                    buybackPrice: detail.buybackPrice,
-                    accruedInterest: detail.accruedInterest,
-                    listingLevel: detail.listingLevel ?? 0,
-                    now: now
-                )
-                // Keep the already-loaded schedule so the card works offline
-                // on the next visit without refetching.
-                if !flows.isEmpty {
-                    try? store.saveCashFlows(entity, flows: flows, updatedAt: now)
+                if entity.isFavorite {
+                    try store.removeFromFavorites(entity)
+                } else {
+                    try store.setFavorite(entity, true)
                 }
+            } else {
+                try ensureEntity(isFavorite: true, now: now)
             }
             refreshTrackedState()
         } catch {
             errorMessage = String(localized: "error_add_bond")
         }
         return isTracked
+    }
+
+    /// Portfolio field on the card: persist the typed position size. Setting
+    /// a quantity on a bond the store doesn't know yet creates it as a
+    /// holding-only row (NOT a favorite) — the roles stay independent.
+    public func setPortfolioQuantity(_ text: String, now: Date = Date()) {
+        portfolioQuantityText = text
+        let quantity = parseDecimal(text)
+            .map { max(0, NSDecimalNumber(decimal: $0).intValue) } ?? 0
+        do {
+            var entity = try store.bond(
+                symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
+            )
+            if entity == nil, quantity > 0 {
+                entity = try ensureEntity(isFavorite: false, now: now)
+            }
+            guard let entity else { return }
+            try store.setQuantity(entity, quantity: quantity)
+        } catch {
+            errorMessage = String(localized: "error_add_bond")
+        }
+    }
+
+    /// Create the entity from the card's snapshot, caching the already-loaded
+    /// schedule so the row works offline right away.
+    @discardableResult
+    private func ensureEntity(isFavorite: Bool, now: Date) throws -> BondEntity {
+        let entity = try store.add(
+            exchangeIDRaw: detail.exchange.rawValue,
+            symbol: detail.symbol,
+            isin: detail.isin,
+            displayName: detail.displayName,
+            currencyCode: detail.currencyCode,
+            faceValue: detail.faceValue,
+            couponValue: detail.couponValue,
+            couponPercent: detail.couponPercent,
+            couponPeriodDays: detail.couponPeriodDays ?? 0,
+            nextCouponDate: detail.nextCouponDate,
+            maturityDate: detail.maturityDate,
+            offerDate: detail.offerDate,
+            buybackPrice: detail.buybackPrice,
+            accruedInterest: detail.accruedInterest,
+            listingLevel: detail.listingLevel ?? 0,
+            categoryRaw: detail.category?.rawValue ?? "",
+            isFavorite: isFavorite,
+            now: now
+        )
+        if !flows.isEmpty {
+            try? store.saveCashFlows(
+                entity,
+                flows: flows,
+                hasUndeterminedCoupons: hasUndeterminedCoupons,
+                updatedAt: now
+            )
+        }
+        return entity
     }
 
     /// Cache-first schedule load: a fresh cached schedule wins; otherwise the

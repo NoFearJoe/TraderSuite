@@ -453,3 +453,48 @@
 "bond_reinvest_yield" = "Эффективная доходность";
 "bond_reinvest_idle" = "Без реинвестирования";
 "bond_reinvest_assumption" = "Модель: каждый купон докупает эту же облигацию по текущей цене с НКД. Цена считается неизменной до погашения.";
+
+
+
+/* Compact money suffixes (calendar cells) */
+"compact_thousands" = "К";
+"compact_millions" = "М";
+
+
+/* Bond portfolio */
+"portfolio_title" = "Портфель";
+"portfolio_section_holdings" = "Бумаги";
+"portfolio_quantity_placeholder" = "0";
+"portfolio_pieces_suffix" = "шт.";
+"portfolio_section_summary" = "Сводка";
+"portfolio_next_payment" = "Ближайшая выплата";
+"portfolio_total_income" = "Всего к получению";
+"portfolio_loading" = "Загрузка графиков выплат…";
+"portfolio_calendar_hint" = "Календарь появится после загрузки графиков выплат.";
+"portfolio_empty_title" = "Портфель пуст";
+"portfolio_empty_description" = "Нажмите «+», чтобы найти и добавить облигацию, или укажите количество на её карточке.";
+"portfolio_view_mode" = "Вид";
+"portfolio_view_list" = "Список";
+"portfolio_view_calendar" = "Календарь";
+"portfolio_month_total" = "Итого за месяц: %@";
+
+/* Bond card: portfolio position */
+"bond_section_portfolio" = "Портфель";
+"bond_portfolio_quantity" = "В портфеле, шт.";
+"bond_portfolio_footer" = "Бумаги с количеством попадают в Портфель и его календарь выплат. Избранное и портфель независимы.";
+
+"portfolio_remove_position" = "Убрать из портфеля";
+
+"portfolio_add_title" = "Добавить облигацию";
+"portfolio_price_placeholder" = "Цена";
+"portfolio_total_cost" = "Стоимость портфеля";
+"portfolio_payment_calendar" = "Календарь выплат";
+
+/* Portfolio: tools row + add popup */
+"portfolio_ladder_button" = "Лестница облигаций";
+"portfolio_ladder_placeholder" = "Конструктор лестницы — подбор бумаг со ступенчатыми погашениями — появится в следующем обновлении.";
+"portfolio_add_alert_title" = "Добавить в портфель";
+"portfolio_alert_quantity" = "Количество, шт.";
+"portfolio_alert_price" = "Цена, RUB (необязательно)";
+"portfolio_alert_add" = "Добавить";
+"portfolio_alert_cancel" = "Отмена";

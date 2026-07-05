@@ -41,8 +41,26 @@ public struct BondsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
             #endif
+            .toolbar {
+                ToolbarItem(placement: toolPlacement) {
+                    NavigationLink(value: BondsToolRoute.portfolio) {
+                        // An explicit HStack: toolbars collapse `Label`s to
+                        // icon-only even with .titleAndIcon.
+                        HStack(spacing: 4) {
+                            Image(systemName: "briefcase")
+                            Text("portfolio_title")
+                        }
+                    }
+                    .accessibilityIdentifier("bonds.portfolio")
+                }
+            }
             .navigationDestination(for: BondDetail.self) { detail in
                 BondDetailView(detail: detail)
+            }
+            .navigationDestination(for: BondsToolRoute.self) { route in
+                switch route {
+                case .portfolio: BondPortfolioView()
+                }
             }
             .searchable(
                 text: $query,
@@ -61,6 +79,18 @@ public struct BondsView: View {
         }
     }
 
+    private var toolPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .navigation
+        #endif
+    }
+}
+
+/// Section tools of the bonds tab, pushed from the root's toolbar.
+enum BondsToolRoute: Hashable {
+    case portfolio
 }
 
 // MARK: - Content

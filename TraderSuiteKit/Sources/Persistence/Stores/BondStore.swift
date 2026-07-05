@@ -29,6 +29,24 @@ public struct BondStore {
         return try context.fetch(descriptor)
     }
 
+    /// The watch list of the bonds tab.
+    public func favorites(forExchange exchangeIDRaw: String) throws -> [BondEntity] {
+        let descriptor = FetchDescriptor<BondEntity>(
+            predicate: #Predicate { $0.exchangeIDRaw == exchangeIDRaw && $0.isFavorite },
+            sortBy: Self.order
+        )
+        return try context.fetch(descriptor)
+    }
+
+    /// The portfolio: bonds with an actual position.
+    public func holdings(forExchange exchangeIDRaw: String) throws -> [BondEntity] {
+        let descriptor = FetchDescriptor<BondEntity>(
+            predicate: #Predicate { $0.exchangeIDRaw == exchangeIDRaw && $0.quantityHeld > 0 },
+            sortBy: Self.order
+        )
+        return try context.fetch(descriptor)
+    }
+
     public func bond(symbol: String, exchangeIDRaw: String) throws -> BondEntity? {
         var descriptor = FetchDescriptor<BondEntity>(
             predicate: #Predicate {
@@ -60,8 +78,11 @@ public struct BondStore {
         accruedInterest: Decimal?,
         listingLevel: Int = 0,
         categoryRaw: String = "",
+        isFavorite: Bool = true,
         now: Date = .now
     ) throws -> BondEntity {
+        // Re-adding refreshes the snapshot only — the existing row keeps its
+        // roles (favorite flag, held quantity) untouched.
         if let existing = try bond(symbol: symbol, exchangeIDRaw: exchangeIDRaw) {
             existing.isin = isin
             existing.displayName = displayName
@@ -98,6 +119,7 @@ public struct BondStore {
             accruedInterest: accruedInterest,
             listingLevel: listingLevel,
             categoryRaw: categoryRaw,
+            isFavorite: isFavorite,
             snapshotUpdatedAt: now,
             createdAt: now
         )
@@ -116,6 +138,52 @@ public struct BondStore {
         bond.setCashFlows(flows)
         bond.hasUndeterminedCoupons = hasUndeterminedCoupons
         bond.flowsUpdatedAt = updatedAt
+        try context.save()
+    }
+
+    /// Persist how many of this bond the user holds (portfolio input).
+    /// Clamped to zero — a negative holding is meaningless here.
+    public func setQuantity(_ bond: BondEntity, quantity: Int) throws {
+        bond.quantityHeld = max(0, quantity)
+        try context.save()
+    }
+
+    /// Persist what the user paid per bond. Clamped to zero.
+    public func setPurchasePrice(_ bond: BondEntity, price: Decimal) throws {
+        bond.purchasePricePerBond = max(0, price)
+        try context.save()
+    }
+
+    public func setFavorite(_ bond: BondEntity, _ isFavorite: Bool) throws {
+        bond.isFavorite = isFavorite
+        try context.save()
+    }
+
+    /// Remove from the watch list honoring the roles: an entity with an open
+    /// position only loses its flag; one without any role is deleted.
+    public func removeFromFavorites(_ bond: BondEntity) throws {
+        if bond.quantityHeld > 0 {
+            bond.isFavorite = false
+            try context.save()
+        } else {
+            try delete(bond)
+        }
+    }
+
+    /// Delete rows that hold no role — not favorites and without a position.
+    /// Called on portfolio reloads instead of eagerly on every quantity edit,
+    /// so clearing a field to retype a number doesn't destroy the row.
+    public func purgeOrphans(exchangeIDRaw: String) throws {
+        let descriptor = FetchDescriptor<BondEntity>(
+            predicate: #Predicate {
+                $0.exchangeIDRaw == exchangeIDRaw && !$0.isFavorite && $0.quantityHeld == 0
+            }
+        )
+        let orphans = try context.fetch(descriptor)
+        guard !orphans.isEmpty else { return }
+        for orphan in orphans {
+            context.delete(orphan)
+        }
         try context.save()
     }
 

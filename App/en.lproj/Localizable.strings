@@ -453,3 +453,48 @@
 "bond_reinvest_yield" = "Effective Annual Yield";
 "bond_reinvest_idle" = "Without Reinvestment";
 "bond_reinvest_assumption" = "Model: every coupon buys more of this bond at the current price incl. accrued interest. The price is assumed constant until maturity.";
+
+
+
+/* Compact money suffixes (calendar cells) */
+"compact_thousands" = "K";
+"compact_millions" = "M";
+
+
+/* Bond portfolio */
+"portfolio_title" = "Portfolio";
+"portfolio_section_holdings" = "Holdings";
+"portfolio_quantity_placeholder" = "0";
+"portfolio_pieces_suffix" = "pcs";
+"portfolio_section_summary" = "Summary";
+"portfolio_next_payment" = "Next Payment";
+"portfolio_total_income" = "Total to Receive";
+"portfolio_loading" = "Loading payment schedules…";
+"portfolio_calendar_hint" = "The calendar appears once the payment schedules are loaded.";
+"portfolio_empty_title" = "The Portfolio Is Empty";
+"portfolio_empty_description" = "Tap “+” to find and add a bond, or enter a quantity on its card.";
+"portfolio_view_mode" = "View";
+"portfolio_view_list" = "List";
+"portfolio_view_calendar" = "Calendar";
+"portfolio_month_total" = "Month total: %@";
+
+/* Bond card: portfolio position */
+"bond_section_portfolio" = "Portfolio";
+"bond_portfolio_quantity" = "Held, pcs";
+"bond_portfolio_footer" = "Bonds with a quantity appear in the Portfolio and its payment calendar. Favorites and the portfolio are independent.";
+
+"portfolio_remove_position" = "Remove from Portfolio";
+
+"portfolio_add_title" = "Add a Bond";
+"portfolio_price_placeholder" = "Price";
+"portfolio_total_cost" = "Portfolio Cost";
+"portfolio_payment_calendar" = "Payment Calendar";
+
+/* Portfolio: tools row + add popup */
+"portfolio_ladder_button" = "Bond Ladder";
+"portfolio_ladder_placeholder" = "The ladder builder — picking bonds with staggered maturities — is coming in a future update.";
+"portfolio_add_alert_title" = "Add to Portfolio";
+"portfolio_alert_quantity" = "Quantity";
+"portfolio_alert_price" = "Price, RUB (optional)";
+"portfolio_alert_add" = "Add";
+"portfolio_alert_cancel" = "Cancel";

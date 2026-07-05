@@ -168,6 +168,24 @@ struct BondsViewModelTests {
         #expect(!model.removeTracked(symbol: "SU26238RMFS4", exchange: .moex))
     }
 
+    @Test("Un-starring a bond with a position keeps it in the portfolio")
+    func removeKeepsHolding() async throws {
+        _ = model.add(sampleBondSummary(), exchange: .moex)
+        let entity = try #require(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex"))
+        try store.setQuantity(entity, quantity: 10)
+
+        model.remove(entity)
+        #expect(model.bonds.isEmpty)                      // gone from favorites...
+        let survivor = try #require(try store.bond(symbol: "SU26238RMFS4", exchangeIDRaw: "moex"))
+        #expect(!survivor.isFavorite)
+        #expect(survivor.quantityHeld == 10)              // ...but the position stays
+
+        // Re-starring from search flips the flag back on the same row.
+        #expect(model.add(sampleBondSummary(), exchange: .moex))
+        #expect(survivor.isFavorite)
+        #expect(model.bonds.count == 1)
+    }
+
     @Test("Reliability stars invert the listing level (1 = best = 3 stars)")
     func reliabilityStars() {
         #expect(BondReliability.stars(forListingLevel: 1) == 3)

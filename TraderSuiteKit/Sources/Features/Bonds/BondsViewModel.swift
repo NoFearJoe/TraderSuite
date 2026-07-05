@@ -137,9 +137,10 @@ public final class BondsViewModel {
         reload()
     }
 
+    /// The tab shows FAVORITES; portfolio positions live on their own screen.
     public func reload() {
         do {
-            bonds = try store.all()
+            bonds = try store.all().filter(\.isFavorite)
         } catch {
             errorMessage = String(localized: "error_load_bonds")
         }
@@ -149,11 +150,12 @@ public final class BondsViewModel {
         bonds.filter { $0.exchangeIDRaw == exchange.rawValue }
     }
 
-    /// Free-tier caps count per exchange, like the futures watchlist.
+    /// Free-tier caps count favorites per exchange, like the futures watchlist.
     public func count(for exchange: ExchangeID) -> Int {
         bonds(for: exchange).count
     }
 
+    /// Whether the bond is a favorite (drives the star in search results).
     public func isTracked(symbol: String, exchange: ExchangeID) -> Bool {
         bonds.contains { $0.symbol == symbol && $0.exchangeIDRaw == exchange.rawValue }
     }
@@ -211,11 +213,12 @@ public final class BondsViewModel {
         }
     }
 
-    /// Track a bond picked from search results.
+    /// Star a bond picked from search results. A bond already known as a
+    /// portfolio position just gains the favorite flag.
     @discardableResult
     public func add(_ summary: BondSummary, exchange: ExchangeID, now: Date = Date()) -> Bool {
         do {
-            try store.add(
+            let entity = try store.add(
                 exchangeIDRaw: exchange.rawValue,
                 symbol: summary.symbol,
                 isin: summary.isin ?? "",
@@ -234,6 +237,9 @@ public final class BondsViewModel {
                 categoryRaw: summary.category?.rawValue ?? "",
                 now: now
             )
+            if !entity.isFavorite {
+                try store.setFavorite(entity, true)
+            }
             errorMessage = nil
             reload()
             return true
@@ -243,8 +249,8 @@ public final class BondsViewModel {
         }
     }
 
-    /// Remove the tracked bond with a symbol on an exchange, if present —
-    /// lets search results untrack by value without holding the entity.
+    /// Remove the favorite with a symbol on an exchange, if present —
+    /// lets search results unstar by value without holding the entity.
     /// Returns true when something was actually removed.
     @discardableResult
     public func removeTracked(symbol: String, exchange: ExchangeID) -> Bool {
@@ -255,9 +261,11 @@ public final class BondsViewModel {
         return errorMessage == nil
     }
 
+    /// Un-star: a bond with an open position stays in the store (and in the
+    /// portfolio) and merely leaves the favorites list.
     public func remove(_ bond: BondEntity) {
         do {
-            try store.delete(bond)
+            try store.removeFromFavorites(bond)
             reload()
         } catch {
             errorMessage = String(localized: "error_remove_watchlist")

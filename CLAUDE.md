@@ -127,8 +127,18 @@ App          -> Features      @main, injects ModelContainer
   via `CalcDraftStore` (`CalcKind.bond`). Coupon reinvestment is PER-BOND, on
   the card: `Core.BondReinvestment.simulate` walks the bond's real schedule
   (each payout buys more of the same bond at the entered dirty price —
-  constant-price assumption disclosed in the section footer). Options tab UI:
-  NOT started (placeholder).
+  constant-price assumption disclosed in the section footer). ROLES: one
+  `BondEntity`, two independent roles — `isFavorite` (the tab's watch list;
+  free-tier cap counts these) and `quantityHeld > 0` (a portfolio position,
+  set on the card's "Портфель" section or on the Portfolio screen). Un-starring
+  keeps a row with a position; rows with no role are purged on portfolio
+  reloads (`BondStore.purgeOrphans`) — never mid-edit. The Portfolio screen
+  (`BondPortfolioView`, `BondsToolRoute.portfolio`) merges the positions'
+  cached coupon schedules into a month-grouped payment calendar
+  (`Core.BondLadder`; list or month-grid display); missing schedules are
+  fetched on open. A TRUE ladder builder (staggered maturities over
+  `BondLadder.evenAllocation`) stays in the backlog. Options tab UI: NOT
+  started (placeholder).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes

@@ -151,15 +151,50 @@ struct BondDetailViewModelTests {
         #expect(model.isTracked)
         #expect(model.trackedCount == 1)
 
+        // No position -> un-starring deletes the row entirely.
         #expect(model.toggleTracked(now: now) == false)
         #expect(!model.isTracked)
         #expect(model.trackedCount == 0)
+        #expect(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex") == nil)
 
         // Re-adding from the card restores the entity and caches the schedule.
         await model.loadFlows(now: now)
         #expect(model.toggleTracked(now: now) == true)
         let entity = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
         #expect(entity.cashFlows() == Self.simpleFlows)
+    }
+
+    @Test("Un-starring keeps the row while a position exists")
+    func unstarKeepsPosition() async throws {
+        let model = try makeModel()
+        model.setPortfolioQuantity("10", now: now)
+
+        #expect(model.toggleTracked(now: now) == false)
+        let survivor = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
+        #expect(!survivor.isFavorite)
+        #expect(survivor.quantityHeld == 10)
+
+        // Starring again flips the flag back on the same row.
+        #expect(model.toggleTracked(now: now) == true)
+        #expect(survivor.isFavorite)
+    }
+
+    @Test("Setting a quantity from a search-opened card creates a holding-only row")
+    func portfolioQuantityFromSearch() async throws {
+        // No entity in the store: the card was opened straight from search.
+        let detail = BondDetail(
+            summary: sampleBondSummary(symbol: "BOND1", name: "Тест-бонд"),
+            exchange: .moex,
+            accruedAsOf: now
+        )
+        let model = BondDetailViewModel(detail: detail, store: store, registry: ExchangeRegistry())
+        #expect(!model.isTracked)
+
+        model.setPortfolioQuantity("5", now: now)
+        let entity = try #require(try store.bond(symbol: "BOND1", exchangeIDRaw: "moex"))
+        #expect(entity.quantityHeld == 5)
+        #expect(!entity.isFavorite)                       // a position is not a favorite
+        #expect(!model.isTracked)                         // the star stays empty
     }
 
     @Test("НКД falls back to the coupon-elapsed computation")

@@ -261,6 +261,18 @@ public final class BondEntity {
     /// Issuer category as a raw string (`ExchangeKit.BondCategory.rawValue`);
     /// "" = unknown. Raw so `Persistence` stays independent of `ExchangeKit`.
     public var categoryRaw: String = ""
+    /// One entity, two independent roles (see `BondStore`):
+    /// - `isFavorite` — the bond is on the watch list of the bonds tab;
+    /// - `quantityHeld > 0` — the bond is a portfolio position.
+    /// A row with neither role is an orphan and gets purged. Defaults to
+    /// `true` so rows created before the split keep behaving as favorites.
+    public var isFavorite: Bool = true
+    /// How many of this bond the user holds — the portfolio builds its
+    /// payment calendar from these. 0 = no position.
+    public var quantityHeld: Int = 0
+    /// What the user paid per bond (dirty price, in the bond's currency);
+    /// 0 = not entered. Position cost = quantity × this.
+    public var purchasePricePerBond: Decimal = 0
     /// JSON-encoded payment schedule (see `cashFlows()`/`setCashFlows(_:)`).
     public var cashFlowsJSON: Data = Data()
     /// When the cached schedule was last fetched; nil = never.
@@ -293,6 +305,8 @@ public final class BondEntity {
         accruedInterest: Decimal? = nil,
         listingLevel: Int = 0,
         categoryRaw: String = "",
+        isFavorite: Bool = true,
+        quantityHeld: Int = 0,
         cashFlowsJSON: Data = Data(),
         flowsUpdatedAt: Date? = nil,
         hasUndeterminedCoupons: Bool = false,
@@ -317,6 +331,8 @@ public final class BondEntity {
         self.accruedInterest = accruedInterest
         self.listingLevel = listingLevel
         self.categoryRaw = categoryRaw
+        self.isFavorite = isFavorite
+        self.quantityHeld = quantityHeld
         self.cashFlowsJSON = cashFlowsJSON
         self.flowsUpdatedAt = flowsUpdatedAt
         self.hasUndeterminedCoupons = hasUndeterminedCoupons

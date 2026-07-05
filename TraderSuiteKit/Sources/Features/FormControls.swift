@@ -61,7 +61,11 @@ struct ResultRow: View {
         HStack {
             Text(title)
             Spacer()
-            Text(value).foregroundStyle(.secondary)
+            Text(value)
+                .foregroundStyle(.secondary)
+                // Long values wrap (e.g. "date · amount" in summaries) — keep
+                // the whole block glued to the trailing edge.
+                .multilineTextAlignment(.trailing)
         }
     }
 }

@@ -117,6 +117,7 @@ private struct BondDetailForm: View {
             yieldSection(output)
             depositSection(output)
             reinvestSection(output)
+            portfolioSection
         }
         .refreshable { await model.refresh() }
         .dismissKeyboardOnTap()
@@ -299,6 +300,24 @@ private struct BondDetailForm: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The bond's portfolio position — feeds the Portfolio screen's calendar.
+    private var portfolioSection: some View {
+        Section {
+            DecimalField(
+                String(localized: "bond_portfolio_quantity"),
+                text: Binding(
+                    get: { model.portfolioQuantityText },
+                    set: { model.setPortfolioQuantity($0) }
+                ),
+                accessibilityID: "bond.portfolioQuantity"
+            )
+        } header: {
+            Text("bond_section_portfolio")
+        } footer: {
+            Text("bond_portfolio_footer")
         }
     }
 
