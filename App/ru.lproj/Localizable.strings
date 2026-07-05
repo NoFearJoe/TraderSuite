@@ -492,9 +492,52 @@
 
 /* Portfolio: tools row + add popup */
 "portfolio_ladder_button" = "Лестница облигаций";
-"portfolio_ladder_placeholder" = "Конструктор лестницы — подбор бумаг со ступенчатыми погашениями — появится в следующем обновлении.";
 "portfolio_add_alert_title" = "Добавить в портфель";
 "portfolio_alert_quantity" = "Количество, шт.";
 "portfolio_alert_price" = "Цена, RUB (необязательно)";
 "portfolio_alert_add" = "Добавить";
 "portfolio_alert_cancel" = "Отмена";
+
+/* Ladder builder */
+"ladder_section_budget" = "Бюджет";
+"ladder_budget_field" = "Бюджет, %@";
+"ladder_section_rungs" = "Ступени";
+"ladder_section_result" = "Распределение";
+"ladder_result_hint" = "Укажите бюджет и выберите хотя бы одну ступень.";
+"ladder_per_rung" = "Бюджет на ступень";
+"ladder_total_cost" = "Стоимость покупки";
+"ladder_remainder" = "Останется";
+"ladder_quantity_format" = "%d шт.";
+
+/* Ladder: saved list + creation */
+"ladder_empty_title" = "Нет лестниц";
+"ladder_empty_description" = "Нажмите «+», чтобы создать лестницу — из бумаг портфеля или с нуля.";
+"ladder_create_title" = "Новая лестница";
+"ladder_create_from_portfolio" = "Использовать бумаги из портфеля";
+"ladder_create_blank" = "Собрать новую";
+"ladder_row_rungs_format" = "Ступеней: %d";
+"ladder_setup_term" = "Срок, лет";
+"ladder_setup_step" = "Шаг ступени";
+"ladder_step_3" = "3 месяца";
+"ladder_step_6" = "6 месяцев";
+"ladder_step_12" = "12 месяцев";
+"ladder_setup_rungs" = "Ступеней";
+"ladder_setup_create" = "Создать";
+"error_save_ladder" = "Не удалось сохранить лестницу.";
+
+/* Ladder: editor rungs + picker + chart */
+"ladder_rungs_footer" = "У каждой ступени своя целевая дата погашения. Подбирайте бумаги с погашением рядом с ней; цена — за одну бумагу с учётом НКД.";
+"ladder_rung_format" = "Ступень %d · %@";
+"ladder_rung_short_format" = "Ступень %d";
+"ladder_rung_add" = "Добавить облигацию";
+"ladder_rung_remove" = "Убрать из ступени";
+"ladder_picker_title" = "Погашение к %@";
+"ladder_picker_empty_title" = "Нет подходящих бумаг";
+"ladder_picker_empty_description" = "Нет облигаций с погашением в пределах недели от даты ступени.";
+"ladder_chart_accessibility" = "График ступеней: суммы к возврату по датам погашения";
+
+/* Ladder: strategy description */
+"ladder_info_title" = "Стратегия «Лестница»";
+"ladder_info_intro" = "Лестница облигаций — способ вложить деньги так, чтобы часть капитала возвращалась регулярно, а не одним куском в конце. Бюджет делится на равные ступени с разными сроками погашения.";
+"ladder_info_steps" = "Как построить:\n\n1. Определите бюджет — сколько вы готовы вложить.\n\n2. Задайте срок и шаг ступеней — например, 5 лет с шагом 6 месяцев: получится 10 ступеней.\n\n3. Подберите бумаги для каждой ступени — облигации, которые погашаются рядом с целевой датой ступени. Экран подбора сразу показывает подходящие выпуски.";
+"ladder_info_benefit" = "Каждые полгода одна из ступеней погашается: деньги можно тратить или реинвестировать в новую дальнюю ступень. Так лестница снижает зависимость от ставок в один момент времени и даёт регулярную ликвидность.";

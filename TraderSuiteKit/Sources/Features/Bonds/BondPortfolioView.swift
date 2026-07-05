@@ -59,7 +59,6 @@ private enum PortfolioDisplayMode: String, CaseIterable {
 /// Screens pushed from the tool buttons under the summary.
 private enum PortfolioTool: String, Hashable {
     case calendar
-    case ladder
 }
 
 private struct PortfolioContent: View {
@@ -96,31 +95,24 @@ private struct PortfolioContent: View {
             .navigationDestination(item: $presentedTool) { tool in
                 switch tool {
                 case .calendar: PortfolioCalendarView(model: model)
-                case .ladder: LadderPlaceholderView()
                 }
             }
         }
     }
 
-    /// Standalone actions under the summary — buttons, not list cells.
+    /// Standalone action under the summary — a button, not a list cell.
+    /// (The ladder builder moved to the bonds tab's tool row.)
     private var toolButtons: some View {
         Section {
-            HStack(spacing: 12) {
-                toolButton(
-                    "portfolio_payment_calendar",
-                    icon: "calendar",
-                    identifier: "portfolio.calendar"
-                ) { presentedTool = .calendar }
-                toolButton(
-                    "portfolio_ladder_button",
-                    icon: "square.stack.3d.up",
-                    identifier: "portfolio.ladder"
-                ) { presentedTool = .ladder }
-            }
+            toolButton(
+                "portfolio_payment_calendar",
+                icon: "calendar",
+                identifier: "portfolio.calendar"
+            ) { presentedTool = .calendar }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
         }
-        .listSectionMargins(.bottom, 0)
+        .compactSectionBottom()
     }
 
     private func toolButton(
@@ -265,30 +257,11 @@ private struct PortfolioContent: View {
                 ResultRow(String(localized: "portfolio_total_cost"), money(totalCost))
             }
         }
-        .listSectionMargins(.bottom, 0)
+        .compactSectionBottom()
     }
 
     private func money(_ amount: Decimal) -> String {
         formatMoney(amount, currencyCode: model.exchange.currencyCode)
-    }
-}
-
-// MARK: - Ladder (backlog placeholder)
-
-/// The real ladder builder (staggered maturities over
-/// `Core.BondLadder.evenAllocation`) is still in the backlog; the button
-/// exists so the tool row's layout is final.
-private struct LadderPlaceholderView: View {
-    var body: some View {
-        ContentUnavailableView {
-            Label(String(localized: "portfolio_ladder_button"), systemImage: "square.stack.3d.up")
-        } description: {
-            Text("portfolio_ladder_placeholder")
-        }
-        .navigationTitle(Text("portfolio_ladder_button"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
 
@@ -668,6 +641,19 @@ struct MonthGrid: View {
             }
             .frame(height: Self.cellHeight)
         }
+    }
+}
+
+private extension View {
+    /// Tightens the gap under a section. iOS-only API — a no-op on macOS,
+    /// where `listSectionMargins` is unavailable.
+    @ViewBuilder
+    func compactSectionBottom() -> some View {
+        #if os(iOS)
+        listSectionMargins(.bottom, 0)
+        #else
+        self
+        #endif
     }
 }
 

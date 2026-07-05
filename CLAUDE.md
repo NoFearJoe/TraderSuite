@@ -136,9 +136,18 @@ App          -> Features      @main, injects ModelContainer
   (`BondPortfolioView`, `BondsToolRoute.portfolio`) merges the positions'
   cached coupon schedules into a month-grouped payment calendar
   (`Core.BondLadder`; list or month-grid display); missing schedules are
-  fetched on open. A TRUE ladder builder (staggered maturities over
-  `BondLadder.evenAllocation`) stays in the backlog. Options tab UI: NOT
-  started (placeholder).
+  fetched on open. LADDERS are saved entities (`BondLadderEntity` +
+  `LadderStore`; rung payload is feature-owned JSON like CalcDraft):
+  `BondLadderView` lists them, "+" offers portfolio-seeded or blank creation
+  (term × step -> rung grid of target dates, `LadderGrid`); the editor
+  (`LadderEditorViewModel`) seats bonds PER RUNG via a picker pre-filtered to
+  maturities ±1 week around the rung target, splits the budget across ALL
+  rungs (empty rung = unspent slice) and per-rung across its bonds
+  (`BondLadder.evenAllocation`), and charts the rungs as horizontal bars
+  (rung on Y, start->maturity on X). Entry points: a tool row pinned under
+  the bonds tab's search bar ("Портфель" + "Лестница облигаций",
+  `BondsToolRoute`); the ladder list has an info sheet describing the
+  strategy. Options tab UI: NOT started (placeholder).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes

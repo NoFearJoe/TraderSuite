@@ -342,6 +342,48 @@ public final class BondEntity {
     }
 }
 
+/// A saved bond ladder: a budget spread over rungs spaced `stepMonths` apart
+/// starting from `startDate`. Which bonds sit on which rung is a
+/// feature-owned JSON payload (`rungsJSON`), like `CalcDraftEntity.payload` —
+/// `Persistence` never decodes it.
+@Model
+public final class BondLadderEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""
+    /// Display name, e.g. "Лестница: 5 лет, шаг 6 мес".
+    public var name: String = ""
+    public var budget: Decimal = 0
+    /// Anchor of the rung grid; rung i matures near startDate + stepMonths·(i+1).
+    public var startDate: Date = Date()
+    public var stepMonths: Int = 6
+    public var rungCount: Int = 10
+    /// Feature-owned JSON: bonds per rung (see `Features.LadderRungs`).
+    public var rungsJSON: Data = Data()
+    public var createdAt: Date = Date()
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        name: String = "",
+        budget: Decimal = 0,
+        startDate: Date = Date(),
+        stepMonths: Int = 6,
+        rungCount: Int = 10,
+        rungsJSON: Data = Data(),
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.name = name
+        self.budget = budget
+        self.startDate = startDate
+        self.stepMonths = stepMonths
+        self.rungCount = rungCount
+        self.rungsJSON = rungsJSON
+        self.createdAt = createdAt
+    }
+}
+
 /// Cached contract specification fetched from an exchange adapter.
 @Model
 public final class CachedSpecEntity {

@@ -492,9 +492,52 @@
 
 /* Portfolio: tools row + add popup */
 "portfolio_ladder_button" = "Bond Ladder";
-"portfolio_ladder_placeholder" = "The ladder builder — picking bonds with staggered maturities — is coming in a future update.";
 "portfolio_add_alert_title" = "Add to Portfolio";
 "portfolio_alert_quantity" = "Quantity";
 "portfolio_alert_price" = "Price, RUB (optional)";
 "portfolio_alert_add" = "Add";
 "portfolio_alert_cancel" = "Cancel";
+
+/* Ladder builder */
+"ladder_section_budget" = "Budget";
+"ladder_budget_field" = "Budget, %@";
+"ladder_section_rungs" = "Rungs";
+"ladder_section_result" = "Allocation";
+"ladder_result_hint" = "Enter a budget and pick at least one rung.";
+"ladder_per_rung" = "Budget per Rung";
+"ladder_total_cost" = "Total Cost";
+"ladder_remainder" = "Left Over";
+"ladder_quantity_format" = "%d pcs";
+
+/* Ladder: saved list + creation */
+"ladder_empty_title" = "No Ladders";
+"ladder_empty_description" = "Tap “+” to build a ladder — from your portfolio or from scratch.";
+"ladder_create_title" = "New Ladder";
+"ladder_create_from_portfolio" = "Use Portfolio Bonds";
+"ladder_create_blank" = "Build from Scratch";
+"ladder_row_rungs_format" = "Rungs: %d";
+"ladder_setup_term" = "Term, Years";
+"ladder_setup_step" = "Rung Spacing";
+"ladder_step_3" = "3 Months";
+"ladder_step_6" = "6 Months";
+"ladder_step_12" = "12 Months";
+"ladder_setup_rungs" = "Rungs";
+"ladder_setup_create" = "Create";
+"error_save_ladder" = "Failed to save the ladder.";
+
+/* Ladder: editor rungs + picker + chart */
+"ladder_rungs_footer" = "Each rung has a target maturity date. Pick bonds maturing near it; the price is per bond incl. accrued interest.";
+"ladder_rung_format" = "Rung %d · %@";
+"ladder_rung_short_format" = "Rung %d";
+"ladder_rung_add" = "Add a Bond";
+"ladder_rung_remove" = "Remove from the Rung";
+"ladder_picker_title" = "Maturing Around %@";
+"ladder_picker_empty_title" = "No Matching Bonds";
+"ladder_picker_empty_description" = "No bonds mature within a week of this rung's target date.";
+"ladder_chart_accessibility" = "Rung chart: amounts returned by maturity date";
+
+/* Ladder: strategy description */
+"ladder_info_title" = "The Ladder Strategy";
+"ladder_info_intro" = "A bond ladder returns parts of your capital regularly instead of one lump sum at the end. The budget is split into equal rungs with staggered maturities.";
+"ladder_info_steps" = "How to build one:\n\n1. Set the budget — how much you are ready to invest.\n\n2. Choose the term and rung spacing — e.g. 5 years every 6 months makes 10 rungs.\n\n3. Pick bonds for each rung — issues maturing near the rung's target date. The picker shows matching issues right away.";
+"ladder_info_benefit" = "Every step one rung matures: spend the money or reinvest it into a new far rung. The ladder reduces dependence on rates at any single moment and provides regular liquidity.";

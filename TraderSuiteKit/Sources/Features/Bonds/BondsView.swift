@@ -41,25 +41,13 @@ public struct BondsView: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.large)
             #endif
-            .toolbar {
-                ToolbarItem(placement: toolPlacement) {
-                    NavigationLink(value: BondsToolRoute.portfolio) {
-                        // An explicit HStack: toolbars collapse `Label`s to
-                        // icon-only even with .titleAndIcon.
-                        HStack(spacing: 4) {
-                            Image(systemName: "briefcase")
-                            Text("portfolio_title")
-                        }
-                    }
-                    .accessibilityIdentifier("bonds.portfolio")
-                }
-            }
             .navigationDestination(for: BondDetail.self) { detail in
                 BondDetailView(detail: detail)
             }
             .navigationDestination(for: BondsToolRoute.self) { route in
                 switch route {
                 case .portfolio: BondPortfolioView()
+                case .ladder: BondLadderView()
                 }
             }
             .searchable(
@@ -79,18 +67,12 @@ public struct BondsView: View {
         }
     }
 
-    private var toolPlacement: ToolbarItemPlacement {
-        #if os(iOS)
-        .topBarLeading
-        #else
-        .navigation
-        #endif
-    }
 }
 
-/// Section tools of the bonds tab, pushed from the root's toolbar.
+/// Section tools of the bonds tab, pushed from the tool row under the search bar.
 enum BondsToolRoute: Hashable {
     case portfolio
+    case ladder
 }
 
 // MARK: - Content
@@ -124,20 +106,65 @@ private struct BondsContent: View {
         }
     }
 
+    /// "Портфель" and "Лестница облигаций" — the first section of the list
+    /// (a safe-area inset overlaps the collapsing search bar and glitches).
+    private var toolsSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                toolButton(
+                    "portfolio_title",
+                    icon: "briefcase",
+                    identifier: "bonds.portfolio"
+                ) { path.append(BondsToolRoute.portfolio) }
+                toolButton(
+                    "portfolio_ladder_button",
+                    icon: "square.stack.3d.up",
+                    identifier: "bonds.ladder"
+                ) { path.append(BondsToolRoute.ladder) }
+            }
+            .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+            .listRowBackground(Color.clear)
+        }
+        .listSectionMargins(.bottom, 0)
+    }
+
+    private func toolButton(
+        _ titleKey: LocalizedStringKey,
+        icon: String,
+        identifier: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(titleKey, systemImage: icon)
+                .font(.subheadline)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+        }
+        .buttonStyle(.borderedProminent)
+        .accessibilityIdentifier(identifier)
+    }
+
     @ViewBuilder
     private var trackedList: some View {
         let items = model.bonds(for: exchange)
-        if items.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "bonds_empty_title"), systemImage: AppTab.bonds.systemImage)
-            } description: {
-                Text("bonds_empty_description")
+        List {
+            toolsSection
+            if let error = model.errorMessage {
+                Section { Text(error).foregroundStyle(.red).font(.footnote) }
             }
-        } else {
-            List {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
+            if items.isEmpty {
+                Section {
+                    ContentUnavailableView {
+                        Label(String(localized: "bonds_empty_title"), systemImage: AppTab.bonds.systemImage)
+                    } description: {
+                        Text("bonds_empty_description")
+                    }
+                    .listRowBackground(Color.clear)
                 }
+            } else {
                 ForEach(items) { bond in
                     Button {
                         if let detail = BondDetail(entity: bond) {

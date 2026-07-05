@@ -20,6 +20,7 @@ public final class AppEnvironment {
     public let deposits: DepositStore
     public let watchlist: WatchlistStore
     public let bonds: BondStore
+    public let ladders: LadderStore
     public let calcDrafts: CalcDraftStore
     public let trades: TradeJournalStore
     public let specCache: SpecCache
@@ -97,6 +98,7 @@ public final class AppEnvironment {
         self.deposits = DepositStore(context: context)
         self.watchlist = WatchlistStore(context: context)
         self.bonds = BondStore(context: context)
+        self.ladders = LadderStore(context: context)
         self.calcDrafts = CalcDraftStore(context: context)
         self.trades = TradeJournalStore(context: context)
         self.specCache = cache

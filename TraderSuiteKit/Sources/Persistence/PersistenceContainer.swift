@@ -8,6 +8,7 @@ public enum PersistenceContainer {
         DepositEntity.self,
         WatchlistEntity.self,
         BondEntity.self,
+        BondLadderEntity.self,
         CachedSpecEntity.self,
         CalcDraftEntity.self,
         TradeEntity.self,
