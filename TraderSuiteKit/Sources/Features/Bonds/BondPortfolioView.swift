@@ -24,6 +24,7 @@ struct BondPortfolioDetailView: View {
     @State private var renameText = ""
     /// Name of the freshly made copy, for the confirmation alert.
     @State private var duplicatedName: String?
+    @State private var showPaywall = false
 
     var body: some View {
         Group {
@@ -49,6 +50,15 @@ struct BondPortfolioDetailView: View {
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
+                    // A copy counts against the one-portfolio free tier.
+                    if !env.subscriptions.isSubscribed,
+                       (model?.portfolioCount ?? 0) >= SubscriptionLimit.bondPortfolios {
+                        env.analytics.log(.paywallBlocked, [
+                            .feature: AnalyticsFeature.bondPortfolios.rawValue,
+                        ])
+                        showPaywall = true
+                        return
+                    }
                     duplicateName = model?.suggestedCopyName ?? ""
                     showDuplicateAlert = true
                 } label: {
@@ -97,6 +107,12 @@ struct BondPortfolioDetailView: View {
                 PortfolioAddBondView(model: model)
             }
         }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionView()
+                .onAppear {
+                    env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
+                }
+        }
         .trackScreen(.bondPortfolio)
         .task {
             if model == nil {
@@ -121,6 +137,7 @@ private enum PortfolioDisplayMode: String, CaseIterable {
 }
 
 private struct PortfolioContent: View {
+    @Environment(AppEnvironment.self) private var env
     @Bindable var model: BondPortfolioViewModel
     /// Programmatic pushes: `NavigationLink`s inside rows with text fields
     /// lose plain taps to the gesture system (only long presses land), so
@@ -129,6 +146,7 @@ private struct PortfolioContent: View {
     @State private var presentedTool: PortfolioTool?
     @State private var presentedLadder: BondLadderEntity?
     @State private var showStrategies = false
+    @State private var showStrategiesPaywall = false
 
     var body: some View {
         Group {
@@ -172,7 +190,25 @@ private struct PortfolioContent: View {
                 presentedLadder = ladder
             }
         }
+        .sheet(isPresented: $showStrategiesPaywall) {
+            SubscriptionView()
+                .onAppear {
+                    env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
+                }
+        }
         .onAppear { model.reload() }
+    }
+
+    /// Strategies are subscription-only. The check runs INSIDE the actions:
+    /// a `proGated` overlay is a second button in the row, and the list's
+    /// gesture arbitration then delivers only long presses to it.
+    private func requireStrategiesSubscription() -> Bool {
+        guard !env.subscriptions.isSubscribed else { return true }
+        env.analytics.log(.paywallBlocked, [
+            .feature: AnalyticsFeature.strategies.rawValue,
+        ])
+        showStrategiesPaywall = true
+        return false
     }
 
     /// The portfolio's built strategy, pinned on top.
@@ -180,6 +216,7 @@ private struct PortfolioContent: View {
         Section {
             if let ladder = model.ladder {
                 Button {
+                    guard requireStrategiesSubscription() else { return }
                     presentedLadder = ladder
                 } label: {
                     HStack(spacing: 12) {
@@ -220,7 +257,10 @@ private struct PortfolioContent: View {
                     "portfolio_strategies_button",
                     icon: "square.stack.3d.up",
                     identifier: "portfolio.strategies"
-                ) { showStrategies = true }
+                ) {
+                    guard requireStrategiesSubscription() else { return }
+                    showStrategies = true
+                }
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)

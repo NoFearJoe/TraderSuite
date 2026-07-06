@@ -144,10 +144,6 @@
 /* Paywall feature list */
 "pro_feature_deposits_title" = "Unlimited Deposits";
 "pro_feature_deposits_desc" = "Create as many deposits as you want on every exchange.";
-"pro_feature_watchlist_title" = "Unlimited Watchlist";
-"pro_feature_watchlist_desc" = "Add any number of futures to your watchlist.";
-"pro_feature_notifications_title" = "Expiration Notifications";
-"pro_feature_notifications_desc" = "Reminders for a contract's last trading day.";
 
 /* Trade journal */
 "journal_title" = "Trade Journal";
@@ -172,8 +168,6 @@
 "error_delete_trade" = "Failed to delete trade";
 "error_load_journal" = "Failed to load journal";
 "error_save_trade" = "Failed to save trade";
-"pro_feature_journal_title" = "Unlimited Trade Journal";
-"pro_feature_journal_desc" = "Save and analyze an unlimited number of trades.";
 
 /* Journal period filter */
 "journal_period_label" = "Period";
@@ -587,3 +581,13 @@
 "ladder_delete" = "Delete the Strategy";
 "ladder_delete_confirm_title" = "Delete the Strategy?";
 "ladder_delete_confirm_message" = "The ladder will be deleted. The portfolio stays unchanged.";
+
+/* Paywall: benefits by instrument type */
+"paywall_section_futures" = "Futures";
+"paywall_section_bonds" = "Bonds";
+"pro_feature_analytics_title" = "Trade Analytics";
+"pro_feature_analytics_desc" = "Equity curve, win rate and average R across your trade journal.";
+"pro_feature_portfolios_title" = "Unlimited Portfolios";
+"pro_feature_portfolios_desc" = "Any number of bond portfolios — compare and experiment.";
+"pro_feature_strategies_title" = "Strategies";
+"pro_feature_strategies_desc" = "Build a portfolio with a strategy: the bond ladder — with more to come.";

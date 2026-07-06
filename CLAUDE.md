@@ -89,9 +89,18 @@ App          -> Features      @main, injects ModelContainer
   via `ExchangeAdapter.frontInstrument`, and local reminders are scheduled through
   the `NotificationScheduling` seam. Tested in `FeaturesTests`/`ExchangeKitTests`.
 - Phase 6 (StoreKit 2 subscription + paywall gating): DONE — `SubscriptionStore`
-  tracks the live entitlement over StoreKit 2 transactions, `SubscriptionView`
-  hosts the native paywall, and `ProGateModifier`/`proGated(_:)` enforce free-tier
-  caps (`SubscriptionLimit`: 1 deposit/exchange, 3 watchlist instruments).
+  tracks the live entitlement over StoreKit 2 transactions; `SubscriptionView`
+  hosts the native paywall with benefits grouped by instrument type (Futures:
+  trade analytics + unlimited deposits; Bonds: unlimited portfolios +
+  strategies; Options hidden until it ships). FREE: watchlists, bond
+  favorites, the journal and expiration notifications are unlimited. PAID
+  (`SubscriptionLimit`: 1 deposit/exchange, 1 bond portfolio): deposits, the
+  PnL analytics gate, extra bond portfolios (creation AND duplication) and
+  strategies (fully sub-only, incl. the pinned ladder cell). GOTCHA: all
+  these entry points gate INSIDE the action (log paywall_blocked + present
+  `SubscriptionView`), not via the `proGated` overlay — in toolbars/swipe
+  actions the overlay doesn't render, and as a second button in a Form row
+  the list's gesture arbitration delivers only long presses to it.
 - Phase 7 (localization RU/EN, dark mode, macOS polish): DONE — RU + EN at full
   key parity (`App/{ru,en}.lproj/Localizable.strings`). CloudKit sync is ON
   (`PersistenceContainer.make(cloudKit: .automatic)`), signed with a Development
@@ -111,7 +120,7 @@ App          -> Features      @main, injects ModelContainer
   Settings); each asset class keeps its own journal (futures journal stays in
   the futures tab toolbar).
 - Bonds tab UI: DONE — `BondsView` (tracked list; search rows OPEN the card,
-  the trailing "+" adds — pro-gated by the watchlist cap; sort menu:
+  the trailing "+" adds (favorites are free-unlimited); sort menu:
   name/coupon/maturity) and `BondDetailView` (price typed in currency by
   default with percent-of-face fallback -> YTM/offer yield/duration/tax vs
   deposit, computed offline from the schedule cached on `BondEntity`; amounts
@@ -150,7 +159,7 @@ App          -> Features      @main, injects ModelContainer
   (each payout buys more of the same bond at the entered dirty price —
   constant-price assumption disclosed in the section footer). ROLES: one
   `BondEntity`, two independent roles — `isFavorite` (the tab's watch list;
-  free-tier cap counts these) and `quantityHeld > 0` (a portfolio position,
+  list is unlimited) and `quantityHeld > 0` (a portfolio position,
   set on the card's "Портфель" section or on the Portfolio screen). Un-starring
   keeps a row with a position; rows with no role are purged on portfolio
   reloads (`BondStore.purgeOrphans`) — never mid-edit. The Portfolio screen
@@ -174,8 +183,9 @@ App          -> Features      @main, injects ModelContainer
   offline and survives rollover); the journal screen (book icon on Home) closes
   trades by exit price via pure `Core.TradePerformance` (P/L incl. round-trip
   commission, R-multiple) and shows per-exchange stats (winrate, total result,
-  average R) in `TradeJournalViewModel`. Free tier: 10 entries/exchange
-  (`SubscriptionLimit.journalPerExchange`). Tested in Core/Persistence/Features.
+  average R) in `TradeJournalViewModel`. The journal is unlimited on the free
+  tier; the PnL analytics screen is the paid part. Tested in
+  Core/Persistence/Features.
 
 ## Roadmap — next version (selected by product owner, 2026-07-03)
 

@@ -435,7 +435,6 @@ private struct SearchResultsList: View {
                             ForEach(visibleContracts(group), id: \.symbol) { contract in
                                 Button { add(contract) } label: { contractRow(contract) }
                                     .buttonStyle(.plain)
-                                    .proGated(isFavLimitReached, feature: .watchlist)
                                     .accessibilityIdentifier("searchResult.\(contract.symbol)")
                             }
                         } header: {
@@ -514,9 +513,6 @@ private struct SearchResultsList: View {
         .contentShape(Rectangle())
     }
 
-    private var isFavLimitReached: Bool {
-        !env.subscriptions.isSubscribed && model.count(for: exchange) >= SubscriptionLimit.watchlist
-    }
 
     private func add(_ contract: InstrumentSummary) {
         Task {

@@ -57,16 +57,12 @@ struct InstrumentInfoView: View {
     @State private var isLoadingSpec = false
     @State private var specError: String?
     @State private var showingNotificationSetup = false
-    @State private var showPaywall = false
 
     private var artwork: InstrumentArtwork { InstrumentArtwork.forFamily(detail.family) }
     private var name: String { artwork.title ?? detail.family }
     private var summary: String { artwork.summary ?? String(format: String(localized: "instrument_summary_fallback"), detail.symbol) }
     private var currency: String { detail.exchange.currencyCode }
     private var isWatchlist: Bool { model.isWatchlist(symbol: detail.symbol, exchange: detail.exchange) }
-    private var isFavLimitReached: Bool {
-        !env.subscriptions.isSubscribed && model.count(for: detail.exchange) >= SubscriptionLimit.watchlist
-    }
 
     var body: some View {
         Form {
@@ -96,7 +92,6 @@ struct InstrumentInfoView: View {
                 Button(action: toggleWatchlist) {
                     Image(systemName: isWatchlist ? "star.fill" : "star")
                 }
-                .proGated(!isWatchlist && isFavLimitReached, feature: .watchlist)
                 .accessibilityLabel(isWatchlist
                     ? String(localized: "action_remove_from_watchlist")
                     : String(localized: "action_add_to_watchlist"))
@@ -105,10 +100,6 @@ struct InstrumentInfoView: View {
         .safeAreaInset(edge: .bottom) { actionBar }
         .sheet(isPresented: $showingNotificationSetup) {
             ExpirationNotificationSetupView(detail: detail, model: model)
-        }
-        .sheet(isPresented: $showPaywall) {
-            SubscriptionView()
-                .onAppear { env.analytics.log(.paywallShown, [.source: AnalyticsSource.notificationRow.rawValue]) }
         }
         .trackScreen(.instrumentInfo)
         .task { await loadSpec() }
@@ -187,12 +178,9 @@ struct InstrumentInfoView: View {
     }
 
     private var notificationRow: some View {
+        // Expiration notifications are FREE — no subscription check here.
         Button {
-            if env.subscriptions.isSubscribed {
-                showingNotificationSetup = true
-            } else {
-                showPaywall = true
-            }
+            showingNotificationSetup = true
         } label: {
             HStack {
                 Label(

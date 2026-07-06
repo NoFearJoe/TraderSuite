@@ -214,30 +214,36 @@ struct SubscriptionView: View {
                 
                 Spacer().frame(height: 44)
 
-                VStack(spacing: 14) {
+                // Benefits grouped by instrument type. Options are hidden
+                // until their tab ships.
+                VStack(alignment: .leading, spacing: 14) {
+                    PaywallSectionHeader(title: "paywall_section_futures")
+                    PaywallFeatureRow(
+                        icon: "chart.line.uptrend.xyaxis",
+                        tint: .purple,
+                        title: "pro_feature_analytics_title",
+                        description: "pro_feature_analytics_desc"
+                    )
                     PaywallFeatureRow(
                         icon: "banknote",
                         tint: .green,
                         title: "pro_feature_deposits_title",
                         description: "pro_feature_deposits_desc"
                     )
+
+                    PaywallSectionHeader(title: "paywall_section_bonds")
+                        .padding(.top, 6)
                     PaywallFeatureRow(
-                        icon: "star.fill",
-                        tint: .orange,
-                        title: "pro_feature_watchlist_title",
-                        description: "pro_feature_watchlist_desc"
+                        icon: "briefcase.fill",
+                        tint: .teal,
+                        title: "pro_feature_portfolios_title",
+                        description: "pro_feature_portfolios_desc"
                     )
                     PaywallFeatureRow(
-                        icon: "bell.badge.fill",
-                        tint: .blue,
-                        title: "pro_feature_notifications_title",
-                        description: "pro_feature_notifications_desc"
-                    )
-                    PaywallFeatureRow(
-                        icon: "book.fill",
-                        tint: .purple,
-                        title: "pro_feature_journal_title",
-                        description: "pro_feature_journal_desc"
+                        icon: "square.stack.3d.up.fill",
+                        tint: .indigo,
+                        title: "pro_feature_strategies_title",
+                        description: "pro_feature_strategies_desc"
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -268,6 +274,18 @@ struct SubscriptionView: View {
                 env.analytics.log(.subscriptionActivated)
             }
         }
+    }
+}
+
+/// An instrument-type header inside the paywall benefit list.
+private struct PaywallSectionHeader: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
     }
 }
 

@@ -221,16 +221,10 @@ struct AveragingCalcView: View {
             .buttonStyle(.bordered)
             .buttonBorderShape(.roundedRectangle(radius: 10))
             .disabled(savedToJournal)
-            .proGated(isJournalLimitReached, feature: .journal)
             .accessibilityIdentifier("averaging.saveTrade")
         }
     }
 
-    private var isJournalLimitReached: Bool {
-        guard !env.subscriptions.isSubscribed else { return false }
-        let count = (try? env.trades.trades(forExchange: detail.exchange.rawValue))?.count ?? 0
-        return count >= SubscriptionLimit.journalPerExchange
-    }
 
     /// The open trade already journaled for the current averaged position, if any.
     private var journaledTrade: TradeEntity? {

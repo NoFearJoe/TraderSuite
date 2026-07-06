@@ -19,6 +19,7 @@ public struct BondsView: View {
     /// The portfolio being duplicated (its copy is named BEFORE creation).
     @State private var duplicateSource: BondPortfolioEntity?
     @State private var duplicateName = ""
+    @State private var showPaywall = false
     /// Persisted: the app positions itself as a portfolio builder, so
     /// portfolios open first.
     @AppStorage("bonds.segment") private var segmentRaw = BondsSegment.portfolios.rawValue
@@ -44,10 +45,12 @@ public struct BondsView: View {
                         segmentRaw: $segmentRaw,
                         path: $path,
                         onCreatePortfolio: {
+                            guard passesPortfolioLimit() else { return }
                             newPortfolioName = ""
                             showCreatePortfolio = true
                         },
                         onDuplicatePortfolio: { portfolio in
+                            guard passesPortfolioLimit() else { return }
                             duplicateName = portfolioModel.suggestedCopyName(portfolio)
                             duplicateSource = portfolio
                         }
@@ -70,6 +73,7 @@ public struct BondsView: View {
                 if segment == .portfolios {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
+                            guard passesPortfolioLimit() else { return }
                             newPortfolioName = ""
                             showCreatePortfolio = true
                         } label: {
@@ -122,6 +126,12 @@ public struct BondsView: View {
                 Task { await model?.search(newValue, exchange: exchange) }
             }
         }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionView()
+                .onAppear {
+                    env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
+                }
+        }
         .trackScreen(.bonds)
         .task {
             if model == nil {
@@ -136,6 +146,20 @@ public struct BondsView: View {
             }
             await model?.loadPrices(for: exchange)
         }
+    }
+
+    /// The free tier holds ONE portfolio — creation and duplication both
+    /// count. Toolbar buttons and swipe actions can't host the `proGated`
+    /// overlay, so the check runs in the actions themselves.
+    private func passesPortfolioLimit() -> Bool {
+        let count = portfolioModel?.portfolios.count ?? 0
+        guard !env.subscriptions.isSubscribed,
+              count >= SubscriptionLimit.bondPortfolios else { return true }
+        env.analytics.log(.paywallBlocked, [
+            .feature: AnalyticsFeature.bondPortfolios.rawValue,
+        ])
+        showPaywall = true
+        return false
     }
 }
 
@@ -523,15 +547,11 @@ private struct BondSearchResultsList: View {
                         .foregroundStyle(Color.accentColor)
                 }
                 .buttonStyle(.borderless)
-                .proGated(isLimitReached, feature: .bonds)
                 .accessibilityIdentifier("bondSearchAdd.\(summary.symbol)")
             }
         }
     }
 
-    private var isLimitReached: Bool {
-        !env.subscriptions.isSubscribed && model.count(for: exchange) >= SubscriptionLimit.watchlist
-    }
 
     /// Adds in place — the search stays open so more bonds can be added; the
     /// row's star fills in.

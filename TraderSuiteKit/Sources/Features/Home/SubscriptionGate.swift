@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Free-tier caps for non-subscribers.
+/// Free-tier caps for non-subscribers. The free tier is deliberately roomy:
+/// watchlists, favorites, the journal and expiration notifications are all
+/// unlimited — the subscription sells deposits, trade analytics, extra bond
+/// portfolios and strategies.
 enum SubscriptionLimit {
     static let depositsPerExchange = 1
-    static let watchlist = 3
-    /// Journal entries (open + closed) per exchange.
-    static let journalPerExchange = 10
+    /// Bond portfolios (creation AND duplication count against it).
+    static let bondPortfolios = 1
 }
 
 /// Intercepts taps with the paywall when `isBlocked` is true. When false the

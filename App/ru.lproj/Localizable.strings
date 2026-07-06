@@ -144,10 +144,6 @@
 /* Paywall feature list */
 "pro_feature_deposits_title" = "Безлимит депозитов";
 "pro_feature_deposits_desc" = "Создавайте сколько угодно депозитов на каждой бирже.";
-"pro_feature_watchlist_title" = "Безлимитный список фьючерсов";
-"pro_feature_watchlist_desc" = "Добавляйте любое количество фьючерсов в список.";
-"pro_feature_notifications_title" = "Уведомления об экспирации";
-"pro_feature_notifications_desc" = "Напоминания о последнем торговом дне контракта.";
 
 /* Trade journal */
 "journal_title" = "Журнал сделок";
@@ -172,8 +168,6 @@
 "error_delete_trade" = "Не удалось удалить сделку";
 "error_load_journal" = "Не удалось загрузить журнал";
 "error_save_trade" = "Не удалось сохранить сделку";
-"pro_feature_journal_title" = "Безлимитный журнал сделок";
-"pro_feature_journal_desc" = "Сохраняйте и анализируйте неограниченное число сделок.";
 
 /* Journal period filter */
 "journal_period_label" = "Период";
@@ -587,3 +581,13 @@
 "ladder_delete" = "Удалить стратегию";
 "ladder_delete_confirm_title" = "Удалить стратегию?";
 "ladder_delete_confirm_message" = "Лестница будет удалена. Портфель не изменится.";
+
+/* Paywall: benefits by instrument type */
+"paywall_section_futures" = "Фьючерсы";
+"paywall_section_bonds" = "Облигации";
+"pro_feature_analytics_title" = "Аналитика сделок";
+"pro_feature_analytics_desc" = "Кривая капитала, винрейт и средний R по журналу сделок.";
+"pro_feature_portfolios_title" = "Безлимит портфелей";
+"pro_feature_portfolios_desc" = "Сколько угодно портфелей облигаций — сравнивайте и экспериментируйте.";
+"pro_feature_strategies_title" = "Стратегии";
+"pro_feature_strategies_desc" = "Постройте портфель по стратегии: лестница облигаций — и дальше больше.";

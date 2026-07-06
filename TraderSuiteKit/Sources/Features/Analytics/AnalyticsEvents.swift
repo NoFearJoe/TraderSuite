@@ -104,14 +104,12 @@ public enum AnalyticsSource: String {
     case instrumentInfo = "instrument_info"
     case settings
     case proGate = "pro_gate"
-    case notificationRow = "notification_row"
 }
 
 /// Stable values for the `.feature` parameter on `paywall_blocked`.
 public enum AnalyticsFeature: String {
-    case watchlist
-    case bonds
     case deposits
-    case journal
     case pnlChart = "pnl_chart"
+    case bondPortfolios = "bond_portfolios"
+    case strategies
 }

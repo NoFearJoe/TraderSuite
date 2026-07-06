@@ -191,16 +191,10 @@ struct LotCalcView: View {
             .buttonStyle(.bordered)
             .buttonBorderShape(.roundedRectangle(radius: 10))
             .disabled(savedToJournal)
-            .proGated(isJournalLimitReached, feature: .journal)
             .accessibilityIdentifier("calc.saveTrade")
         }
     }
 
-    private var isJournalLimitReached: Bool {
-        guard !env.subscriptions.isSubscribed else { return false }
-        let count = (try? env.trades.trades(forExchange: detail.exchange.rawValue))?.count ?? 0
-        return count >= SubscriptionLimit.journalPerExchange
-    }
 
     /// The open trade already journaled for the current inputs, if any.
     private var journaledTrade: TradeEntity? {

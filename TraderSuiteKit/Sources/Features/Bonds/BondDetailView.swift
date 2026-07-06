@@ -92,16 +92,10 @@ struct BondDetailView: View {
         } label: {
             Image(systemName: model.isTracked ? "star.fill" : "star")
         }
-        .proGated(isAddBlocked(model), feature: .bonds)
         .accessibilityLabel(Text(model.isTracked ? "bond_untrack" : "bond_track"))
         .accessibilityIdentifier("bond.track")
     }
 
-    private func isAddBlocked(_ model: BondDetailViewModel) -> Bool {
-        !model.isTracked
-            && !env.subscriptions.isSubscribed
-            && model.trackedCount >= SubscriptionLimit.watchlist
-    }
 }
 
 private struct BondDetailForm: View {

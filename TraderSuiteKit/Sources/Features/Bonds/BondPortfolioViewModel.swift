@@ -183,6 +183,11 @@ public final class BondPortfolioViewModel {
         String(format: String(localized: "portfolios_copy_name"), portfolio.name)
     }
 
+    /// Portfolios on this exchange — the free-tier cap counts these.
+    public var portfolioCount: Int {
+        (try? store.portfolios(forExchange: exchange.rawValue).count) ?? 0
+    }
+
     /// Copy THIS portfolio with its positions under a user-chosen name
     /// (blank falls back to the suggested one; the ladder stays here).
     /// Returns the copy's final name for the confirmation.
