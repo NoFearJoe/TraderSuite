@@ -17,18 +17,20 @@ private func mskDay(_ y: Int, _ m: Int, _ day: Int) -> Date {
 private let now = mskDay(2026, 7, 5)
 
 @MainActor
-@Suite("Bond ladder builder")
+@Suite("Bond ladder strategy")
 struct BondLadderViewModelTests {
     let container: ModelContainer
     let ladderStore: LadderStore
     let bondStore: BondStore
     let portfolioStore: PortfolioStore
+    let portfolio: BondPortfolioEntity
 
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         ladderStore = LadderStore(context: container.mainContext)
         bondStore = BondStore(context: container.mainContext)
         portfolioStore = PortfolioStore(context: container.mainContext)
+        portfolio = try portfolioStore.createPortfolio(name: "Тестовый", exchangeIDRaw: "moex")
     }
 
     private func summary(
@@ -46,6 +48,37 @@ struct BondLadderViewModelTests {
         )
     }
 
+    /// Bond cache row + a position in the test portfolio.
+    private func addPosition(
+        symbol: String,
+        name: String,
+        maturity: Date?,
+        quantity: Int,
+        price: Decimal = 0
+    ) throws {
+        try bondStore.add(
+            exchangeIDRaw: "moex", symbol: symbol, isin: symbol, displayName: name,
+            currencyCode: "RUB", faceValue: 1000, couponValue: nil, couponPercent: nil,
+            couponPeriodDays: 0, nextCouponDate: nil, maturityDate: maturity,
+            offerDate: nil, buybackPrice: nil, accruedInterest: nil, isFavorite: false
+        )
+        try portfolioStore.upsertPosition(
+            portfolioID: portfolio.id, exchangeIDRaw: "moex",
+            symbol: symbol, displayName: name, quantity: quantity,
+            price: price > 0 ? price : nil, now: now
+        )
+    }
+
+    private func makeEditor(_ ladder: BondLadderEntity) -> LadderEditorViewModel {
+        LadderEditorViewModel(
+            ladder: ladder,
+            store: ladderStore,
+            portfolioStore: portfolioStore,
+            bondStore: bondStore,
+            registry: ExchangeRegistry()
+        )
+    }
+
     // MARK: Grid math
 
     @Test("Rung targets step by months from the start date")
@@ -56,100 +89,154 @@ struct BondLadderViewModelTests {
         ])
     }
 
-    // MARK: Creation
+    // MARK: Creation from the portfolio
 
-    @Test("A blank ladder derives its rung count from term and step")
-    func createBlank() throws {
-        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
-        let ladder = try #require(model.createLadder(
-            termYears: 5, stepMonths: 6, fromPortfolio: false, now: now
-        ))
-        #expect(ladder.rungCount == 10)
-        #expect(ladder.stepMonths == 6)
-        #expect(model.ladders.count == 1)
-
-        let editor = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
-        )
-        #expect(editor.targetDates.count == 10)
-        #expect((0..<10).allSatisfy { editor.bonds(inRung: $0).isEmpty })
-    }
-
-    @Test("A portfolio-seeded ladder seats positions on their nearest rung")
+    @Test("The ladder is created from THIS portfolio's positions")
     func createFromPortfolio() throws {
-        // Positions come from portfolios; the maturity comes from the cache row.
-        let portfolio = try portfolioStore.createPortfolio(name: "П", exchangeIDRaw: "moex")
         // Matures near rung 1 (2027-07-05) of a 2-year / 6-month ladder.
-        try bondStore.add(
-            exchangeIDRaw: "moex", symbol: "NEAR", isin: "NEAR", displayName: "Близкая",
-            currencyCode: "RUB", faceValue: 1000, couponValue: nil, couponPercent: nil,
-            couponPeriodDays: 0, nextCouponDate: nil, maturityDate: mskDay(2027, 7, 20),
-            offerDate: nil, buybackPrice: nil, accruedInterest: nil
+        try addPosition(
+            symbol: "NEAR", name: "Близкая",
+            maturity: mskDay(2027, 7, 20), quantity: 5, price: d("990.5")
         )
+        // Far outside the 2-year grid — stays unassigned.
+        try addPosition(
+            symbol: "FAR", name: "Дальняя",
+            maturity: mskDay(2041, 5, 15), quantity: 3
+        )
+        // Another portfolio's position must NOT leak in.
+        let other = try portfolioStore.createPortfolio(name: "Другой", exchangeIDRaw: "moex")
         try portfolioStore.upsertPosition(
-            portfolioID: portfolio.id, exchangeIDRaw: "moex",
-            symbol: "NEAR", displayName: "Близкая", quantity: 5, price: d("990.5")
-        )
-        // Far outside the 2-year grid — must be skipped.
-        try bondStore.add(
-            exchangeIDRaw: "moex", symbol: "FAR", isin: "FAR", displayName: "Дальняя",
-            currencyCode: "RUB", faceValue: 1000, couponValue: nil, couponPercent: nil,
-            couponPeriodDays: 0, nextCouponDate: nil, maturityDate: mskDay(2041, 5, 15),
-            offerDate: nil, buybackPrice: nil, accruedInterest: nil
-        )
-        try portfolioStore.upsertPosition(
-            portfolioID: portfolio.id, exchangeIDRaw: "moex",
-            symbol: "FAR", displayName: "Дальняя", quantity: 3
+            portfolioID: other.id, exchangeIDRaw: "moex",
+            symbol: "ALIEN", displayName: "Чужая", quantity: 1
         )
 
-        let model = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
-        let ladder = try #require(model.createLadder(
-            termYears: 2, stepMonths: 6, fromPortfolio: true, now: now
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 2, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
         ))
-        let editor = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
-        )
+        #expect(ladder.portfolioID == portfolio.id)
+        #expect(try ladderStore.ladder(forPortfolio: portfolio.id)?.id == ladder.id)
 
-        let rung1 = editor.bonds(inRung: 1)
-        #expect(rung1.map(\.symbol) == ["NEAR"])
-        #expect(rung1.first?.priceString == "990.5")      // purchase price seeds
-        let allBonds = (0..<ladder.rungCount).flatMap { editor.bonds(inRung: $0) }
-        #expect(!allBonds.contains { $0.symbol == "FAR" })
+        let editor = makeEditor(ladder)
+        #expect(editor.bonds(inRung: 1).map(\.symbol) == ["NEAR"])
+        #expect(editor.bonds(inRung: 1).first?.priceString == "990.5")
+        let seated = Set((0..<ladder.rungCount).flatMap { editor.bonds(inRung: $0).map(\.symbol) })
+        #expect(!seated.contains("FAR"))
+        #expect(!seated.contains("ALIEN"))
+        // The left-out position is visible, not silently dropped.
+        #expect(editor.unassignedPositions.map(\.symbol) == ["FAR"])
     }
 
-    // MARK: Editing round trip
+    // MARK: Draft semantics
 
-    @Test("Rung edits persist and survive a fresh editor")
-    func editingPersists() throws {
-        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
-        let ladder = try #require(list.createLadder(
-            termYears: 1, stepMonths: 6, fromPortfolio: false, now: now
+    @Test("Ladder edits stay a draft; reset re-seeds from the portfolio")
+    func resetToPortfolio() throws {
+        try addPosition(
+            symbol: "NEAR", name: "Близкая",
+            maturity: mskDay(2027, 7, 20), quantity: 5, price: d("990.5")
+        )
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 2, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
         ))
+        let editor = makeEditor(ladder)
 
-        let editor = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
+        // Draft edit: throw the seeded bond away.
+        editor.removeBond(at: 0, inRung: 1)
+        #expect(editor.bonds(inRung: 1).isEmpty)
+        // The portfolio is untouched.
+        #expect(try portfolioStore.position(symbol: "NEAR", portfolioID: portfolio.id)?.quantity == 5)
+
+        editor.resetToPortfolio()
+        #expect(editor.bonds(inRung: 1).map(\.symbol) == ["NEAR"])
+    }
+
+    @Test("Apply replaces the portfolio with the ladder's allocation")
+    func applyToPortfolio() throws {
+        try addPosition(
+            symbol: "NEAR", name: "Близкая",
+            maturity: mskDay(2027, 7, 20), quantity: 5, price: d("1000")
         )
-        editor.addBond(
-            summary(symbol: "A", name: "А", maturity: mskDay(2027, 1, 7)), toRung: 0
+        try addPosition(
+            symbol: "FAR", name: "Дальняя",
+            maturity: mskDay(2041, 5, 15), quantity: 3
         )
-        editor.addBond(  // duplicates are ignored
-            summary(symbol: "A", name: "А", maturity: mskDay(2027, 1, 7)), toRung: 0
-        )
-        editor.setPrice("1017,7", bondIndex: 0, rungIndex: 0)
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: mskDay(2026, 7, 20)
+        ))                                                 // 2 rungs; NEAR -> rung 1
+        let editor = makeEditor(ladder)
+        #expect(!editor.applyToPortfolio(now: now))        // no budget yet -> no-op
+
         editor.setBudget("100000")
+        #expect(editor.applyToPortfolio(now: now))
 
-        let reopened = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
-        )
-        #expect(reopened.bonds(inRung: 0).count == 1)
-        #expect(reopened.bonds(inRung: 0).first?.priceString == "1017,7")
-        #expect(reopened.budgetText == "100000")
+        // NEAR got its allocated quantity: rung slice 50 000 / 1000 = 50.
+        #expect(try portfolioStore.position(symbol: "NEAR", portfolioID: portfolio.id)?.quantity == 50)
+        // FAR was outside the ladder — removed from the portfolio.
+        #expect(try portfolioStore.position(symbol: "FAR", portfolioID: portfolio.id) == nil)
+    }
 
-        reopened.removeBond(at: 0, inRung: 0)
-        let again = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
+    @Test("Apply can keep the bonds outside the ladder")
+    func applyKeepingUnassigned() throws {
+        try addPosition(
+            symbol: "NEAR", name: "Близкая",
+            maturity: mskDay(2027, 7, 20), quantity: 5, price: d("1000")
         )
-        #expect(again.bonds(inRung: 0).isEmpty)
+        try addPosition(
+            symbol: "FAR", name: "Дальняя",
+            maturity: mskDay(2041, 5, 15), quantity: 3
+        )
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: mskDay(2026, 7, 20)
+        ))
+        let editor = makeEditor(ladder)
+        // One empty rung out of two — the confirmation warns about it.
+        #expect(editor.emptyRungCount == 1)
+
+        editor.setBudget("100000")
+        #expect(editor.applyToPortfolio(keepingUnassigned: true, now: now))
+        #expect(try portfolioStore.position(symbol: "NEAR", portfolioID: portfolio.id)?.quantity == 50)
+        // FAR survived: the user chose to keep the unassigned bonds.
+        #expect(try portfolioStore.position(symbol: "FAR", portfolioID: portfolio.id)?.quantity == 3)
+    }
+
+    @Test("Deleting the strategy removes the ladder, not the portfolio")
+    func deleteStrategy() throws {
+        try addPosition(
+            symbol: "NEAR", name: "Близкая",
+            maturity: mskDay(2027, 7, 20), quantity: 5
+        )
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
+        ))
+        let editor = makeEditor(ladder)
+        #expect(editor.deleteStrategy())
+        #expect(try ladderStore.ladder(forPortfolio: portfolio.id) == nil)
+        #expect(try portfolioStore.positions(in: portfolio.id).count == 1)
+    }
+
+    @Test("A rung bond added via the picker gets a cache row for later")
+    func addBondCreatesCache() throws {
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
+        ))
+        let editor = makeEditor(ladder)
+        editor.addBond(
+            summary(symbol: "NEW", name: "Новая", maturity: mskDay(2027, 1, 7)), toRung: 0
+        )
+        let cache = try #require(try bondStore.bond(symbol: "NEW", exchangeIDRaw: "moex"))
+        #expect(!cache.isFavorite)
+        #expect(ladder.rungSymbols.contains("NEW"))
     }
 
     // MARK: Picker window
@@ -174,13 +261,12 @@ struct BondLadderViewModelTests {
 
     @Test("The budget splits across ALL rungs; a rung's slice splits across its bonds")
     func allocation() throws {
-        let list = LadderListViewModel(store: ladderStore, bondStore: bondStore, portfolioStore: portfolioStore)
-        let ladder = try #require(list.createLadder(
-            termYears: 1, stepMonths: 6, fromPortfolio: false, now: now
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
         ))                                                 // 2 rungs
-        let editor = LadderEditorViewModel(
-            ladder: ladder, store: ladderStore, registry: ExchangeRegistry()
-        )
+        let editor = makeEditor(ladder)
         editor.setBudget("100000")
         #expect(editor.output == nil)                      // no bonds seated yet
 

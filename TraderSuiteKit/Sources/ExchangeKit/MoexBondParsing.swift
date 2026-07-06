@@ -62,8 +62,25 @@ enum MoexBondParsing {
         return MoexParsing.parseDate(string)
     }
 
+    /// Per-SECID market prices from the `marketdata` block (also one row per
+    /// board — the first row with a price wins). LAST = intraday last trade,
+    /// MARKETPRICE = weighted average, LASTTOPREVPRICE = day change in %.
+    static func parsePrices(_ document: ISSDocument) -> [String: (price: Decimal, change: Decimal?)] {
+        guard let block = document["marketdata"] else { return [:] }
+        var prices: [String: (price: Decimal, change: Decimal?)] = [:]
+        for row in block.rows() {
+            guard let secid = row[Col.secid]?.stringValue,
+                  prices[secid] == nil,
+                  let price = row["LAST"]?.decimalValue ?? row["MARKETPRICE"]?.decimalValue,
+                  price > 0 else { continue }
+            prices[secid] = (price, row["LASTTOPREVPRICE"]?.decimalValue)
+        }
+        return prices
+    }
+
     static func parseBonds(_ document: ISSDocument) -> [BondSummary] {
         guard let block = document["securities"] else { return [] }
+        let prices = parsePrices(document)
         var seen: Set<String> = []
         return block.rows().compactMap { row in
             guard let secid = row[Col.secid]?.stringValue, !secid.isEmpty,
@@ -89,7 +106,9 @@ enum MoexBondParsing {
                 accruedInterest: row[Col.accruedInterest]?.decimalValue,
                 listingLevel: row[Col.listLevel]?.decimalValue
                     .map { NSDecimalNumber(decimal: $0).intValue },
-                category: category(fromSecType: row[Col.secType]?.stringValue)
+                category: category(fromSecType: row[Col.secType]?.stringValue),
+                lastPricePercent: prices[secid]?.price,
+                priceChangePercent: prices[secid]?.change
             )
         }
     }

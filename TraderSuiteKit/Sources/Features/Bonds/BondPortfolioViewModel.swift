@@ -65,6 +65,31 @@ public final class PortfolioListViewModel {
         }
     }
 
+    /// The suggested name for a copy, prefilled into the naming alert.
+    public func suggestedCopyName(_ portfolio: BondPortfolioEntity) -> String {
+        String(format: String(localized: "portfolios_copy_name"), portfolio.name)
+    }
+
+    /// Copy the portfolio with its positions under a user-chosen name
+    /// (blank falls back to the suggested one).
+    @discardableResult
+    public func duplicate(
+        _ portfolio: BondPortfolioEntity,
+        name: String,
+        now: Date = Date()
+    ) -> BondPortfolioEntity? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let finalName = trimmed.isEmpty ? suggestedCopyName(portfolio) : trimmed
+        do {
+            let copy = try store.duplicatePortfolio(portfolio, name: finalName, now: now)
+            reload()
+            return copy
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+            return nil
+        }
+    }
+
     /// Positions count for the row subtitle.
     public func positionCount(_ portfolio: BondPortfolioEntity) -> Int {
         (try? store.positions(in: portfolio.id).count) ?? 0
@@ -86,9 +111,13 @@ public final class PortfolioListViewModel {
 public final class BondPortfolioViewModel {
     private let store: PortfolioStore
     private let bondStore: BondStore
+    private let ladderStore: LadderStore
     private let registry: ExchangeRegistry
     public let portfolio: BondPortfolioEntity
     public let exchange: ExchangeID
+
+    /// The portfolio's ladder, if built (one per portfolio).
+    public private(set) var ladder: BondLadderEntity?
 
     /// Current positions (quantity > 0 survives reloads; 0 is cleaned up).
     public private(set) var positions: [BondPositionEntity] = []
@@ -104,11 +133,13 @@ public final class BondPortfolioViewModel {
         portfolio: BondPortfolioEntity,
         store: PortfolioStore,
         bondStore: BondStore,
+        ladderStore: LadderStore,
         registry: ExchangeRegistry
     ) {
         self.portfolio = portfolio
         self.store = store
         self.bondStore = bondStore
+        self.ladderStore = ladderStore
         self.registry = registry
         self.exchange = ExchangeID(rawValue: portfolio.exchangeIDRaw) ?? .moex
         reload()
@@ -116,13 +147,19 @@ public final class BondPortfolioViewModel {
 
     public func reload() {
         do {
+            ladder = try? ladderStore.ladder(forPortfolio: portfolio.id)
             // Positions cleared to zero leave now; cache rows nobody
             // references anymore go with them.
             for stale in try store.positions(in: portfolio.id) where stale.quantity == 0 {
                 try? store.deletePosition(stale)
             }
             positions = try store.positions(in: portfolio.id)
-            let keep = (try? store.positionSymbols(forExchange: exchange.rawValue)) ?? []
+            // Keep cache rows referenced by positions AND by any ladder's
+            // rungs — ladder drafts hold bonds before they are applied.
+            var keep = (try? store.positionSymbols(forExchange: exchange.rawValue)) ?? []
+            for ladder in (try? ladderStore.all(forExchange: exchange.rawValue)) ?? [] {
+                keep.formUnion(ladder.rungSymbols)
+            }
             try? bondStore.purgeOrphans(exchangeIDRaw: exchange.rawValue, keepingSymbols: keep)
             for position in positions {
                 quantityTexts[position.symbol] = position.quantity > 0
@@ -139,6 +176,37 @@ public final class BondPortfolioViewModel {
     /// The cached reference row for a position (icon, category, schedule).
     public func cachedBond(_ symbol: String) -> BondEntity? {
         try? bondStore.bond(symbol: symbol, exchangeIDRaw: exchange.rawValue)
+    }
+
+    /// The suggested name for a copy, prefilled into the naming alert.
+    public var suggestedCopyName: String {
+        String(format: String(localized: "portfolios_copy_name"), portfolio.name)
+    }
+
+    /// Copy THIS portfolio with its positions under a user-chosen name
+    /// (blank falls back to the suggested one; the ladder stays here).
+    /// Returns the copy's final name for the confirmation.
+    public func duplicate(name: String, now: Date = Date()) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        let finalName = trimmed.isEmpty ? suggestedCopyName : trimmed
+        do {
+            _ = try store.duplicatePortfolio(portfolio, name: finalName, now: now)
+            return finalName
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+            return nil
+        }
+    }
+
+    /// Rename THIS portfolio; blank input is ignored.
+    public func rename(to name: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return }
+        do {
+            try store.rename(portfolio, to: trimmed)
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+        }
     }
 
     // MARK: Field edits

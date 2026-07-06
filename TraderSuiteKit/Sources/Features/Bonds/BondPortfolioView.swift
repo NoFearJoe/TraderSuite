@@ -3,119 +3,6 @@ import Core
 import ExchangeKit
 import Persistence
 
-// MARK: - Portfolio list (root)
-
-/// The portfolios of the bonds tab: any number of named portfolios, each with
-/// its own positions and payment calendar. "+" creates one; tapping opens it.
-struct BondPortfolioView: View {
-    @Environment(AppEnvironment.self) private var env
-    @State private var model: PortfolioListViewModel?
-    @State private var showCreateAlert = false
-    @State private var newName = ""
-    @State private var presentedPortfolio: BondPortfolioEntity?
-
-    var body: some View {
-        Group {
-            if let model {
-                portfolioList(model)
-            } else {
-                ProgressView()
-            }
-        }
-        .navigationTitle(Text("portfolios_title"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    newName = ""
-                    showCreateAlert = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .accessibilityLabel(Text("portfolios_create_title"))
-                .accessibilityIdentifier("portfolios.add")
-            }
-        }
-        .alert(Text("portfolios_create_title"), isPresented: $showCreateAlert) {
-            TextField(String(localized: "portfolios_name_placeholder"), text: $newName)
-            Button(String(localized: "ladder_setup_create")) {
-                if let created = model?.create(name: newName) {
-                    presentedPortfolio = created
-                }
-            }
-            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
-        }
-        .navigationDestination(item: $presentedPortfolio) { portfolio in
-            PortfolioDetailView(portfolio: portfolio)
-        }
-        .trackScreen(.bondPortfolios)
-        .task {
-            if model == nil {
-                model = PortfolioListViewModel(store: env.portfolios)
-            }
-        }
-        .onAppear { model?.reload() }
-    }
-
-    @ViewBuilder
-    private func portfolioList(_ model: PortfolioListViewModel) -> some View {
-        if model.portfolios.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "portfolios_empty_title"), systemImage: "briefcase")
-            } description: {
-                Text("portfolios_empty_description")
-            }
-        } else {
-            List {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
-                }
-                ForEach(model.portfolios, id: \.id) { portfolio in
-                    Button {
-                        presentedPortfolio = portfolio
-                    } label: {
-                        portfolioRow(model, portfolio)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("portfolios.row.\(portfolio.id.uuidString)")
-                }
-                .onDelete { offsets in
-                    let items = model.portfolios
-                    for index in offsets where items.indices.contains(index) {
-                        model.delete(items[index])
-                    }
-                }
-            }
-        }
-    }
-
-    private func portfolioRow(
-        _ model: PortfolioListViewModel,
-        _ portfolio: BondPortfolioEntity
-    ) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(portfolio.name).font(.headline)
-                Text(String(
-                    format: String(localized: "portfolios_positions_format"),
-                    model.positionCount(portfolio)
-                ))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            Spacer()
-            let cost = model.totalCost(portfolio)
-            if cost > 0 {
-                Text(formatMoney(cost, currencyCode: model.exchange.currencyCode))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .contentShape(Rectangle())
-    }
-}
-
 // MARK: - Portfolio detail
 
 /// Screens pushed from the tool buttons under the summary.
@@ -123,13 +10,20 @@ private enum PortfolioTool: String, Hashable {
     case calendar
 }
 
-/// One portfolio: summary, the payment-calendar tool, and the positions
-/// (quantity + purchase price per bond).
-private struct PortfolioDetailView: View {
+/// One portfolio: summary, the payment-calendar and strategies tools, the
+/// ladder cell (when built) and the positions (quantity + purchase price).
+struct BondPortfolioDetailView: View {
     @Environment(AppEnvironment.self) private var env
     let portfolio: BondPortfolioEntity
     @State private var model: BondPortfolioViewModel?
     @State private var showAddBond = false
+    /// Naming alerts: the copy's name is chosen BEFORE it is created.
+    @State private var showDuplicateAlert = false
+    @State private var duplicateName = ""
+    @State private var showRenameAlert = false
+    @State private var renameText = ""
+    /// Name of the freshly made copy, for the confirmation alert.
+    @State private var duplicatedName: String?
 
     var body: some View {
         Group {
@@ -144,6 +38,24 @@ private struct PortfolioDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    renameText = portfolio.name
+                    showRenameAlert = true
+                } label: {
+                    Label("portfolios_rename", systemImage: "pencil")
+                }
+                .accessibilityIdentifier("portfolio.rename")
+            }
+            ToolbarItem(placement: .secondaryAction) {
+                Button {
+                    duplicateName = model?.suggestedCopyName ?? ""
+                    showDuplicateAlert = true
+                } label: {
+                    Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("portfolio.duplicate")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showAddBond = true
@@ -153,6 +65,32 @@ private struct PortfolioDetailView: View {
                 .accessibilityLabel(Text("portfolio_add_title"))
                 .accessibilityIdentifier("portfolio.add")
             }
+        }
+        .alert(Text("portfolios_rename"), isPresented: $showRenameAlert) {
+            TextField(String(localized: "portfolios_name_placeholder"), text: $renameText)
+            Button(String(localized: "action_done")) {
+                model?.rename(to: renameText)
+            }
+            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+        }
+        .alert(Text("portfolios_duplicate"), isPresented: $showDuplicateAlert) {
+            TextField(String(localized: "portfolios_name_placeholder"), text: $duplicateName)
+            Button(String(localized: "ladder_setup_create")) {
+                duplicatedName = model?.duplicate(name: duplicateName)
+            }
+            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+        }
+        .alert(
+            Text("portfolios_duplicated_title"),
+            isPresented: Binding(
+                get: { duplicatedName != nil },
+                set: { if !$0 { duplicatedName = nil } }
+            ),
+            presenting: duplicatedName
+        ) { _ in
+            Button(String(localized: "action_done"), role: .cancel) {}
+        } message: { name in
+            Text(String(format: String(localized: "portfolios_duplicated_message"), name))
         }
         .sheet(isPresented: $showAddBond) {
             if let model {
@@ -166,6 +104,7 @@ private struct PortfolioDetailView: View {
                     portfolio: portfolio,
                     store: env.portfolios,
                     bondStore: env.bonds,
+                    ladderStore: env.ladders,
                     registry: env.registry
                 )
                 model = created
@@ -188,46 +127,101 @@ private struct PortfolioContent: View {
     /// rows are plain `Button`s driving these.
     @State private var presentedDetail: BondDetail?
     @State private var presentedTool: PortfolioTool?
+    @State private var presentedLadder: BondLadderEntity?
+    @State private var showStrategies = false
 
     var body: some View {
-        if model.positions.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "portfolio_empty_title"), systemImage: "chart.pie")
-            } description: {
-                Text("portfolio_empty_description")
-            }
-        } else {
-            Form {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
+        Group {
+            if model.positions.isEmpty {
+                ContentUnavailableView {
+                    Label(String(localized: "portfolio_empty_title"), systemImage: "chart.pie")
+                } description: {
+                    Text("portfolio_empty_description")
                 }
-                summarySection
-                toolButtons
-                holdingsSection
-            }
-            .dismissKeyboardOnTap()
-            #if os(macOS)
-            .formStyle(.grouped)
-            #endif
-            .navigationDestination(item: $presentedDetail) { detail in
-                BondDetailView(detail: detail)
-            }
-            .navigationDestination(item: $presentedTool) { tool in
-                switch tool {
-                case .calendar: PortfolioCalendarView(model: model)
+            } else {
+                Form {
+                    if let error = model.errorMessage {
+                        Section { Text(error).foregroundStyle(.red).font(.footnote) }
+                    }
+                    if model.ladder != nil {
+                        ladderSection
+                    }
+                    summarySection
+                    toolButtons
+                    holdingsSection
                 }
+                .dismissKeyboardOnTap()
+                #if os(macOS)
+                .formStyle(.grouped)
+                #endif
+            }
+        }
+        .navigationDestination(item: $presentedDetail) { detail in
+            BondDetailView(detail: detail)
+        }
+        .navigationDestination(item: $presentedTool) { tool in
+            switch tool {
+            case .calendar: PortfolioCalendarView(model: model)
+            }
+        }
+        .navigationDestination(item: $presentedLadder) { ladder in
+            LadderEditorView(ladder: ladder)
+        }
+        .sheet(isPresented: $showStrategies) {
+            StrategyPickerView(model: model) { ladder in
+                presentedLadder = ladder
+            }
+        }
+        .onAppear { model.reload() }
+    }
+
+    /// The portfolio's built strategy, pinned on top.
+    private var ladderSection: some View {
+        Section {
+            if let ladder = model.ladder {
+                Button {
+                    presentedLadder = ladder
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "square.stack.3d.up")
+                            .foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(ladder.name)
+                            Text(String(
+                                format: String(localized: "ladder_row_rungs_format"),
+                                ladder.rungCount
+                            ))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote)
+                            .foregroundStyle(.tertiary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("portfolio.ladderCell")
             }
         }
     }
 
-    /// Standalone action under the summary — a button, not a list cell.
+    /// Standalone actions under the summary — buttons, not list cells.
     private var toolButtons: some View {
         Section {
-            toolButton(
-                "portfolio_payment_calendar",
-                icon: "calendar",
-                identifier: "portfolio.calendar"
-            ) { presentedTool = .calendar }
+            HStack(spacing: 12) {
+                toolButton(
+                    "portfolio_payment_calendar",
+                    icon: "calendar",
+                    identifier: "portfolio.calendar"
+                ) { presentedTool = .calendar }
+                toolButton(
+                    "portfolio_strategies_button",
+                    icon: "square.stack.3d.up",
+                    identifier: "portfolio.strategies"
+                ) { showStrategies = true }
+            }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
         }
@@ -387,6 +381,105 @@ private struct PortfolioContent: View {
 
     private func money(_ amount: Decimal) -> String {
         formatMoney(amount, currencyCode: model.exchange.currencyCode)
+    }
+}
+
+// MARK: - Strategies
+
+/// The strategies popup: each strategy = a short description + an info
+/// button; picking one builds it FROM THE PORTFOLIO's bonds. Only the ladder
+/// exists so far; barbell/bullet will join this list.
+private struct StrategyPickerView: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let model: BondPortfolioViewModel
+    /// Called with the (existing or freshly built) ladder to open its editor.
+    let onOpen: (BondLadderEntity) -> Void
+
+    @State private var showInfo = false
+    @State private var showSetup = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(spacing: 12) {
+                        Button {
+                            if let existing = model.ladder {
+                                dismiss()
+                                onOpen(existing)
+                            } else {
+                                showSetup = true
+                            }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("strategy_ladder_title").font(.body)
+                                Text(model.ladder == nil
+                                    ? "strategy_ladder_subtitle"
+                                    : "strategy_ladder_exists")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("strategies.ladder")
+
+                        Button {
+                            showInfo = true
+                        } label: {
+                            Image(systemName: "info.circle")
+                        }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel(Text("ladder_info_title"))
+                        .accessibilityIdentifier("strategies.ladderInfo")
+                    }
+                } header: {
+                    // A header, not a list row: rows clip long text at the
+                    // card's rounded corners.
+                    Text("strategies_intro")
+                        .font(.footnote)
+                        // The explicit color: the header's own environment can
+                        // override the hierarchical `.secondary` style.
+                        .foregroundStyle(Color.secondary)
+                        .textCase(nil)
+                        .padding(.bottom, 8)
+                } footer: {
+                    Text("strategies_footer")
+                }
+            }
+            .navigationTitle(Text("strategies_title"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "action_done")) { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showInfo) {
+                LadderStrategyInfoView()
+            }
+            .navigationDestination(isPresented: $showSetup) {
+                LadderSetupView { termYears, stepMonths in
+                    if let created = LadderStrategy.createLadder(
+                        for: model.portfolio,
+                        termYears: termYears,
+                        stepMonths: stepMonths,
+                        ladderStore: env.ladders,
+                        portfolioStore: env.portfolios,
+                        bondStore: env.bonds
+                    ) {
+                        dismiss()
+                        onOpen(created)
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 360)
+        #endif
     }
 }
 
@@ -803,6 +896,10 @@ private extension View {
 }
 
 #Preview {
-    NavigationStack { BondPortfolioView() }
-        .environment(AppEnvironment.inMemory())
+    NavigationStack {
+        BondPortfolioDetailView(portfolio: BondPortfolioEntity(
+            exchangeIDRaw: "moex", name: "Мой портфель"
+        ))
+    }
+    .environment(AppEnvironment.inMemory())
 }

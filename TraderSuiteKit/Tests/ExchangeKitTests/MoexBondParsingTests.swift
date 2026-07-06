@@ -80,6 +80,35 @@ struct MoexBondParsingTests {
         #expect(corporate.category == .corporate)
     }
 
+    @Test("Market prices merge into the summaries (LAST wins over MARKETPRICE)")
+    func parsesPrices() throws {
+        let json = """
+        {
+          "securities": {
+            "columns": ["SECID","ISIN","SHORTNAME","FACEVALUE","FACEUNIT"],
+            "data": [
+              ["SU26238RMFS4","RU000A1038V6","ОФЗ 26238",1000,"SUR"],
+              ["RU000A105EX7","RU000A105EX7","Корп БО-01",1000,"SUR"]
+            ]
+          },
+          "marketdata": {
+            "columns": ["SECID","LAST","MARKETPRICE","LASTTOPREVPRICE"],
+            "data": [
+              ["SU26238RMFS4",54.7,54.5,0.12],
+              ["SU26238RMFS4",null,54.6,null],
+              ["RU000A105EX7",null,null,null]
+            ]
+          }
+        }
+        """
+        let bonds = MoexBondParsing.parseBonds(try decode(json))
+        let ofz = try #require(bonds.first { $0.symbol == "SU26238RMFS4" })
+        #expect(ofz.lastPricePercent == Decimal(string: "54.7"))   // first priced row wins
+        #expect(ofz.priceChangePercent == Decimal(string: "0.12"))
+        let untraded = try #require(bonds.first { $0.symbol == "RU000A105EX7" })
+        #expect(untraded.lastPricePercent == nil)
+    }
+
     @Test("SECTYPE codes map onto the coarse categories")
     func categoryMapping() {
         #expect(MoexBondParsing.category(fromSecType: "3") == .government)

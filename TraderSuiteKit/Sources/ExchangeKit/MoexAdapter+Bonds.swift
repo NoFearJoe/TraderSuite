@@ -11,15 +11,41 @@ extension MoexAdapter: BondProviding {
         + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL,SECTYPE"
 
     public func fetchBonds() async throws -> [BondSummary] {
+        // No `iss.only`: the `marketdata` block rides along and provides
+        // current prices for the list.
         let document = try await client.fetchDocument(
             path: "engines/stock/markets/bonds/securities.json",
             query: [
                 URLQueryItem(name: "iss.meta", value: "off"),
-                URLQueryItem(name: "iss.only", value: "securities"),
                 URLQueryItem(name: "securities.columns", value: Self.bondColumns),
+                URLQueryItem(
+                    name: "marketdata.columns",
+                    value: "SECID,LAST,MARKETPRICE,LASTTOPREVPRICE"
+                ),
             ]
         )
         return MoexBondParsing.parseBonds(document)
+    }
+
+    public func fetchBondPrices(symbols: [String]) async throws -> [String: BondPrice] {
+        guard !symbols.isEmpty else { return [:] }
+        // `securities=` filters the market table server-side (verified live:
+        // ~0.8s vs ~12s for the full list).
+        let document = try await client.fetchDocument(
+            path: "engines/stock/markets/bonds/securities.json",
+            query: [
+                URLQueryItem(name: "iss.meta", value: "off"),
+                URLQueryItem(name: "securities", value: symbols.joined(separator: ",")),
+                URLQueryItem(name: "securities.columns", value: "SECID"),
+                URLQueryItem(
+                    name: "marketdata.columns",
+                    value: "SECID,LAST,MARKETPRICE,LASTTOPREVPRICE"
+                ),
+            ]
+        )
+        return MoexBondParsing.parsePrices(document).mapValues {
+            BondPrice(percent: $0.price, changePercent: $0.change)
+        }
     }
 
     public func fetchBond(symbol: String) async throws -> BondSummary? {

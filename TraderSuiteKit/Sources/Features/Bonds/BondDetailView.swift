@@ -311,16 +311,32 @@ private struct BondDetailForm: View {
     private var portfolioSection: some View {
         Section {
             if model.portfolios.count > 1 {
-                Picker(
-                    String(localized: "bond_portfolio_picker"),
-                    selection: Binding(
-                        get: { model.selectedPortfolioID },
-                        set: { model.selectedPortfolioID = $0 }
-                    )
-                ) {
+                // A Menu, not a Picker: a Picker row next to text fields loses
+                // plain taps to the gesture system (only long presses land).
+                Menu {
                     ForEach(model.portfolios, id: \.id) { portfolio in
-                        Text(portfolio.name).tag(Optional(portfolio.id))
+                        Button {
+                            model.selectedPortfolioID = portfolio.id
+                        } label: {
+                            if portfolio.id == model.selectedPortfolioID {
+                                Label(portfolio.name, systemImage: "checkmark")
+                            } else {
+                                Text(portfolio.name)
+                            }
+                        }
                     }
+                } label: {
+                    HStack {
+                        Text("bond_portfolio_picker")
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text(model.portfolios.first { $0.id == model.selectedPortfolioID }?.name ?? "")
+                            .foregroundStyle(.secondary)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .accessibilityIdentifier("bond.portfolioPicker")
             }

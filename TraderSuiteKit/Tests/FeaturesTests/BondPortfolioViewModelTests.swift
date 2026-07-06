@@ -55,6 +55,19 @@ struct PortfolioListViewModelTests {
         #expect(try store.allPositions(forExchange: "moex").isEmpty)
     }
 
+    @Test("Duplicate uses the chosen name; blank falls back to the suggestion")
+    func duplicateNaming() throws {
+        let model = PortfolioListViewModel(store: store)
+        let original = try #require(model.create(name: "Основной"))
+
+        let named = try #require(model.duplicate(original, name: "  Эксперимент  "))
+        #expect(named.name == "Эксперимент")
+
+        let fallback = try #require(model.duplicate(original, name: "   "))
+        #expect(fallback.name == model.suggestedCopyName(original))
+        #expect(model.portfolios.count == 3)
+    }
+
     @Test("Init migrates legacy holdings into a default portfolio")
     func migrationOnInit() throws {
         let context = container.mainContext
@@ -78,18 +91,21 @@ struct BondPortfolioViewModelTests {
     let container: ModelContainer
     let store: PortfolioStore
     let bondStore: BondStore
+    let ladderStore: LadderStore
     let portfolio: BondPortfolioEntity
 
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         store = PortfolioStore(context: container.mainContext)
         bondStore = BondStore(context: container.mainContext)
+        ladderStore = LadderStore(context: container.mainContext)
         portfolio = try store.createPortfolio(name: "Тестовый", exchangeIDRaw: "moex")
     }
 
     private func makeModel(registry: ExchangeRegistry = ExchangeRegistry()) -> BondPortfolioViewModel {
         BondPortfolioViewModel(
-            portfolio: portfolio, store: store, bondStore: bondStore, registry: registry
+            portfolio: portfolio, store: store, bondStore: bondStore,
+            ladderStore: ladderStore, registry: registry
         )
     }
 
@@ -235,6 +251,15 @@ struct BondPortfolioViewModelTests {
         let next = try #require(model.nextPayment(now: now))
         #expect(next.date == mskDay(2026, 7, 6))
         #expect(next.amount == 100)
+    }
+
+    @Test("Rename trims and ignores blank input")
+    func rename() throws {
+        let model = makeModel()
+        model.rename(to: "  Новый портфель  ")
+        #expect(portfolio.name == "Новый портфель")
+        model.rename(to: "   ")
+        #expect(portfolio.name == "Новый портфель")
     }
 
     @Test("Missing schedules are fetched and cached on load")

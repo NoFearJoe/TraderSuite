@@ -490,7 +490,6 @@
 "portfolio_payment_calendar" = "Календарь выплат";
 
 /* Portfolio: tools row + add popup */
-"portfolio_ladder_button" = "Лестница облигаций";
 "portfolio_add_alert_title" = "Добавить в портфель";
 "portfolio_alert_quantity" = "Количество, шт.";
 "portfolio_alert_price" = "Цена, RUB (необязательно)";
@@ -509,11 +508,7 @@
 "ladder_quantity_format" = "%d шт.";
 
 /* Ladder: saved list + creation */
-"ladder_empty_title" = "Нет лестниц";
-"ladder_empty_description" = "Нажмите «+», чтобы создать лестницу — из бумаг портфеля или с нуля.";
 "ladder_create_title" = "Новая лестница";
-"ladder_create_from_portfolio" = "Использовать бумаги из портфеля";
-"ladder_create_blank" = "Собрать новую";
 "ladder_row_rungs_format" = "Ступеней: %d";
 "ladder_setup_term" = "Срок, лет";
 "ladder_setup_step" = "Шаг ступени";
@@ -544,7 +539,7 @@
 /* Multiple portfolios */
 "portfolios_title" = "Портфели";
 "portfolios_empty_title" = "Нет портфелей";
-"portfolios_empty_description" = "Нажмите «+», чтобы создать портфель облигаций.";
+"portfolios_empty_description" = "Портфель — главный инструмент раздела. Добавьте купленные у брокера облигации, чтобы видеть календарь выплат и стоимость; соберите портфель заранее и купите по списку; или постройте его по стратегии — например, лестнице.";
 "portfolios_create_title" = "Новый портфель";
 "portfolios_name_placeholder" = "Название";
 "portfolios_positions_format" = "Позиций: %d";
@@ -557,3 +552,38 @@
 "portfolio_payment_principal" = "Погашение: %@";
 "bond_reinvest_error_price" = "Сначала укажите цену облигации в секции «Расчёт».";
 "bond_reinvest_error_quantity" = "Введите целое количество бумаг — от 1 и больше.";
+
+/* Bonds tab segments */
+"bonds_segment_portfolios" = "Портфели";
+"bonds_segment_favorites" = "Избранное";
+
+/* Strategies */
+"portfolio_strategies_button" = "Стратегии";
+"strategies_title" = "Стратегии";
+"strategies_footer" = "Стратегия строится из облигаций этого портфеля и не меняет его, пока вы не примените результат.";
+"strategy_ladder_title" = "Лестница облигаций";
+"strategy_ladder_subtitle" = "Бюджет делится по ступеням с разными сроками погашения";
+"strategy_ladder_exists" = "Уже создана — открыть";
+
+/* Ladder draft actions */
+"ladder_reset" = "Сбросить состояние";
+"ladder_apply" = "Применить к портфелю";
+"ladder_apply_confirm_title" = "Заменить состав портфеля?";
+"ladder_apply_confirm_message" = "Позиции портфеля станут такими же, как в лестнице: количества — по распределению бюджета.";
+"ladder_actions_footer" = "Изменения в лестнице не влияют на портфель, пока вы их не применили. «Сбросить состояние» возвращает лестницу к текущему портфелю.";
+"ladder_unassigned_section" = "Вне ступеней";
+"ladder_unassigned_footer" = "Эти бумаги портфеля не попали ни в одну ступень и не участвуют в лестнице.";
+"strategies_intro" = "Стратегия — это правило, по которому бюджет распределяется между облигациями: с какими сроками покупать бумаги и в каких пропорциях. Выбранная стратегия строит план из бумаг этого портфеля; портфель меняется, только когда вы применяете результат.";
+"portfolios_duplicate" = "Дублировать";
+"portfolios_copy_name" = "%@ (копия)";
+"portfolios_duplicated_title" = "Копия создана";
+"portfolios_duplicated_message" = "«%@» появился в списке портфелей.";
+"portfolios_rename" = "Переименовать";
+"portfolios_duplicate_message" = "Копия портфеля «%@» со всеми позициями.";
+"ladder_apply_keep" = "Применить, оставив прочие";
+"ladder_apply_remove" = "Применить и удалить прочие";
+"ladder_apply_unassigned_format" = "Бумаг вне лестницы: %d. Выберите, оставить их в портфеле или удалить.";
+"ladder_apply_empty_format" = "Внимание: пустых ступеней — %d. Их доля бюджета останется невложенной.";
+"ladder_delete" = "Удалить стратегию";
+"ladder_delete_confirm_title" = "Удалить стратегию?";
+"ladder_delete_confirm_message" = "Лестница будет удалена. Портфель не изменится.";

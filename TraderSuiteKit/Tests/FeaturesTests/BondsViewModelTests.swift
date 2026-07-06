@@ -24,6 +24,17 @@ struct FakeBondAdapter: ExchangeAdapter, BondProviding {
         throw ExchangeError.instrumentNotFound(family)
     }
     func fetchBonds() async throws -> [BondSummary] { list }
+    func fetchBondPrices(symbols: [String]) async throws -> [String: BondPrice] {
+        var prices: [String: BondPrice] = [:]
+        for summary in list where symbols.contains(summary.symbol) {
+            if let percent = summary.lastPricePercent {
+                prices[summary.symbol] = BondPrice(
+                    percent: percent, changePercent: summary.priceChangePercent
+                )
+            }
+        }
+        return prices
+    }
     func fetchBond(symbol: String) async throws -> BondSummary? {
         list.first { $0.symbol == symbol }
     }
@@ -41,7 +52,9 @@ func sampleBondSummary(
     isin: String? = "RU000A1038V6",
     couponPercent: Decimal? = d("7.1"),
     maturityDate: Date? = Date(timeIntervalSince1970: 2_250_000_000),
-    listingLevel: Int? = 1
+    listingLevel: Int? = 1,
+    lastPricePercent: Decimal? = nil,
+    priceChangePercent: Decimal? = nil
 ) -> BondSummary {
     BondSummary(
         symbol: symbol,
@@ -58,7 +71,9 @@ func sampleBondSummary(
         buybackPrice: nil,
         accruedInterest: d("17.7"),
         listingLevel: listingLevel,
-        category: .government
+        category: .government,
+        lastPricePercent: lastPricePercent,
+        priceChangePercent: priceChangePercent
     )
 }
 
@@ -190,6 +205,25 @@ struct BondsViewModelTests {
         #expect(model.add(sampleBondSummary(), exchange: .moex))
         #expect(survivor.isFavorite)
         #expect(model.bonds.count == 1)
+    }
+
+    @Test("Prices for tracked favorites map from the market list")
+    func loadPrices() async throws {
+        let priced = BondsViewModel(
+            store: store,
+            portfolioStore: portfolioStore,
+            registry: ExchangeRegistry(adapters: [FakeBondAdapter(list: [
+                sampleBondSummary(lastPricePercent: d("54.7"), priceChangePercent: d("0.12")),
+                sampleBondSummary(symbol: "NOPRICE", name: "Не торговалась", isin: "NOPRICE"),
+            ])])
+        )
+        _ = priced.add(sampleBondSummary(), exchange: .moex)
+        await priced.loadPrices(for: .moex)
+
+        let price = try #require(priced.prices["SU26238RMFS4"])
+        #expect(price.percent == d("54.7"))
+        #expect(price.changePercent == d("0.12"))
+        #expect(priced.prices["NOPRICE"] == nil)          // untraded bonds stay priceless
     }
 
     @Test("Reliability stars invert the listing level (1 = best = 3 stars)")

@@ -71,16 +71,46 @@ struct PortfolioStoreTests {
         #expect(try store.positionSymbols(forExchange: "moex") == ["A"])
     }
 
-    @Test("Deleting a portfolio cascades to its positions")
+    @Test("Duplicating copies the positions, not the ladder")
+    func duplicate() throws {
+        let original = try store.createPortfolio(name: "Основной", exchangeIDRaw: "moex")
+        try store.upsertPosition(
+            portfolioID: original.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 10, price: d("990.5")
+        )
+        let ladderStore = LadderStore(context: container.mainContext)
+        try ladderStore.create(
+            exchangeIDRaw: "moex", portfolioID: original.id, name: "Лестница",
+            startDate: Date(), stepMonths: 6, rungCount: 4
+        )
+
+        let copy = try store.duplicatePortfolio(original, name: "Основной (копия)")
+        let copied = try store.positions(in: copy.id)
+        #expect(copied.map(\.symbol) == ["A"])
+        #expect(copied.first?.quantity == 10)
+        #expect(copied.first?.purchasePricePerBond == d("990.5"))
+        // The ladder stays with the original; the original is untouched.
+        #expect(try ladderStore.ladder(forPortfolio: copy.id) == nil)
+        #expect(try store.positions(in: original.id).count == 1)
+    }
+
+    @Test("Deleting a portfolio cascades to its positions and its ladder")
     func cascadeDelete() throws {
         let portfolio = try store.createPortfolio(name: "П", exchangeIDRaw: "moex")
         try store.upsertPosition(
             portfolioID: portfolio.id, exchangeIDRaw: "moex",
             symbol: "A", displayName: "А", quantity: 5
         )
+        let ladderStore = LadderStore(context: container.mainContext)
+        try ladderStore.create(
+            exchangeIDRaw: "moex", portfolioID: portfolio.id, name: "Лестница",
+            startDate: Date(), stepMonths: 6, rungCount: 4
+        )
+
         try store.deletePortfolio(portfolio)
         #expect(try store.portfolios(forExchange: "moex").isEmpty)
         #expect(try store.allPositions(forExchange: "moex").isEmpty)
+        #expect(try ladderStore.ladder(forPortfolio: portfolio.id) == nil)
     }
 
     @Test("hasPosition sees only live (quantity > 0) positions")

@@ -40,6 +40,11 @@ public struct BondSummary: Sendable, Hashable {
     public let listingLevel: Int?
     /// Issuer category; nil when the exchange code didn't map.
     public let category: BondCategory?
+    /// Current market price in percent of face (last trade, falling back to
+    /// the weighted average); nil when the bond hasn't traded.
+    public let lastPricePercent: Decimal?
+    /// Day change of the price in percent; nil when unknown.
+    public let priceChangePercent: Decimal?
 
     public init(
         symbol: String,
@@ -56,7 +61,9 @@ public struct BondSummary: Sendable, Hashable {
         buybackPrice: Decimal?,
         accruedInterest: Decimal?,
         listingLevel: Int? = nil,
-        category: BondCategory? = nil
+        category: BondCategory? = nil,
+        lastPricePercent: Decimal? = nil,
+        priceChangePercent: Decimal? = nil
     ) {
         self.symbol = symbol
         self.isin = isin
@@ -73,6 +80,8 @@ public struct BondSummary: Sendable, Hashable {
         self.accruedInterest = accruedInterest
         self.listingLevel = listingLevel
         self.category = category
+        self.lastPricePercent = lastPricePercent
+        self.priceChangePercent = priceChangePercent
     }
 }
 
@@ -91,12 +100,28 @@ public struct BondSchedule: Sendable, Hashable {
     }
 }
 
+/// A bond's market quote: price in percent of face + day change in percent.
+public struct BondPrice: Sendable, Hashable {
+    public let percent: Decimal
+    public let changePercent: Decimal?
+
+    public init(percent: Decimal, changePercent: Decimal?) {
+        self.percent = percent
+        self.changePercent = changePercent
+    }
+}
+
 /// Optional adapter capability: exchanges with a bond market. Check with
 /// `adapter as? any BondProviding` — exchanges without one (e.g. pure
 /// derivatives venues) simply don't conform, and the feature stays hidden.
 public protocol BondProviding: Sendable {
     /// List bonds tradable on this exchange.
     func fetchBonds() async throws -> [BondSummary]
+
+    /// Current quotes for SPECIFIC bonds — a targeted request (the full
+    /// market list is orders of magnitude heavier), for watch-list rows and
+    /// pull-to-refresh.
+    func fetchBondPrices(symbols: [String]) async throws -> [String: BondPrice]
 
     /// Fresh reference data for one bond (НКД, next coupon, offer) — used to
     /// refresh a stale snapshot without refetching the whole market list.

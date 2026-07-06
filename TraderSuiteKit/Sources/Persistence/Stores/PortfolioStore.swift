@@ -40,10 +40,44 @@ public struct PortfolioStore {
         try context.save()
     }
 
-    /// Deletes the portfolio together with its positions.
+    /// A copy of the portfolio with all its positions (the ladder stays with
+    /// the original — it is a draft tied to that portfolio).
+    @discardableResult
+    public func duplicatePortfolio(
+        _ portfolio: BondPortfolioEntity,
+        name: String,
+        now: Date = .now
+    ) throws -> BondPortfolioEntity {
+        let copy = BondPortfolioEntity(
+            exchangeIDRaw: portfolio.exchangeIDRaw, name: name, createdAt: now
+        )
+        context.insert(copy)
+        for position in try positions(in: portfolio.id) {
+            context.insert(BondPositionEntity(
+                portfolioID: copy.id,
+                exchangeIDRaw: position.exchangeIDRaw,
+                symbol: position.symbol,
+                displayName: position.displayName,
+                quantity: position.quantity,
+                purchasePricePerBond: position.purchasePricePerBond,
+                createdAt: now
+            ))
+        }
+        try context.save()
+        return copy
+    }
+
+    /// Deletes the portfolio together with its positions and its ladder.
     public func deletePortfolio(_ portfolio: BondPortfolioEntity) throws {
         for position in try positions(in: portfolio.id) {
             context.delete(position)
+        }
+        let portfolioID: UUID? = portfolio.id
+        let ladders = try context.fetch(FetchDescriptor<BondLadderEntity>(
+            predicate: #Predicate { $0.portfolioID == portfolioID }
+        ))
+        for ladder in ladders {
+            context.delete(ladder)
         }
         context.delete(portfolio)
         try context.save()

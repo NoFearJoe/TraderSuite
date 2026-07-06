@@ -490,7 +490,6 @@
 "portfolio_payment_calendar" = "Payment Calendar";
 
 /* Portfolio: tools row + add popup */
-"portfolio_ladder_button" = "Bond Ladder";
 "portfolio_add_alert_title" = "Add to Portfolio";
 "portfolio_alert_quantity" = "Quantity";
 "portfolio_alert_price" = "Price, RUB (optional)";
@@ -509,11 +508,7 @@
 "ladder_quantity_format" = "%d pcs";
 
 /* Ladder: saved list + creation */
-"ladder_empty_title" = "No Ladders";
-"ladder_empty_description" = "Tap “+” to build a ladder — from your portfolio or from scratch.";
 "ladder_create_title" = "New Ladder";
-"ladder_create_from_portfolio" = "Use Portfolio Bonds";
-"ladder_create_blank" = "Build from Scratch";
 "ladder_row_rungs_format" = "Rungs: %d";
 "ladder_setup_term" = "Term, Years";
 "ladder_setup_step" = "Rung Spacing";
@@ -544,7 +539,7 @@
 /* Multiple portfolios */
 "portfolios_title" = "Portfolios";
 "portfolios_empty_title" = "No Portfolios";
-"portfolios_empty_description" = "Tap “+” to create a bond portfolio.";
+"portfolios_empty_description" = "The portfolio is the core tool here. Add the bonds you bought from your broker to see the payment calendar and cost; assemble a portfolio in advance and buy by the list; or build it with a strategy — a ladder, for example.";
 "portfolios_create_title" = "New Portfolio";
 "portfolios_name_placeholder" = "Name";
 "portfolios_positions_format" = "Positions: %d";
@@ -557,3 +552,38 @@
 "portfolio_payment_principal" = "Principal: %@";
 "bond_reinvest_error_price" = "Enter the bond's price in the Calculation section first.";
 "bond_reinvest_error_quantity" = "Enter a whole quantity of 1 or more.";
+
+/* Bonds tab segments */
+"bonds_segment_portfolios" = "Portfolios";
+"bonds_segment_favorites" = "Favorites";
+
+/* Strategies */
+"portfolio_strategies_button" = "Strategies";
+"strategies_title" = "Strategies";
+"strategies_footer" = "A strategy is built from this portfolio's bonds and does not change it until you apply the result.";
+"strategy_ladder_title" = "Bond Ladder";
+"strategy_ladder_subtitle" = "The budget is split across rungs with staggered maturities";
+"strategy_ladder_exists" = "Already built — open";
+
+/* Ladder draft actions */
+"ladder_reset" = "Reset to Portfolio";
+"ladder_apply" = "Apply to Portfolio";
+"ladder_apply_confirm_title" = "Replace the Portfolio?";
+"ladder_apply_confirm_message" = "The portfolio's positions will match the ladder: quantities follow the budget allocation.";
+"ladder_actions_footer" = "Ladder edits do not touch the portfolio until you apply them. \"Reset to Portfolio\" rebuilds the ladder from the current portfolio.";
+"ladder_unassigned_section" = "Outside the Rungs";
+"ladder_unassigned_footer" = "These portfolio bonds landed on no rung and are not part of the ladder.";
+"strategies_intro" = "A strategy is a rule for spreading the budget across bonds: which maturities to buy and in what proportions. A chosen strategy builds a plan from this portfolio's bonds; the portfolio changes only when you apply the result.";
+"portfolios_duplicate" = "Duplicate";
+"portfolios_copy_name" = "%@ (copy)";
+"portfolios_duplicated_title" = "Copy Created";
+"portfolios_duplicated_message" = "“%@” is now in the portfolio list.";
+"portfolios_rename" = "Rename";
+"portfolios_duplicate_message" = "A copy of “%@” with all its positions.";
+"ladder_apply_keep" = "Apply, Keep the Rest";
+"ladder_apply_remove" = "Apply and Remove the Rest";
+"ladder_apply_unassigned_format" = "Bonds outside the ladder: %d. Choose whether to keep them in the portfolio or remove them.";
+"ladder_apply_empty_format" = "Warning: %d empty rungs. Their share of the budget stays uninvested.";
+"ladder_delete" = "Delete the Strategy";
+"ladder_delete_confirm_title" = "Delete the Strategy?";
+"ladder_delete_confirm_message" = "The ladder will be deleted. The portfolio stays unchanged.";

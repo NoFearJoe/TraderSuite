@@ -121,6 +121,9 @@ public final class BondsViewModel {
     public private(set) var bonds: [BondEntity] = []
     public var errorMessage: String?
 
+    /// Current market prices for the favorites rows, by symbol.
+    public private(set) var prices: [String: BondPrice] = [:]
+
     /// Bonds matching the current search query, in `sortOrder`.
     public private(set) var searchResults: [BondSummary] = []
     /// Ordering of the search results; changing it re-sorts the current hits.
@@ -286,6 +289,20 @@ public final class BondsViewModel {
             reload()
         } catch {
             errorMessage = String(localized: "error_reorder_watchlist")
+        }
+    }
+
+    /// Fill `prices` for the tracked favorites with a TARGETED quote request
+    /// (the full market list takes ~12s; quotes for a handful of symbols are
+    /// sub-second). Always fresh — no caching. No-op when nothing is tracked.
+    public func loadPrices(for exchange: ExchangeID) async {
+        let symbols = bonds(for: exchange).map(\.symbol)
+        guard !symbols.isEmpty,
+              let provider = await registry.bondProvider(for: exchange) else { return }
+        do {
+            prices = try await provider.fetchBondPrices(symbols: symbols)
+        } catch {
+            // Quotes are decoration — keep the last known ones on failure.
         }
     }
 

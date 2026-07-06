@@ -410,6 +410,9 @@ public final class BondPositionEntity {
 public final class BondLadderEntity {
     public var id: UUID = UUID()
     public var exchangeIDRaw: String = ""
+    /// The portfolio this ladder belongs to (one ladder per portfolio);
+    /// nil = a legacy standalone ladder, not shown anywhere anymore.
+    public var portfolioID: UUID?
     /// Display name, e.g. "Лестница: 5 лет, шаг 6 мес".
     public var name: String = ""
     public var budget: Decimal = 0
@@ -424,6 +427,7 @@ public final class BondLadderEntity {
     public init(
         id: UUID = UUID(),
         exchangeIDRaw: String = "",
+        portfolioID: UUID? = nil,
         name: String = "",
         budget: Decimal = 0,
         startDate: Date = Date(),
@@ -434,6 +438,7 @@ public final class BondLadderEntity {
     ) {
         self.id = id
         self.exchangeIDRaw = exchangeIDRaw
+        self.portfolioID = portfolioID
         self.name = name
         self.budget = budget
         self.startDate = startDate

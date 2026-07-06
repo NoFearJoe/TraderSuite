@@ -124,7 +124,20 @@ App          -> Features      @main, injects ModelContainer
   (`BondEntity.snapshotUpdatedAt`); the card is pull-to-refreshable via
   `BondProviding.fetchBond(symbol:)`; the tax simplification (flat rate, no
   ЛДВ) is disclosed in the deposit-comparison footer. Card inputs are drafted
-  via `CalcDraftStore` (`CalcKind.bond`). PORTFOLIOS are multiple:
+  via `CalcDraftStore` (`CalcKind.bond`). POSITIONING: the app is a PORTFOLIO
+  BUILDER — the bonds tab root is segmented "Портфели | Избранное"
+  (portfolios default, `BondsSegment`); favorites rows show live prices
+  (`BondSummary.lastPricePercent`/`priceChangePercent` from the ISS
+  `marketdata` block: LAST ?? MARKETPRICE, % of face). STRATEGIES: the ladder
+  is per-portfolio (one each, `BondLadderEntity.portfolioID`; cascade-deleted
+  with the portfolio), created from the "Стратегии" tool via
+  `LadderStrategy.createLadder` (seeded from THAT portfolio's positions),
+  shown as a pinned cell on the portfolio; it is a DRAFT — edits never touch
+  the portfolio until "Применить к портфелю" (replaces positions with the
+  allocation; needs a valid budget), "Сбросить состояние" re-seeds from the
+  portfolio, and positions landing on no rung are listed in "Вне ступеней".
+  Rung-picker adds create holding-only cache rows; orphan purge keeps
+  position AND ladder-rung symbols. PORTFOLIOS are multiple:
   `BondPortfolioEntity` + `BondPositionEntity` (by-ID link, CloudKit-safe;
   `PortfolioStore`); `BondEntity` is the favorites flag + reference/schedule
   CACHE only — its legacy quantity fields are migrated once into a default

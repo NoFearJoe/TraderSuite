@@ -20,9 +20,19 @@ public struct LadderStore {
         return try context.fetch(descriptor)
     }
 
+    /// The portfolio's ladder, if built (one per portfolio).
+    public func ladder(forPortfolio portfolioID: UUID) throws -> BondLadderEntity? {
+        var descriptor = FetchDescriptor<BondLadderEntity>(
+            predicate: #Predicate { $0.portfolioID == portfolioID }
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
     @discardableResult
     public func create(
         exchangeIDRaw: String,
+        portfolioID: UUID? = nil,
         name: String,
         startDate: Date,
         stepMonths: Int,
@@ -33,6 +43,7 @@ public struct LadderStore {
     ) throws -> BondLadderEntity {
         let ladder = BondLadderEntity(
             exchangeIDRaw: exchangeIDRaw,
+            portfolioID: portfolioID,
             name: name,
             budget: budget,
             startDate: startDate,

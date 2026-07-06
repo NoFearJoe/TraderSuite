@@ -6,7 +6,7 @@ import Persistence
 
 // MARK: - Rung payload
 
-/// One bond placed on a rung of a saved ladder.
+/// One bond placed on a rung of a portfolio's ladder.
 struct RungBond: Codable, Hashable {
     var symbol: String
     var displayName: String
@@ -21,7 +21,26 @@ struct RungBond: Codable, Hashable {
 /// The feature-owned shape of `BondLadderEntity.rungsJSON`: bonds per rung.
 typealias LadderRungs = [[RungBond]]
 
-/// Rung-grid date math shared by the list (creation) and the editor.
+extension BondLadderEntity {
+    /// Decoded rung payload, padded/trimmed to the grid size.
+    func decodedRungs() -> LadderRungs {
+        var decoded = (try? JSONDecoder().decode(LadderRungs.self, from: rungsJSON)) ?? []
+        if decoded.count < rungCount {
+            decoded.append(contentsOf: LadderRungs(repeating: [], count: rungCount - decoded.count))
+        } else if decoded.count > rungCount {
+            decoded = Array(decoded.prefix(rungCount))
+        }
+        return decoded
+    }
+
+    /// Every bond symbol seated on any rung — these cache rows must survive
+    /// orphan purges even before the ladder is applied to the portfolio.
+    var rungSymbols: Set<String> {
+        Set(decodedRungs().flatMap { $0.map(\.symbol) })
+    }
+}
+
+/// Rung-grid date math shared by creation and the editor.
 enum LadderGrid {
     /// Moscow calendar, matching how ISS maturity dates are parsed.
     static var calendar: Calendar {
@@ -38,7 +57,7 @@ enum LadderGrid {
     }
 
     /// The rung whose target is closest to `date`, if within `tolerance` —
-    /// used to pre-fill a ladder from portfolio positions.
+    /// used to seed a ladder from portfolio positions.
     static func nearestRung(
         for date: Date,
         targets: [Date],
@@ -52,125 +71,102 @@ enum LadderGrid {
     }
 }
 
-// MARK: - Saved-ladder list
+// MARK: - Strategy factory
 
-/// Drives the ladder list: saved ladders plus the two creation flows
-/// (pre-filled from the portfolio or blank). SwiftUI-free for unit testing.
+/// Portfolio-building strategies. Each creates a derived plan from the
+/// portfolio's positions; the ladder is the first one.
 @MainActor
-@Observable
-public final class LadderListViewModel {
-    private let store: LadderStore
-    private let bondStore: BondStore
-    private let portfolioStore: PortfolioStore
-    public let exchange: ExchangeID
+enum LadderStrategy {
 
-    public private(set) var ladders: [BondLadderEntity] = []
-    public var errorMessage: String?
-
-    public init(
-        store: LadderStore,
+    /// Rungs seeded from portfolio positions: each position lands on the rung
+    /// nearest to its maturity (within half a step); positions maturing
+    /// outside the grid stay unassigned. Prices seed from the position's
+    /// purchase price, else the face value from the bond cache.
+    static func seededRungs(
+        positions: [BondPositionEntity],
         bondStore: BondStore,
-        portfolioStore: PortfolioStore,
-        exchange: ExchangeID = .moex
-    ) {
-        self.store = store
-        self.bondStore = bondStore
-        self.portfolioStore = portfolioStore
-        self.exchange = exchange
-        reload()
-    }
-
-    public func reload() {
-        do {
-            ladders = try store.all(forExchange: exchange.rawValue)
-        } catch {
-            errorMessage = String(localized: "error_load_bonds")
+        exchange: ExchangeID,
+        start: Date,
+        stepMonths: Int,
+        rungCount: Int
+    ) -> LadderRungs {
+        var rungs = LadderRungs(repeating: [], count: rungCount)
+        let targets = LadderGrid.targetDates(
+            start: start, stepMonths: stepMonths, rungCount: rungCount
+        )
+        let tolerance = TimeInterval(stepMonths) * 30 * 86_400 / 2
+        var seen: Set<String> = []
+        for position in positions where position.quantity > 0 {
+            guard seen.insert(position.symbol).inserted,
+                  let bond = try? bondStore.bond(
+                      symbol: position.symbol, exchangeIDRaw: exchange.rawValue
+                  ),
+                  let maturity = bond.maturityDate,
+                  let rung = LadderGrid.nearestRung(
+                      for: maturity, targets: targets, tolerance: tolerance
+                  ) else { continue }
+            let price = position.purchasePricePerBond > 0
+                ? position.purchasePricePerBond
+                : bond.faceValue
+            rungs[rung].append(RungBond(
+                symbol: position.symbol,
+                displayName: position.displayName,
+                maturityDate: maturity,
+                priceString: NSDecimalNumber(decimal: price).stringValue
+            ))
         }
+        return rungs
     }
 
-    /// Create a ladder with a rung grid of `termYears` / `stepMonths`.
-    /// `fromPortfolio: true` seats every position onto its nearest rung
-    /// (within half a step); positions maturing outside the grid are skipped.
-    @discardableResult
-    public func createLadder(
+    /// Create THE ladder of a portfolio (one per portfolio), seeded from its
+    /// positions.
+    static func createLadder(
+        for portfolio: BondPortfolioEntity,
         termYears: Int,
         stepMonths: Int,
-        fromPortfolio: Bool,
+        ladderStore: LadderStore,
+        portfolioStore: PortfolioStore,
+        bondStore: BondStore,
         now: Date = Date()
     ) -> BondLadderEntity? {
+        let exchange = ExchangeID(rawValue: portfolio.exchangeIDRaw) ?? .moex
         let rungCount = max(1, termYears * 12 / max(1, stepMonths))
-        var rungs = LadderRungs(repeating: [], count: rungCount)
-
-        if fromPortfolio {
-            let targets = LadderGrid.targetDates(
-                start: now, stepMonths: stepMonths, rungCount: rungCount
-            )
-            let tolerance = TimeInterval(stepMonths) * 30 * 86_400 / 2
-            // Positions across ALL portfolios, one entry per bond.
-            let positions = (try? portfolioStore.allPositions(forExchange: exchange.rawValue)) ?? []
-            var seen: Set<String> = []
-            for position in positions where position.quantity > 0 {
-                guard seen.insert(position.symbol).inserted,
-                      let bond = try? bondStore.bond(
-                          symbol: position.symbol, exchangeIDRaw: exchange.rawValue
-                      ),
-                      let maturity = bond.maturityDate,
-                      let rung = LadderGrid.nearestRung(
-                          for: maturity, targets: targets, tolerance: tolerance
-                      ) else { continue }
-                let price = position.purchasePricePerBond > 0
-                    ? position.purchasePricePerBond
-                    : bond.faceValue
-                rungs[rung].append(RungBond(
-                    symbol: position.symbol,
-                    displayName: position.displayName,
-                    maturityDate: maturity,
-                    priceString: NSDecimalNumber(decimal: price).stringValue
-                ))
-            }
-        }
-
-        do {
-            // localizedStringWithFormat resolves the .stringsdict plural rules
-            // ("1 год / 2 года / 5 лет") — plain String(format:) would not.
-            let name = String.localizedStringWithFormat(
-                NSLocalizedString("ladder_name_format", comment: ""), termYears, stepMonths
-            )
-            let ladder = try store.create(
-                exchangeIDRaw: exchange.rawValue,
-                name: name,
-                startDate: now,
-                stepMonths: stepMonths,
-                rungCount: rungCount,
-                rungsJSON: (try? JSONEncoder().encode(rungs)) ?? Data(),
-                now: now
-            )
-            reload()
-            return ladder
-        } catch {
-            errorMessage = String(localized: "error_save_ladder")
-            return nil
-        }
-    }
-
-    public func delete(_ ladder: BondLadderEntity) {
-        do {
-            try store.delete(ladder)
-            reload()
-        } catch {
-            errorMessage = String(localized: "error_save_ladder")
-        }
+        let positions = (try? portfolioStore.positions(in: portfolio.id)) ?? []
+        let rungs = seededRungs(
+            positions: positions,
+            bondStore: bondStore,
+            exchange: exchange,
+            start: now,
+            stepMonths: stepMonths,
+            rungCount: rungCount
+        )
+        let name = String.localizedStringWithFormat(
+            NSLocalizedString("ladder_name_format", comment: ""), termYears, stepMonths
+        )
+        return try? ladderStore.create(
+            exchangeIDRaw: portfolio.exchangeIDRaw,
+            portfolioID: portfolio.id,
+            name: name,
+            startDate: now,
+            stepMonths: stepMonths,
+            rungCount: rungCount,
+            rungsJSON: (try? JSONEncoder().encode(rungs)) ?? Data(),
+            now: now
+        )
     }
 }
 
 // MARK: - Ladder editor
 
-/// Drives one ladder: the budget, the rung grid with its bonds, the rung
-/// picker's candidate filter and the per-rung allocation.
+/// Drives a portfolio's ladder: the budget, the rung grid with its bonds, the
+/// rung picker's candidate filter and the per-rung allocation. The ladder is
+/// a DRAFT — editing it never touches the portfolio until "apply".
 @MainActor
 @Observable
 public final class LadderEditorViewModel {
     private let store: LadderStore
+    private let portfolioStore: PortfolioStore
+    private let bondStore: BondStore
     private let registry: ExchangeRegistry
     public let ladder: BondLadderEntity
     public let exchange: ExchangeID
@@ -183,22 +179,23 @@ public final class LadderEditorViewModel {
     private var marketList: [BondSummary]?
     public private(set) var isLoadingMarket = false
 
-    public init(ladder: BondLadderEntity, store: LadderStore, registry: ExchangeRegistry) {
+    public init(
+        ladder: BondLadderEntity,
+        store: LadderStore,
+        portfolioStore: PortfolioStore,
+        bondStore: BondStore,
+        registry: ExchangeRegistry
+    ) {
         self.ladder = ladder
         self.store = store
+        self.portfolioStore = portfolioStore
+        self.bondStore = bondStore
         self.registry = registry
         self.exchange = ExchangeID(rawValue: ladder.exchangeIDRaw) ?? .moex
         self.budgetText = ladder.budget > 0
             ? NSDecimalNumber(decimal: ladder.budget).stringValue
             : ""
-        var decoded = (try? JSONDecoder().decode(LadderRungs.self, from: ladder.rungsJSON)) ?? []
-        // The payload always matches the grid, even if the entity was edited elsewhere.
-        if decoded.count < ladder.rungCount {
-            decoded.append(contentsOf: LadderRungs(repeating: [], count: ladder.rungCount - decoded.count))
-        } else if decoded.count > ladder.rungCount {
-            decoded = Array(decoded.prefix(ladder.rungCount))
-        }
-        self.rungs = decoded
+        self.rungs = ladder.decodedRungs()
     }
 
     /// Target maturity date of every rung.
@@ -212,6 +209,15 @@ public final class LadderEditorViewModel {
 
     func bonds(inRung index: Int) -> [RungBond] {
         rungs.indices.contains(index) ? rungs[index] : []
+    }
+
+    /// Portfolio positions that landed on no rung — the user must SEE what
+    /// the plan leaves out.
+    public var unassignedPositions: [BondPositionEntity] {
+        guard let portfolioID = ladder.portfolioID else { return [] }
+        let seated = Set(rungs.flatMap { $0.map(\.symbol) })
+        let positions = (try? portfolioStore.positions(in: portfolioID)) ?? []
+        return positions.filter { $0.quantity > 0 && !seated.contains($0.symbol) }
     }
 
     // MARK: Mutations (all persisted immediately)
@@ -231,6 +237,31 @@ public final class LadderEditorViewModel {
             maturityDate: summary.maturityDate,
             priceString: NSDecimalNumber(decimal: summary.faceValue).stringValue
         ))
+        // The cache row makes the bond's schedule fetchable once the ladder
+        // is applied (holding-only: NOT a favorite).
+        if (try? bondStore.bond(
+            symbol: summary.symbol, exchangeIDRaw: exchange.rawValue
+        )) == nil {
+            _ = try? bondStore.add(
+                exchangeIDRaw: exchange.rawValue,
+                symbol: summary.symbol,
+                isin: summary.isin ?? "",
+                displayName: summary.displayName,
+                currencyCode: summary.currencyCode,
+                faceValue: summary.faceValue,
+                couponValue: summary.couponValue,
+                couponPercent: summary.couponPercent,
+                couponPeriodDays: summary.couponPeriodDays ?? 0,
+                nextCouponDate: summary.nextCouponDate,
+                maturityDate: summary.maturityDate,
+                offerDate: summary.offerDate,
+                buybackPrice: summary.buybackPrice,
+                accruedInterest: summary.accruedInterest,
+                listingLevel: summary.listingLevel ?? 0,
+                categoryRaw: summary.category?.rawValue ?? "",
+                isFavorite: false
+            )
+        }
         persist()
     }
 
@@ -246,6 +277,84 @@ public final class LadderEditorViewModel {
               rungs[rungIndex].indices.contains(bondIndex) else { return }
         rungs[rungIndex][bondIndex].priceString = text
         persist()
+    }
+
+    /// "Сбросить состояние": re-seed the rungs from the portfolio's CURRENT
+    /// positions, discarding the draft's edits.
+    public func resetToPortfolio() {
+        guard let portfolioID = ladder.portfolioID else { return }
+        let positions = (try? portfolioStore.positions(in: portfolioID)) ?? []
+        rungs = LadderStrategy.seededRungs(
+            positions: positions,
+            bondStore: bondStore,
+            exchange: exchange,
+            start: ladder.startDate,
+            stepMonths: ladder.stepMonths,
+            rungCount: ladder.rungCount
+        )
+        persist()
+    }
+
+    /// Rungs with no bonds — their budget slice stays uninvested, which the
+    /// apply confirmation must warn about.
+    public var emptyRungCount: Int {
+        rungs.filter(\.isEmpty).count
+    }
+
+    /// "Применить к портфелю": replace the portfolio's positions with the
+    /// ladder's allocation — every seated bond gets its allocated quantity
+    /// and rung price. Positions absent from the ladder are removed unless
+    /// `keepingUnassigned` — the user chooses their fate in the confirmation.
+    /// Requires a valid allocation (budget + prices).
+    @discardableResult
+    public func applyToPortfolio(keepingUnassigned: Bool = false, now: Date = Date()) -> Bool {
+        guard let portfolioID = ladder.portfolioID, let output else { return false }
+        do {
+            var laddered: Set<String> = []
+            for rung in output.rungAllocations {
+                for (bond, quantity, _) in rung.entries {
+                    laddered.insert(bond.symbol)
+                    if quantity > 0 {
+                        try portfolioStore.upsertPosition(
+                            portfolioID: portfolioID,
+                            exchangeIDRaw: exchange.rawValue,
+                            symbol: bond.symbol,
+                            displayName: bond.displayName,
+                            quantity: quantity,
+                            price: bond.price,
+                            now: now
+                        )
+                    } else if let position = try portfolioStore.position(
+                        symbol: bond.symbol, portfolioID: portfolioID
+                    ) {
+                        try portfolioStore.deletePosition(position)
+                    }
+                }
+            }
+            if !keepingUnassigned {
+                for position in try portfolioStore.positions(in: portfolioID)
+                where !laddered.contains(position.symbol) {
+                    try portfolioStore.deletePosition(position)
+                }
+            }
+            return true
+        } catch {
+            errorMessage = String(localized: "error_save_ladder")
+            return false
+        }
+    }
+
+    /// Remove the strategy from the portfolio (the portfolio itself is
+    /// untouched — the ladder is only a draft).
+    @discardableResult
+    public func deleteStrategy() -> Bool {
+        do {
+            try store.delete(ladder)
+            return true
+        } catch {
+            errorMessage = String(localized: "error_save_ladder")
+            return false
+        }
     }
 
     private func persist() {
