@@ -188,250 +188,106 @@ private struct BondsContent: View {
         BondsSegment(rawValue: segmentRaw) ?? .portfolios
     }
 
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// The sort control shows only when there are results to order.
+    private var showsSearchResults: Bool {
+        isSearchActive && !trimmedQuery.isEmpty
+            && !model.isSearching && !model.searchResults.isEmpty
+    }
+
     var body: some View {
-        if isSearchActive {
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+        // ONE stable List hosts every state (search prompt/results, segments,
+        // empty screens). Swapping the root container while search collapses
+        // the large title breaks UIKit's title state machine — the nav bar
+        // came back hidden or stuck inline after dismissing search mid-scroll.
+        // Sections may change; the scroll view must not.
+        List {
+            if isSearchActive {
+                searchSections
+            } else {
+                segmentSection
+                switch segment {
+                case .portfolios: portfolioSections
+                case .favorites: favoriteSections
+                }
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // The sort control lives WITH the results it orders — the nav bar
+            // is collapsed while search is active, so a pinned bar above the
+            // list is the visible spot. The inset stays attached in every
+            // state (only its content is conditional) so the List itself is
+            // never re-identified.
+            if showsSearchResults { sortBar }
+        }
+        .refreshable {
+            model.reload()
+            portfolioModel.reload()
+            await model.loadPrices(for: exchange)
+        }
+    }
+
+    /// A full-width chrome-less row hosting an empty-state placeholder, so
+    /// empty screens render inside the same List as everything else.
+    private func emptyStateSection(@ViewBuilder _ content: () -> some View) -> some View {
+        Section {
+            content()
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 48)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+        }
+    }
+
+    // MARK: Segment picker
+
+    private var segmentSection: some View {
+        Section {
+            Picker(String(localized: "tab_bonds"), selection: $segmentRaw) {
+                Text("bonds_segment_portfolios").tag(BondsSegment.portfolios.rawValue)
+                Text("bonds_segment_favorites").tag(BondsSegment.favorites.rawValue)
+            }
+            .pickerStyle(.segmented)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .accessibilityIdentifier("bonds.segment")
+        }
+        .compactBondsSectionBottom()
+    }
+
+    // MARK: Search
+
+    /// Search hits: tapping a row OPENS the bond card (so the user can study
+    /// the bond before committing); the trailing star toggles the favorite —
+    /// an empty star adds, a filled one removes. No dismiss-on-add: the
+    /// search session stays alive so more bonds can be added.
+    @ViewBuilder
+    private var searchSections: some View {
+        if trimmedQuery.isEmpty {
+            emptyStateSection {
                 ContentUnavailableView(
                     String(localized: "bonds_search_empty_prompt"),
                     systemImage: "magnifyingglass"
                 )
-            } else {
-                BondSearchResultsList(
-                    model: model,
-                    exchange: exchange,
-                    onOpen: { path.append(BondDetail(summary: $0, exchange: exchange)) }
-                )
             }
+        } else if model.isSearching {
+            emptyStateSection { ProgressView() }
+        } else if model.searchResults.isEmpty {
+            emptyStateSection { ContentUnavailableView.search }
         } else {
-            VStack(spacing: 0) {
-                Picker(String(localized: "tab_bonds"), selection: $segmentRaw) {
-                    Text("bonds_segment_portfolios").tag(BondsSegment.portfolios.rawValue)
-                    Text("bonds_segment_favorites").tag(BondsSegment.favorites.rawValue)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-                .padding(.vertical, 8)
-                .accessibilityIdentifier("bonds.segment")
-
-                switch segment {
-                case .portfolios: portfoliosList
-                case .favorites: favoritesList
+            Section {
+                ForEach(model.searchResults, id: \.symbol) { summary in
+                    searchRow(summary)
                 }
             }
         }
     }
 
-    // MARK: Portfolios segment
-
-    @ViewBuilder
-    private var portfoliosList: some View {
-        if portfolioModel.portfolios.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "portfolios_empty_title"), systemImage: "briefcase")
-            } description: {
-                Text("portfolios_empty_description")
-            } actions: {
-                Button(String(localized: "portfolios_create_title"), action: onCreatePortfolio)
-                    .buttonStyle(.borderedProminent)
-                    .accessibilityIdentifier("portfolios.emptyCreate")
-            }
-        } else {
-            List {
-                if let error = portfolioModel.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
-                }
-                ForEach(portfolioModel.portfolios, id: \.id) { portfolio in
-                    Button {
-                        path.append(portfolio)
-                    } label: {
-                        portfolioRow(portfolio)
-                    }
-                    .buttonStyle(.plain)
-                    .swipeActions(edge: .leading) {
-                        Button {
-                            onDuplicatePortfolio(portfolio)
-                        } label: {
-                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
-                        }
-                        .tint(.blue)
-                    }
-                    .contextMenu {
-                        Button {
-                            onDuplicatePortfolio(portfolio)
-                        } label: {
-                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
-                        }
-                    }
-                    .accessibilityIdentifier("portfolios.row.\(portfolio.id.uuidString)")
-                }
-                .onDelete { offsets in
-                    let items = portfolioModel.portfolios
-                    for index in offsets where items.indices.contains(index) {
-                        portfolioModel.delete(items[index])
-                    }
-                }
-            }
-        }
-    }
-
-    private func portfolioRow(_ portfolio: BondPortfolioEntity) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(portfolio.name).font(.headline)
-                Text(String(
-                    format: String(localized: "portfolios_positions_format"),
-                    portfolioModel.positionCount(portfolio)
-                ))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            }
-            Spacer()
-            let cost = portfolioModel.totalCost(portfolio)
-            if cost > 0 {
-                Text(formatMoney(cost, currencyCode: exchange.currencyCode))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .contentShape(Rectangle())
-    }
-
-    // MARK: Favorites segment
-
-    @ViewBuilder
-    private var favoritesList: some View {
-        let items = model.bonds(for: exchange)
-        if items.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "bonds_empty_title"), systemImage: AppTab.bonds.systemImage)
-            } description: {
-                Text("bonds_empty_description")
-            }
-        } else {
-            List {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
-                }
-                ForEach(items) { bond in
-                    Button {
-                        if let detail = BondDetail(entity: bond) {
-                            path.append(detail)
-                        }
-                    } label: {
-                        BondRow(bond: bond, price: model.prices[bond.symbol])
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("bondRow.\(bond.symbol)")
-                }
-                .onMove { source, destination in
-                    model.move(items, from: source, to: destination)
-                }
-                .onDelete { offsets in
-                    for index in offsets where items.indices.contains(index) {
-                        let removed = items[index]
-                        env.analytics.log(.instrumentRemoved, [
-                            .exchange: exchange.rawValue, .symbol: removed.symbol,
-                        ])
-                        model.remove(removed)
-                    }
-                }
-            }
-            .refreshable {
-                model.reload()
-                await model.loadPrices(for: exchange)
-            }
-        }
-    }
-}
-
-// MARK: - Favorite row
-
-/// A favorite cell: generated issuer icon, name + ISIN on the left; the
-/// current market price with its day change (fallback: coupon rate) and the
-/// maturity on the right.
-private struct BondRow: View {
-    let bond: BondEntity
-    let price: BondPrice?
-
-    var body: some View {
-        HStack(spacing: 12) {
-            BondIcon(
-                category: BondCategory(rawValue: bond.categoryRaw),
-                displayName: bond.displayName,
-                symbol: bond.symbol
-            )
-            VStack(alignment: .leading, spacing: 2) {
-                Text(bond.displayName).font(.headline)
-                Text(bond.isin.isEmpty ? bond.symbol : bond.isin)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                if let price {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(formatDecimal(price.percent)) %").font(.headline)
-                        if let change = price.changePercent, change != 0 {
-                            Text("(\(changeText(change)))")
-                                .font(.footnote)
-                                .foregroundStyle(change > 0 ? Color.green : Color.red)
-                        }
-                    }
-                } else if let percent = bond.couponPercent {
-                    Text("\(formatDecimal(percent)) %").font(.headline)
-                }
-                if let maturity = bond.maturityDate {
-                    Text(String(
-                        format: String(localized: "bond_maturity_until"),
-                        formatDate(maturity)
-                    ))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .contentShape(Rectangle())
-    }
-
-    private func changeText(_ change: Decimal) -> String {
-        let formatted = "\(formatDecimal(abs(change))) %"
-        return change > 0 ? "+\(formatted)" : "−\(formatted)"
-    }
-}
-
-// MARK: - Search results
-
-/// Search hits: tapping a row OPENS the bond card (so the user can study the
-/// bond before committing); the trailing star toggles the favorite — an empty
-/// star adds (pro-gated by the per-exchange free-tier cap), a filled one
-/// removes.
-private struct BondSearchResultsList: View {
-    @Environment(AppEnvironment.self) private var env
-    // NOTE: no dismiss-on-add — adding keeps the search session alive.
-    let model: BondsViewModel
-    let exchange: ExchangeID
-    /// Called when a row is tapped — pushes the bond card.
-    let onOpen: (BondSummary) -> Void
-
-    var body: some View {
-        Group {
-            if model.isSearching {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if model.searchResults.isEmpty {
-                ContentUnavailableView.search
-            } else {
-                List(model.searchResults, id: \.symbol) { summary in
-                    row(summary)
-                }
-                // The sort control lives WITH the results it orders — the nav
-                // bar (and any toolbar item) is collapsed while search is
-                // active, so a pinned bar above the list is the visible spot.
-                .safeAreaInset(edge: .top, spacing: 0) { sortBar }
-            }
-        }
-    }
-
-    /// Pinned bar above the results: the current ordering + a menu to change it.
-    /// Picking a new criterion applies its natural direction; picking the
+    /// Pinned bar above the results: the current ordering + a menu to change
+    /// it. Picking a new criterion applies its natural direction; picking the
     /// active one again flips ascending/descending.
     private var sortBar: some View {
         HStack {
@@ -490,9 +346,11 @@ private struct BondSearchResultsList: View {
         }
     }
 
-    private func row(_ summary: BondSummary) -> some View {
+    private func searchRow(_ summary: BondSummary) -> some View {
         HStack(spacing: 12) {
-            Button { onOpen(summary) } label: {
+            Button {
+                path.append(BondDetail(summary: summary, exchange: exchange))
+            } label: {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(summary.displayName).font(.body)
@@ -530,7 +388,7 @@ private struct BondSearchResultsList: View {
 
             if model.isTracked(symbol: summary.symbol, exchange: exchange) {
                 Button {
-                    remove(summary)
+                    removeSearchHit(summary)
                 } label: {
                     Image(systemName: "star.fill")
                         .resizable()
@@ -540,7 +398,9 @@ private struct BondSearchResultsList: View {
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("bondSearchRemove.\(summary.symbol)")
             } else {
-                Button { add(summary) } label: {
+                Button {
+                    addSearchHit(summary)
+                } label: {
                     Image(systemName: "star")
                         .resizable()
                         .frame(width: 24, height: 24)
@@ -552,10 +412,9 @@ private struct BondSearchResultsList: View {
         }
     }
 
-
     /// Adds in place — the search stays open so more bonds can be added; the
     /// row's star fills in.
-    private func add(_ summary: BondSummary) {
+    private func addSearchHit(_ summary: BondSummary) {
         if model.add(summary, exchange: exchange) {
             env.analytics.log(.instrumentAdded, [
                 .exchange: exchange.rawValue,
@@ -566,13 +425,201 @@ private struct BondSearchResultsList: View {
     }
 
     /// Tapping the filled star untracks the bond right from the results.
-    private func remove(_ summary: BondSummary) {
+    private func removeSearchHit(_ summary: BondSummary) {
         if model.removeTracked(symbol: summary.symbol, exchange: exchange) {
             env.analytics.log(.instrumentRemoved, [
                 .exchange: exchange.rawValue,
                 .symbol: summary.symbol,
             ])
         }
+    }
+
+    // MARK: Portfolios segment
+
+    @ViewBuilder
+    private var portfolioSections: some View {
+        if let error = portfolioModel.errorMessage {
+            Section { Text(error).foregroundStyle(.red).font(.footnote) }
+        }
+        if portfolioModel.portfolios.isEmpty {
+            emptyStateSection {
+                ContentUnavailableView {
+                    Label(String(localized: "portfolios_empty_title"), systemImage: "briefcase")
+                } description: {
+                    Text("portfolios_empty_description")
+                } actions: {
+                    Button(String(localized: "portfolios_create_title"), action: onCreatePortfolio)
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("portfolios.emptyCreate")
+                }
+            }
+        } else {
+            Section {
+                ForEach(portfolioModel.portfolios, id: \.id) { portfolio in
+                    Button {
+                        path.append(portfolio)
+                    } label: {
+                        portfolioRow(portfolio)
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .leading) {
+                        Button {
+                            onDuplicatePortfolio(portfolio)
+                        } label: {
+                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                        }
+                        .tint(.blue)
+                    }
+                    .contextMenu {
+                        Button {
+                            onDuplicatePortfolio(portfolio)
+                        } label: {
+                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                        }
+                    }
+                    .accessibilityIdentifier("portfolios.row.\(portfolio.id.uuidString)")
+                }
+                .onDelete { offsets in
+                    let items = portfolioModel.portfolios
+                    for index in offsets where items.indices.contains(index) {
+                        portfolioModel.delete(items[index])
+                    }
+                }
+            }
+        }
+    }
+
+    private func portfolioRow(_ portfolio: BondPortfolioEntity) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(portfolio.name).font(.headline)
+                Text(String(
+                    format: String(localized: "portfolios_positions_format"),
+                    portfolioModel.positionCount(portfolio)
+                ))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+            let cost = portfolioModel.totalCost(portfolio)
+            if cost > 0 {
+                Text(formatMoney(cost, currencyCode: exchange.currencyCode))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    // MARK: Favorites segment
+
+    @ViewBuilder
+    private var favoriteSections: some View {
+        let items = model.bonds(for: exchange)
+        if let error = model.errorMessage {
+            Section { Text(error).foregroundStyle(.red).font(.footnote) }
+        }
+        if items.isEmpty {
+            emptyStateSection {
+                ContentUnavailableView {
+                    Label(String(localized: "bonds_empty_title"), systemImage: AppTab.bonds.systemImage)
+                } description: {
+                    Text("bonds_empty_description")
+                }
+            }
+        } else {
+            Section {
+                ForEach(items) { bond in
+                    Button {
+                        if let detail = BondDetail(entity: bond) {
+                            path.append(detail)
+                        }
+                    } label: {
+                        BondRow(bond: bond, price: model.prices[bond.symbol])
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("bondRow.\(bond.symbol)")
+                }
+                .onMove { source, destination in
+                    model.move(items, from: source, to: destination)
+                }
+                .onDelete { offsets in
+                    for index in offsets where items.indices.contains(index) {
+                        let removed = items[index]
+                        env.analytics.log(.instrumentRemoved, [
+                            .exchange: exchange.rawValue, .symbol: removed.symbol,
+                        ])
+                        model.remove(removed)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// `listSectionSpacing` is iOS-only; macOS keeps default spacing.
+private extension View {
+    @ViewBuilder
+    func compactBondsSectionBottom() -> some View {
+        #if os(iOS)
+        self.listSectionSpacing(.compact)
+        #else
+        self
+        #endif
+    }
+}
+
+// MARK: - Favorite row
+
+/// A favorite cell: generated issuer icon, name + ISIN on the left; the
+/// current market price with its day change (fallback: coupon rate) and the
+/// maturity on the right.
+private struct BondRow: View {
+    let bond: BondEntity
+    let price: BondPrice?
+
+    var body: some View {
+        HStack(spacing: 12) {
+            BondIcon(
+                category: BondCategory(rawValue: bond.categoryRaw),
+                displayName: bond.displayName,
+                symbol: bond.symbol
+            )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(bond.displayName).font(.headline)
+                Text(bond.isin.isEmpty ? bond.symbol : bond.isin)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            VStack(alignment: .trailing, spacing: 2) {
+                if let price {
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text("\(formatDecimal(price.percent)) %").font(.headline)
+                        if let change = price.changePercent, change != 0 {
+                            Text("(\(changeText(change)))")
+                                .font(.footnote)
+                                .foregroundStyle(change > 0 ? Color.green : Color.red)
+                        }
+                    }
+                } else if let percent = bond.couponPercent {
+                    Text("\(formatDecimal(percent)) %").font(.headline)
+                }
+                if let maturity = bond.maturityDate {
+                    Text(String(
+                        format: String(localized: "bond_maturity_until"),
+                        formatDate(maturity)
+                    ))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+    }
+
+    private func changeText(_ change: Decimal) -> String {
+        let formatted = "\(formatDecimal(abs(change))) %"
+        return change > 0 ? "+\(formatted)" : "−\(formatted)"
     }
 }
 
