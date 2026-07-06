@@ -55,7 +55,27 @@ public struct OptionSummary: Sendable, Hashable {
 /// Optional adapter capability: exchanges that list options.
 /// Check with `adapter as? any OptionChainProviding`.
 public protocol OptionChainProviding: Sendable {
-    /// All listed options on an underlying asset family (e.g. "Si"),
+    /// Every listed option on the exchange, across underlyings, strikes,
+    /// types and expirations. The options board screen groups this by
+    /// `underlyingFamily`; callers should cache the result — on MOEX this is
+    /// one heavy request (~36k rows, the endpoint cannot filter server-side).
+    func fetchOptionBoard() async throws -> [OptionSummary]
+
+    /// All listed options on one underlying asset family (e.g. "Si"),
     /// across strikes, types and expirations.
     func fetchOptionChain(underlyingAsset: String) async throws -> [OptionSummary]
+
+    /// The current price of an option's underlying futures contract (the live
+    /// last trade, else the settlement price), in price points. Nil when the
+    /// exchange has no quote. Used to prefill — never overwrite — the
+    /// manually-editable futures price on the option card.
+    func fetchUnderlyingPrice(symbol: String) async throws -> Decimal?
+}
+
+public extension OptionChainProviding {
+    /// Default: slice the full board locally. Exchanges whose API can filter
+    /// by underlying should override to avoid fetching everything.
+    func fetchOptionChain(underlyingAsset: String) async throws -> [OptionSummary] {
+        try await fetchOptionBoard().filter { $0.underlyingFamily == underlyingAsset }
+    }
 }

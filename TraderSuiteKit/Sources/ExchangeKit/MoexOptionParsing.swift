@@ -31,6 +31,30 @@ enum MoexOptionParsing {
         static let marginSell = "IMNP"
         static let buySellFee = "BUYSELLFEE"
         static let exerciseFee = "EXERCISEFEE"
+        // Single-security price documents (fetchUnderlyingPrice).
+        static let last = "LAST"
+        static let currentValue = "CURRENTVALUE"   // indices (e.g. IMOEX)
+        static let lastSettle = "LASTSETTLEPRICE"  // futures settlement
+        static let prevSettle = "PREVSETTLEPRICE"
+        static let prevPrice = "PREVPRICE"         // spot markets
+    }
+
+    /// The underlying price from a single-security document of ANY market
+    /// (futures, TQBR share, CETS pair, index): the live trade/value first,
+    /// else yesterday's settlement/close. Rows are scanned in order, so pass
+    /// board-scoped documents when a market lists several boards.
+    static func parseUnderlyingPrice(_ document: ISSDocument) -> Decimal? {
+        for row in document["marketdata"]?.rows() ?? [] {
+            let live = row[Col.last]?.decimalValue ?? row[Col.currentValue]?.decimalValue
+            if let live, live > 0 { return live }
+        }
+        for row in document["securities"]?.rows() ?? [] {
+            let settled = row[Col.lastSettle]?.decimalValue
+                ?? row[Col.prevSettle]?.decimalValue
+                ?? row[Col.prevPrice]?.decimalValue
+            if let settled, settled > 0 { return settled }
+        }
+        return nil
     }
 
     static func parseOptionChain(_ document: ISSDocument) -> [OptionSummary] {

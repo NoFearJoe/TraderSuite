@@ -1,7 +1,10 @@
 # TraderSuite — guidance for Claude Code
 
 iOS + macOS app (SwiftUI, Swift 6) that helps futures traders size positions.
-First exchange: MOEX. Architecture is exchange-pluggable from day one.
+Primary exchange: MOEX (futures + bonds + options). `ExchangeKit` also ships
+futures-only CME/Eurex/SGX adapters (added outside the documented phases; the
+default registry registers all four and the first-launch exchange follows the
+device region — see `AppEnvironment.defaultExchangeForRegion`).
 
 ## Build & test
 
@@ -54,6 +57,11 @@ App          -> Features      @main, injects ModelContainer
   `WatchlistStore`, `SpecCache`) over a `ModelContext` — never touch SwiftData
   from Core/ExchangeKit. Stores take exchange identity as a raw string
   (`ExchangeID.rawValue`); `Persistence` does not depend on `ExchangeKit`.
+- GOTCHA (SwiftUI): on a screen with `.searchable`, never swap the root
+  container between the search and normal states (e.g. a results `List` <->
+  a `VStack` with another `List`) — dismissing search after scrolling leaves
+  the large-title nav bar hidden or permanently inline. Keep ONE stable `List`
+  and switch its sections instead (see `BondsView`, `OptionsView`).
 - CloudKit sync is ON: the app calls `PersistenceContainer.make(cloudKit: .automatic)`,
   which resolves the `iCloud.com.mesterra.tradersuite` container from
   `TraderSuite.entitlements`. This requires real signing (automatic, Development
@@ -177,7 +185,29 @@ App          -> Features      @main, injects ModelContainer
   (rung on Y, start->maturity on X). Entry points: a tool row pinned under
   the bonds tab's search bar ("Портфель" + "Лестница облигаций",
   `BondsToolRoute`); the ladder list has an info sheet describing the
-  strategy. Options tab UI: NOT started (placeholder).
+  strategy.
+- Options tab UI (phase 1): DONE — board -> chain -> card, MOEX-pinned, NO
+  paywall on options (product owner, 2026-07-06). `OptionsView` lists all
+  underlying families (grouped from ONE heavy board fetch —
+  `OptionChainProviding.fetchOptionBoard`; per-family chain is a
+  protocol-default local filter), searched by code/`InstrumentArtwork` name,
+  sorted by option count; one stable List (see the searchable/nav-bar gotcha).
+  `OptionChainView`: series Menu + manually typed futures price (highlights
+  the ATM strike and carries to the card); rows are call | strike | put,
+  cells show the buyer's ГО. `OptionCardView` (drafts via `CalcKind.option`):
+  premium in POINTS -> IV + greeks + expiration breakeven (Black-76),
+  "what if" via `OptionScenario` (vol defaults to the solved IV; its field's
+  placeholder SHOWS that IV), long/short sizing vs a MOEX deposit chosen
+  inline via Menu (NOT `DepositPickerSheet` — it filters by
+  `env.selectedExchange`, which may not be MOEX). The underlying price
+  auto-fills from the exchange (`fetchUnderlyingPrice`) on BOTH the chain and
+  the card, but ONLY into an empty field — manual/chain/draft input always
+  wins; chain chips are call=green / put=red. Unit placeholders
+  ("0 пт") via `DecimalField(prompt:)`; a question-mark toolbar button opens
+  `OptionCardInfoView` (plain-language guide, screen `option_card_info`).
+  Money = points × stepPrice/minStep; short sizing requires IMNP. Phase 2
+  (strategies constructor) pending: the board becomes the FIRST segment,
+  strategies the second.
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes
@@ -287,6 +317,17 @@ fees <- BUYSELLFEE + EXERCISEFEE (there is NO INITIALMARGIN column here)
 - GOTCHA: the endpoint IGNORES an `assetcode` query param (verified live) — fetch
   the whole board (~36k rows, narrow columns) and filter by ASSETCODE client-side.
 - MOEX options are margined (premium is not paid upfront; buyer posts IMBUY).
+- Underlying price (`fetchUnderlyingPrice`, verified live 2026-07-06): GOTCHA —
+  UNDERLYINGASSET is a FORTS futures SECID only for futures-style options;
+  premium-style options sit on a SPOT underlying (TQBR share "SBER", CETS pair
+  "USD000UTSTOM"/"GLDRUB_TOM", or the IMOEX index). Resolution probes in order:
+  forts single-security -> shares/boards/TQBR -> selt/boards/CETS -> index
+  (board-scoped because spot markets return one row PER BOARD, odd lots
+  first). Live price = marketdata `LAST` ?? `CURRENTVALUE` (indices); fallback
+  securities `LASTSETTLEPRICE`/`PREVSETTLEPRICE` (futures) ?? `PREVPRICE`
+  (spot). GOTCHA: ISS silently DROPS unknown requested columns — never assume
+  a requested column comes back (this also lets one column set serve all four
+  markets).
 
 ## Adding a new exchange
 

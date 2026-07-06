@@ -6,6 +6,7 @@ enum CalcKind: String {
     case lot
     case averaging
     case bond
+    case option
 }
 
 /// A snapshot of the lot-sizing screen's input fields, persisted between visits.
@@ -44,6 +45,26 @@ struct BondCalcDraft: Codable, Equatable {
             && depositRateText.trimmingCharacters(in: .whitespaces).isEmpty
             && (reinvestQuantityText ?? "").trimmingCharacters(in: .whitespaces).isEmpty
             && taxRateText == Self.defaultTaxText
+    }
+}
+
+/// A snapshot of the option card's input fields, persisted between visits.
+struct OptionCalcDraft: Codable, Equatable {
+    var isLong: Bool = true
+    var futuresPriceText: String = ""
+    var premiumText: String = ""
+    var stopPremiumText: String = ""
+    var risk: RiskChoice = .preset(1)
+    var customRiskText: String = ""
+    var whatIfFuturesText: String = ""
+    var whatIfVolText: String = ""
+    var whatIfDaysText: String = ""
+
+    /// Nothing worth restoring — every price field is blank.
+    var isEmpty: Bool {
+        [futuresPriceText, premiumText, stopPremiumText,
+         whatIfFuturesText, whatIfVolText, whatIfDaysText]
+            .allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty }
     }
 }
 

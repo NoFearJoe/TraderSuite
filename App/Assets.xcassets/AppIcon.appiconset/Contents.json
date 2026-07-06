@@ -1,7 +1,7 @@
 {
   "images" : [
     {
-      "filename" : "TraderSuite2.png",
+      "filename" : "TraderSuite3.png",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
@@ -52,7 +52,7 @@
       "size" : "512x512"
     },
     {
-      "filename" : "TraderSuite 1.png",
+      "filename" : "TraderSuite3 1.png",
       "idiom" : "mac",
       "scale" : "2x",
       "size" : "512x512"

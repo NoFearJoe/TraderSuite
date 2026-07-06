@@ -23,4 +23,13 @@ public enum AppTab: String, Sendable, Hashable, CaseIterable {
         case .options: return "chart.dots.scatter"
         }
     }
+    
+    public var image: String {
+        switch self {
+        case .home:    return "tab.home"
+        case .futures: return "tab.futures"
+        case .bonds:   return "tab.bonds"
+        case .options: return "tab.options"
+        }
+    }
 }

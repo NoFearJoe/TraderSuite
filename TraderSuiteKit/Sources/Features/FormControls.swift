@@ -5,13 +5,17 @@ import SwiftUI
 struct DecimalField: View {
     let title: String
     @Binding var text: String
+    /// Placeholder shown in the empty field — use it to hint the expected
+    /// value/unit (e.g. "0 пт"). Falls back to the title.
+    var prompt: String?
     /// Stable identifier for UI tests (the localized title isn't reliable across
     /// languages). Falls back to the title when unset.
     var accessibilityID: String?
 
-    init(_ title: String, text: Binding<String>, accessibilityID: String? = nil) {
+    init(_ title: String, text: Binding<String>, prompt: String? = nil, accessibilityID: String? = nil) {
         self.title = title
         self._text = text
+        self.prompt = prompt
         self.accessibilityID = accessibilityID
     }
 
@@ -19,7 +23,7 @@ struct DecimalField: View {
         HStack {
             Text(title)
             Spacer()
-            TextField(title, text: $text)
+            TextField(prompt ?? title, text: $text)
                 .multilineTextAlignment(.trailing)
                 #if os(iOS)
                 .keyboardType(.decimalPad)

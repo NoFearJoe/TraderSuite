@@ -591,3 +591,79 @@
 "pro_feature_portfolios_desc" = "Any number of bond portfolios — compare and experiment.";
 "pro_feature_strategies_title" = "Strategies";
 "pro_feature_strategies_desc" = "Build a portfolio with a strategy: the bond ladder — with more to come.";
+
+/* Options tab — board */
+"options_search_prompt" = "Name or asset code";
+"options_loading" = "Loading the options board…";
+"options_error_title" = "Couldn't Load";
+"options_error_load" = "Couldn't load the options board. Check your connection and retry.";
+"options_error_unsupported" = "This exchange lists no options.";
+"options_empty_title" = "No Options";
+"options_empty_description" = "The exchange returned no listed options.";
+"options_board_footer" = "Options on FORTS futures. Data — Moscow Exchange (ISS).";
+"option_family_subtitle" = "%@ · series: %d";
+"option_family_nearest" = "nearest series";
+"action_retry" = "Retry";
+
+/* Options tab — chain */
+"option_chain_series" = "Series";
+"option_chain_underlying_format" = "Underlying futures: %@";
+"option_chain_futures_price" = "Futures price";
+"option_chain_futures_footer" = "The price highlights the central strike and carries over to the option card.";
+"option_chain_call" = "Call";
+"option_chain_put" = "Put";
+"option_chain_strike" = "Strike";
+"option_chain_empty" = "No options in this series";
+"option_chain_margin_footer" = "Cells show the buyer's initial margin per contract. Premiums are typed manually on the option card.";
+
+/* Options tab — card */
+"field_option_type" = "Type";
+"option_type_call" = "Call";
+"option_type_put" = "Put";
+"field_strike" = "Strike";
+"field_underlying_futures" = "Underlying futures";
+"option_days_left" = "Days to expiry";
+"option_error_expired" = "The option has expired — calculations are unavailable";
+"field_margin_buy" = "Buyer margin";
+"field_margin_sell" = "Seller margin";
+"section_option_inputs" = "Inputs";
+"field_premium_points" = "Premium (points)";
+"option_premium_money_format" = "Premium in money: %@";
+"option_inputs_footer" = "Price and premium are in points, as quoted. Money is computed via the price step value.";
+"section_option_model" = "Model Estimate (Black-76)";
+"field_implied_vol" = "Implied volatility";
+"field_delta" = "Delta";
+"field_theta_day" = "Theta per day";
+"field_vega_point" = "Vega per 1 vol pt";
+"field_breakeven" = "Breakeven at expiry";
+"option_model_footer" = "Black-76 estimates from the entered premium — guidance, not a guarantee. These options are margined: the premium is not paid upfront, both sides post margin.";
+"option_error_premium_bounds" = "The premium is outside no-arbitrage bounds — check the futures price and premium";
+"section_what_if" = "What If";
+"field_whatif_futures" = "Futures moves to";
+"field_whatif_vol" = "Volatility, %";
+"field_whatif_days" = "Days pass";
+"option_error_whatif_vol" = "Enter a volatility above 0";
+"option_error_whatif_days" = "Enter a non-negative number of days";
+"option_whatif_result_expiry" = "P/L at expiry, per contract";
+"option_whatif_result_days" = "P/L per contract (%d days left)";
+"option_whatif_footer" = "Volatility defaults to the solved IV, one value for the whole term. A model estimate, not a guarantee.";
+"section_position_sizing" = "Position Sizing";
+"field_stop_premium" = "Premium stop (points)";
+"option_error_enter_stop" = "Enter the premium stop";
+"option_error_stop_above" = "The premium stop must be above the received premium";
+"option_error_no_sell_margin" = "The exchange returned no seller margin — short sizing is unavailable";
+"field_total_risk" = "Risk";
+"option_limited_by_margin" = "The count is capped by margin, not by risk";
+"option_sizing_footer" = "Buy: the whole premium plus round-trip fees is at risk. Sell: risk runs to the premium stop; seller margin is required. The exercise fee is not included.";
+"option_placeholder_points" = "0 pts";
+
+/* Options tab — card info sheet */
+"option_info_title" = "How It Works";
+"option_info_overview_title" = "What This Screen Is";
+"option_info_overview_body" = "A calculator for an option on a futures contract: it values the option with the Black-76 model and sizes the position to your risk. Every price here is in points, as quoted in your broker's terminal; points convert to money via the price step value.";
+"option_info_contract_body" = "A call is the right to buy the underlying futures at the strike; a put is the right to sell. Expiry is the option's last trading day. MOEX options are margined: the premium is not charged when the trade is made — instead the exchange blocks initial margin from both the buyer and the seller. \"Price step\" and \"step value\" show how much money one point is worth.";
+"option_info_inputs_body" = "The futures price is filled in from the exchange automatically (last trade or settlement price) and can be edited manually. The premium is the option's current price from your terminal's order book, in points. Direction: buying pays the premium, selling receives it and takes on the obligation.";
+"option_info_model_body" = "Implied volatility (IV) is the market's expectation of future futures swings, computed from the entered premium: the pricier the option, the higher the IV. Delta is how many points the option's price moves when the futures rises 1 point (0 to 1 for calls, −1 to 0 for puts). Theta is how much money the option loses per day purely from time passing. Vega is how the price reacts to a 1-percentage-point change in volatility. Breakeven is where the futures must land at expiry for a purchase to come out flat.";
+"option_info_whatif_body" = "A forward-in-time scenario: set a future futures price, a volatility (the solved IV by default) and how many days pass — the calculator shows one contract's profit or loss at that moment. Once the days reach expiry, it shows the final payoff at the strike.";
+"option_info_sizing_body" = "The contract count is chosen so the worst-case loss does not exceed the selected percentage of the deposit. Buying: the worst case is the whole premium burning. Selling: risk runs to the premium stop (close if the premium rises to that level); the exchange also requires the seller's margin. If you get fewer contracts than the risk allows, margin was the cap.";
+"option_info_disclaimer" = "All estimates are model-based (Black-76, a European approximation) and ignore liquidity, spreads and margin changes. Guidance for planning — not investment advice.";

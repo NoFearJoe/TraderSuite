@@ -73,4 +73,85 @@ struct MoexOptionParsingTests {
     func emptyDocument() throws {
         #expect(MoexOptionParsing.parseOptionChain(try decode("{}")).isEmpty)
     }
+
+    // MARK: Underlying futures price
+
+    // Shaped like the real single-security FORTS document (verified live
+    // 2026-07-06): marketdata carries LAST, securities the settlement prices.
+    @Test("The underlying price prefers the live LAST over the settlement")
+    func underlyingPriceLast() throws {
+        let json = """
+        {
+          "securities": {
+            "columns": ["SECID","LASTSETTLEPRICE","PREVSETTLEPRICE"],
+            "data": [["SiU6", 79134, 79130]]
+          },
+          "marketdata": {
+            "columns": ["SECID","LAST"],
+            "data": [["SiU6", 78104]]
+          }
+        }
+        """
+        #expect(MoexOptionParsing.parseUnderlyingPrice(try decode(json)) == 78104)
+    }
+
+    @Test("A null LAST falls back to the settlement price")
+    func underlyingPriceSettlementFallback() throws {
+        let json = """
+        {
+          "securities": {
+            "columns": ["SECID","LASTSETTLEPRICE","PREVSETTLEPRICE"],
+            "data": [["SiU6", null, 79130]]
+          },
+          "marketdata": {
+            "columns": ["SECID","LAST"],
+            "data": [["SiU6", null]]
+          }
+        }
+        """
+        #expect(MoexOptionParsing.parseUnderlyingPrice(try decode(json)) == 79130)
+    }
+
+    @Test("No price anywhere parses to nil")
+    func underlyingPriceMissing() throws {
+        #expect(MoexOptionParsing.parseUnderlyingPrice(try decode("{}")) == nil)
+    }
+
+    // Premium-style options sit on SPOT underlyings; those documents use
+    // CURRENTVALUE (indices) or PREVPRICE (shares/currency) instead.
+    @Test("An index document reads CURRENTVALUE")
+    func underlyingPriceIndex() throws {
+        let json = """
+        {
+          "securities": {
+            "columns": ["SECID","BOARDID"],
+            "data": [["IMOEX", "SNDX"]]
+          },
+          "marketdata": {
+            "columns": ["SECID","BOARDID","CURRENTVALUE"],
+            "data": [["IMOEX", "SNDX", 2189.6]]
+          }
+        }
+        """
+        #expect(MoexOptionParsing.parseUnderlyingPrice(try decode(json))
+            == Decimal(string: "2189.6"))
+    }
+
+    @Test("A spot document skips null rows and falls back to PREVPRICE")
+    func underlyingPriceSpotFallback() throws {
+        let json = """
+        {
+          "securities": {
+            "columns": ["SECID","BOARDID","PREVPRICE"],
+            "data": [["USD000UTSTOM", "LICU", null], ["USD000UTSTOM", "CETS", 78.32]]
+          },
+          "marketdata": {
+            "columns": ["SECID","BOARDID","LAST"],
+            "data": [["USD000UTSTOM", "LICU", null]]
+          }
+        }
+        """
+        #expect(MoexOptionParsing.parseUnderlyingPrice(try decode(json))
+            == Decimal(string: "78.32"))
+    }
 }

@@ -25,29 +25,25 @@ public struct RootView: View {
             Tab(value: AppTab.home) {
                 DashboardTab()
             } label: {
-                Label("tab_home", systemImage: AppTab.home.systemImage)
+                Label("tab_home", image: tabImage(.home))
             }
 
             Tab(value: AppTab.futures) {
                 HomeView()
             } label: {
-                Label("tab_futures", systemImage: AppTab.futures.systemImage)
+                Label("tab_futures", image: tabImage(.futures))
             }
 
             Tab(value: AppTab.bonds) {
                 BondsView()
             } label: {
-                Label("tab_bonds", systemImage: AppTab.bonds.systemImage)
+                Label("tab_bonds", image: tabImage(.bonds))
             }
 
             Tab(value: AppTab.options) {
-                ComingSoonTab(
-                    titleKey: "tab_options",
-                    icon: AppTab.options.systemImage,
-                    descriptionKey: "options_placeholder_desc"
-                )
+                OptionsView()
             } label: {
-                Label("tab_options", systemImage: AppTab.options.systemImage)
+                Label("tab_options", image: tabImage(.options))
             }
         }
         // iPhone: bottom bar; iPad/macOS: adaptable sidebar.
@@ -61,6 +57,10 @@ public struct RootView: View {
             showOnboarding = false
             env.analytics.log(.onboardingCompleted)
         }
+    }
+    
+    private func tabImage(_ tab: AppTab) -> String {
+        env.router.selectedTab == tab ? tab.image + ".fill" : tab.image
     }
 }
 
@@ -88,26 +88,6 @@ private struct DashboardTab: View {
                     .accessibilityIdentifier("home.settings")
                 }
             }
-        }
-    }
-}
-
-// MARK: - Coming-soon tabs
-
-/// Empty state for an asset-class tab whose screens are not built yet.
-private struct ComingSoonTab: View {
-    let titleKey: LocalizedStringKey
-    let icon: String
-    let descriptionKey: LocalizedStringKey
-
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                Label(titleKey, systemImage: icon)
-            } description: {
-                Text(descriptionKey)
-            }
-            .navigationTitle(Text(titleKey))
         }
     }
 }

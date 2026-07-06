@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		043812C73EB0CFB8E355FEF7 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 6FCCDE44C2BADB551384E24F /* Localizable.stringsdict */; };
-		09D78EFDD53CF4624923DB15 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = C94648A8414C621497EFE0F8 /* AppMetricaCore */; };
+		09D78EFDD53CF4624923DB15 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C94648A8414C621497EFE0F8 /* AppMetricaCore */; };
 		1F9540707D7E407E1E1196C7 /* PreviewVideoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D25110CC961A441485B7C1EE /* PreviewVideoUITests.swift */; };
 		24F652F5732F6BFED0F6AF99 /* FuturesCalcApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD605BBF983E6580CBD1984 /* FuturesCalcApp.swift */; };
 		5F8E75D70356E4D3D4C859B0 /* TraderSuite.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 1AB9047C1BED30F9DE327CE0 /* TraderSuite.storekit */; };
@@ -31,15 +31,15 @@
 
 /* Begin PBXFileReference section */
 		091BD528B018D09CA59D40F4 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
-		09CEA0E00635F73466AE24C6 /* TraderSuiteKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TraderSuiteKit; path = TraderSuiteKit; sourceTree = SOURCE_ROOT; };
+		09CEA0E00635F73466AE24C6 /* TraderSuiteKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TraderSuiteKit; sourceTree = SOURCE_ROOT; };
 		137180C2D89F3BF45349C261 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		1AB9047C1BED30F9DE327CE0 /* TraderSuite.storekit */ = {isa = PBXFileReference; path = TraderSuite.storekit; sourceTree = "<group>"; };
+		1AB9047C1BED30F9DE327CE0 /* TraderSuite.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = TraderSuite.storekit; sourceTree = "<group>"; };
 		2DD605BBF983E6580CBD1984 /* FuturesCalcApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuturesCalcApp.swift; sourceTree = "<group>"; };
 		3B32DB413F8D9B9BE8DA062D /* TraderSuiteUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TraderSuiteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		3F73A4130C8DBCC437A9A056 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = en; path = en.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		518917C923354E42F327D924 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5CB7B8358E0C591FF6771F64 /* ScreenshotUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotUITests.swift; sourceTree = "<group>"; };
-		8EECF98A102CA3E2E3BFBB52 /* TraderSuite.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TraderSuite.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EECF98A102CA3E2E3BFBB52 /* TraderSuite.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TraderSuite.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B032B344D9DA8659C28AC020 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B8D14E13E32BFF02F9D009B6 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = ru; path = ru.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		D25110CC961A441485B7C1EE /* PreviewVideoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewVideoUITests.swift; sourceTree = "<group>"; };
@@ -264,6 +264,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_ENTITLEMENTS = TraderSuite.entitlements;
@@ -299,6 +300,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGNING_ALLOWED = YES;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_ENTITLEMENTS = TraderSuite.entitlements;
