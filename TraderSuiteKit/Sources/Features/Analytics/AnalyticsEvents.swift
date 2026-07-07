@@ -23,6 +23,7 @@ public enum AnalyticsScreen: String {
     case optionChain = "option_chain"
     case optionCard = "option_card"
     case optionCardInfo = "option_card_info"
+    case optionStrategyEditor = "option_strategy_editor"
     case instrumentInfo = "instrument_info"
     case lotCalc = "lot_calc"
     case averaging
@@ -116,4 +117,5 @@ public enum AnalyticsFeature: String {
     case pnlChart = "pnl_chart"
     case bondPortfolios = "bond_portfolios"
     case strategies
+    case optionStrategies = "option_strategies"
 }

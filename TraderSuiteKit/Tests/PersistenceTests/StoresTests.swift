@@ -273,8 +273,47 @@ struct ContainerTests {
     @Test("In-memory container builds with the full schema")
     func buildsInMemory() throws {
         let container = try PersistenceContainer.make(inMemory: true)
-        #expect(PersistenceContainer.schema.entities.count == 9)
+        #expect(PersistenceContainer.schema.entities.count == 10)
         let store = DepositStore(context: container.mainContext)
         #expect(try store.all().isEmpty)
+    }
+}
+
+@MainActor
+@Suite("Option strategy store")
+struct OptionStrategyStoreTests {
+    let container: ModelContainer
+    let store: OptionStrategyStore
+
+    init() throws {
+        container = try PersistenceContainer.make(inMemory: true)
+        store = OptionStrategyStore(context: container.mainContext)
+    }
+
+    @Test("Create, list (recent first), edit and delete")
+    func crud() throws {
+        let older = try store.create(
+            exchangeIDRaw: "moex", underlyingFamily: "Si", name: "First",
+            now: Date(timeIntervalSince1970: 1_000)
+        )
+        let newer = try store.create(
+            exchangeIDRaw: "moex", underlyingFamily: "RTS", name: "Second",
+            now: Date(timeIntervalSince1970: 2_000)
+        )
+        _ = try store.create(
+            exchangeIDRaw: "other", underlyingFamily: "ES", name: "Elsewhere"
+        )
+
+        let listed = try store.all(forExchange: "moex")
+        #expect(listed.map(\.name) == ["Second", "First"])
+
+        older.legsJSON = Data("payload".utf8)
+        older.updatedAt = Date(timeIntervalSince1970: 3_000)
+        try store.saveChanges()
+        #expect(try store.all(forExchange: "moex").first?.name == "First")
+
+        try store.delete(newer)
+        try store.delete(older)
+        #expect(try store.all(forExchange: "moex").isEmpty)
     }
 }

@@ -100,11 +100,14 @@ App          -> Features      @main, injects ModelContainer
   tracks the live entitlement over StoreKit 2 transactions; `SubscriptionView`
   hosts the native paywall with benefits grouped by instrument type (Futures:
   trade analytics + unlimited deposits; Bonds: unlimited portfolios +
-  strategies; Options hidden until it ships). FREE: watchlists, bond
-  favorites, the journal and expiration notifications are unlimited. PAID
-  (`SubscriptionLimit`: 1 deposit/exchange, 1 bond portfolio): deposits, the
-  PnL analytics gate, extra bond portfolios (creation AND duplication) and
-  strategies (fully sub-only, incl. the pinned ladder cell). GOTCHA: all
+  strategies; Options: strategy constructor). FREE: watchlists, bond
+  favorites, the journal, expiration notifications, and the options
+  board/chain/card. PAID (`SubscriptionLimit`: 1 deposit/exchange, 1 bond
+  portfolio): deposits, the PnL analytics gate, extra bond portfolios
+  (creation AND duplication), bond strategies (fully sub-only, incl. the
+  pinned ladder cell) and option strategy CREATION
+  (`AnalyticsFeature.optionStrategies`; existing strategies stay
+  viewable/editable). GOTCHA: all
   these entry points gate INSIDE the action (log paywall_blocked + present
   `SubscriptionView`), not via the `proGated` overlay — in toolbars/swipe
   actions the overlay doesn't render, and as a second button in a Form row
@@ -186,8 +189,8 @@ App          -> Features      @main, injects ModelContainer
   the bonds tab's search bar ("Портфель" + "Лестница облигаций",
   `BondsToolRoute`); the ladder list has an info sheet describing the
   strategy.
-- Options tab UI (phase 1): DONE — board -> chain -> card, MOEX-pinned, NO
-  paywall on options (product owner, 2026-07-06). `OptionsView` lists all
+- Options tab UI (phase 1): DONE — board -> chain -> card, MOEX-pinned, free
+  tier (only strategy creation is paid — see phase 2). `OptionsView` lists all
   underlying families (grouped from ONE heavy board fetch —
   `OptionChainProviding.fetchOptionBoard`; per-family chain is a
   protocol-default local filter), searched by code/`InstrumentArtwork` name,
@@ -205,9 +208,35 @@ App          -> Features      @main, injects ModelContainer
   wins; chain chips are call=green / put=red. Unit placeholders
   ("0 пт") via `DecimalField(prompt:)`; a question-mark toolbar button opens
   `OptionCardInfoView` (plain-language guide, screen `option_card_info`).
-  Money = points × stepPrice/minStep; short sizing requires IMNP. Phase 2
-  (strategies constructor) pending: the board becomes the FIRST segment,
-  strategies the second.
+  Money = points × stepPrice/minStep; short sizing requires IMNP.
+- Options tab UI (phase 2, strategies): DONE — the root is segmented
+  "Доска | Стратегии" (board FIRST and default, `OptionsSegment`,
+  `options.segment`); while search is active the board results show
+  regardless of the segment (same one-stable-List rule). Strategy CREATION
+  (toolbar "+" and the empty-state button) is sub-only — gated INSIDE
+  `requestCreateStrategy` per the Phase 6 rule; the paywall's "Опционы"
+  section advertises it. Saved strategies:
+  `OptionStrategyEntity` (schema is now 10 entities) + `OptionStrategyStore`;
+  legs/series/inputs live in a feature-owned JSON payload
+  (`Features.StrategyPayload`, canonical strings — Decimal gotcha) that
+  doubles as the draft: every editor mutation persists immediately (ladder
+  semantics). Creation: "+"/empty-state -> `StrategyCreateView` sheet (name
+  optional + family list from the board cache) -> pushes the editor.
+  `OptionStrategyEditorView`/`ViewModel`: legs picked from the cached chain
+  (side/type/series/strike picker; premiums typed manually), plus underlying
+  futures legs for covered shapes; ONE series per strategy — the first option
+  leg LOCKS the expiration (payoff math needs a common expiry; calendar
+  spreads out of scope), removing the last option leg unlocks it. Payoff =
+  exact `Core.OptionPayoff` (breakevens, max profit/loss with "Не ограничен",
+  Swift Charts profile line + zero rule + breakeven points), hidden until
+  EVERY leg is priced (`unpricedLegCount` footer instead — a 0-premium chart
+  misleads). What-if = `OptionScenario` (vol REQUIRED before expiry — no
+  per-leg IVs here; one vol for all legs, disclosed). Templates (toolbar
+  menu): bull spread / straddle / strangle / iron condor / covered call —
+  seeded around the ATM strike of the nearest series (needs a typed futures
+  price; indices clamp to the strike grid; premiums stay blank), replacing
+  legs asks for confirmation. Point value snapshots from the first picked
+  leg (money readouts work offline); money = points × that snapshot.
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal screen (book icon on Home) closes

@@ -449,6 +449,40 @@ public final class BondLadderEntity {
     }
 }
 
+/// A saved multi-leg option strategy on one underlying family. The legs (and
+/// the editor's inputs) are a feature-owned JSON payload (`legsJSON`), like
+/// `BondLadderEntity.rungsJSON` — `Persistence` never decodes it.
+@Model
+public final class OptionStrategyEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""
+    /// The underlying family the strategy is built on (MOEX ASSETCODE, e.g. "Si").
+    public var underlyingFamily: String = ""
+    public var name: String = ""
+    /// Feature-owned JSON: legs, series, drafted inputs (see `Features.StrategyPayload`).
+    public var legsJSON: Data = Data()
+    public var createdAt: Date = Date()
+    public var updatedAt: Date = Date()
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        underlyingFamily: String = "",
+        name: String = "",
+        legsJSON: Data = Data(),
+        createdAt: Date = Date(),
+        updatedAt: Date = Date()
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.underlyingFamily = underlyingFamily
+        self.name = name
+        self.legsJSON = legsJSON
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
 /// Cached contract specification fetched from an exchange adapter.
 @Model
 public final class CachedSpecEntity {

@@ -214,8 +214,7 @@ struct SubscriptionView: View {
                 
                 Spacer().frame(height: 44)
 
-                // Benefits grouped by instrument type. Options are hidden
-                // until their tab ships.
+                // Benefits grouped by instrument type.
                 VStack(alignment: .leading, spacing: 14) {
                     PaywallSectionHeader(title: "paywall_section_futures")
                     PaywallFeatureRow(
@@ -244,6 +243,15 @@ struct SubscriptionView: View {
                         tint: .indigo,
                         title: "pro_feature_strategies_title",
                         description: "pro_feature_strategies_desc"
+                    )
+
+                    PaywallSectionHeader(title: "paywall_section_options")
+                        .padding(.top, 6)
+                    PaywallFeatureRow(
+                        icon: "rectangle.3.group.fill",
+                        tint: .orange,
+                        title: "pro_feature_option_strategies_title",
+                        description: "pro_feature_option_strategies_desc"
                     )
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

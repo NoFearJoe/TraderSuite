@@ -11,6 +11,7 @@ public enum PersistenceContainer {
         BondPortfolioEntity.self,
         BondPositionEntity.self,
         BondLadderEntity.self,
+        OptionStrategyEntity.self,
         CachedSpecEntity.self,
         CalcDraftEntity.self,
         TradeEntity.self,

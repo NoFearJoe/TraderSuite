@@ -134,11 +134,9 @@ public final class OptionCardViewModel {
         public let premiumMoney: Decimal
     }
 
-    public enum Outcome<Value: Equatable>: Equatable {
-        case empty                 // not enough input yet
-        case invalid(String)       // a message to show
-        case value(Value)
-    }
+    /// Shared three-state outcome (see `OptionOutcome`), kept under the old
+    /// nested name for existing call sites.
+    public typealias Outcome<Value: Equatable> = OptionOutcome<Value>
 
     public var analysis: Outcome<ModelOutput> {
         guard let futures = parseDecimal(futuresPriceText), futures > 0,
