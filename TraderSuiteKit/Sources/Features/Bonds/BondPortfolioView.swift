@@ -282,22 +282,22 @@ private struct PortfolioContent: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(titleKey, systemImage: icon)
-                .font(.subheadline)
-                .foregroundStyle(.white)
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+            // The badge sits INSIDE the label — an overlay offset past the
+            // button gets clipped by the list section bounds.
+            HStack(spacing: 6) {
+                Label(titleKey, systemImage: icon)
+                if showsProBadge {
+                    ProBadge()
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
         }
         .buttonStyle(.borderedProminent)
-        .overlay(alignment: .topTrailing) {
-            if showsProBadge {
-                ProBadge()
-                    .offset(x: 6, y: -8)
-                    .allowsHitTesting(false)
-            }
-        }
         .accessibilityIdentifier(identifier)
     }
 

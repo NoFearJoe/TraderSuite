@@ -3,7 +3,7 @@
 
 /* HomeView */
 "watchlist_title" = "Фьючерсы";
-"futures_segment_watchlist" = "Отслеживаемые";
+"futures_segment_watchlist" = "Избранное";
 "futures_segment_journal" = "Журнал сделок";
 "settings_title" = "Настройки";
 "search_futures_prompt" = "Название или код контракта";
@@ -405,6 +405,7 @@
 "bond_accrued" = "НКД";
 "bond_dirty_price" = "Цена с НКД";
 "bond_ytm" = "Доходность к погашению";
+"bond_ytm_semiannual_note" = "Доходности — в полугодовой конвенции (BEY), как принято на рынке казначейских бумаг США.";
 "bond_yield_to_offer" = "Доходность к оферте";
 "bond_current_yield" = "Текущая доходность";
 "bond_duration" = "Дюрация";

@@ -253,6 +253,21 @@ App          -> Features      @main, injects ModelContainer
   price; indices clamp to the strike grid; premiums stay blank), replacing
   legs asks for confirmation. Point value snapshots from the first picked
   leg (money readouts work offline); money = points × that snapshot.
+- Bonds multi-exchange (2026-07-07): DONE — US Treasuries via the official
+  TreasuryDirect API, attached to the CME exchange context (USD deposits,
+  non-RU region default; `CMEAdapter+Bonds` conforms `CMEAdapter` to
+  `BondProviding`). The bonds tab is no longer MOEX-pinned: the market
+  switcher (`ExchangeMenu(options:)`, leading navbar) appears once >1
+  bond-capable exchange registers; the selection persists
+  (`bonds.exchange`), portfolios/favorites/search all rescope (stores were
+  exchange-keyed from day one; `PortfolioListViewModel` is bound to one
+  exchange — recreated on switch). YIELD CONVENTION: `Core.YieldCompounding`
+  (annual | semiannual) parametrizes YTM/duration/convexity discounting
+  ((1+y/m)^(m·t); D_mod = D_mac/(1+y/m));
+  `BondProviding.yieldCompounding` (default .annual) tells the card which
+  one the market quotes — MOEX effective annual, US Treasuries semiannual
+  BEY (card shows a footnote; resolved in `loadFlows` BEFORE the cache
+  early-return so cached cards get it too).
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
   offline and survives rollover); the journal segment on the futures tab closes
@@ -352,6 +367,26 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
   (`BondLadder.calendar(shiftingToBusinessDays:)`; weekends only, no RU holiday
   calendar). `LadderPayment` splits coupon vs principal money — amortizing
   bonds pay both on one date and the merged sum reads as a "wrong coupon".
+
+## Verified TreasuryDirect mapping — US Treasuries (2026-07-07)
+
+`https://www.treasurydirect.gov/TA_WS/securities/search?format=json` +
+`type=Note|Bond` or `cusip=...` (parsed in `TreasuryParsing`):
+```
+symbol <- cusip (no ISIN in the feed), coupon % <- interestRate (string),
+maturity/dated/issue <- *Date ("yyyy-MM-dd'T'HH:mm:ss", US Eastern)
+```
+- GOTCHA: the `days` query param is IGNORED — a type query returns the FULL
+  auction history (~2k rows for Notes). Filter maturity > now and dedupe
+  reopenings by CUSIP (latest issueDate wins) client-side.
+- No secondary-market prices (auction data only): `fetchBondPrices` returns
+  `[:]`, favorites fall back to the coupon, the card price is typed manually.
+- Schedules are GENERATED locally (exact rate/2 per 100 face, semiannual
+  from maturity back to datedDate); НКД is computed from that schedule in
+  whole US-Eastern calendar days (raw time intervals skew across DST) — the
+  feed's accrued is as of the auction issue date, stale by construction.
+- TIPS/FRN excluded (separate `type`s + the `tips` flag guard): variable
+  base/coupon breaks the fixed-schedule math.
 
 FORTS options (`engines/futures/markets/options/securities`, `MoexOptionParsing`):
 ```

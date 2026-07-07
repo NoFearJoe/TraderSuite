@@ -405,6 +405,7 @@
 "bond_accrued" = "Accrued Interest";
 "bond_dirty_price" = "Price incl. Accrued";
 "bond_ytm" = "Yield to Maturity";
+"bond_ytm_semiannual_note" = "Yields use the semiannual (bond-equivalent) convention of the US Treasury market.";
 "bond_yield_to_offer" = "Yield to Put";
 "bond_current_yield" = "Current Yield";
 "bond_duration" = "Duration";

@@ -15,6 +15,7 @@ struct FakeBondAdapter: ExchangeAdapter, BondProviding {
     var flowsBySymbol: [String: [BondCashFlow]] = [:]
     /// Symbols whose schedule reports not-yet-determined coupons (floaters).
     var undeterminedSymbols: Set<String> = []
+    var yieldCompounding: YieldCompounding = .annual
 
     func fetchInstruments() async throws -> [InstrumentSummary] { [] }
     func fetchSpec(symbol: String) async throws -> ContractSpec {

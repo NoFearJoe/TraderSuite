@@ -235,10 +235,19 @@ public final class BondDetailViewModel {
         return entity
     }
 
+    /// The market's yield-quoting convention: the card's YTM must match the
+    /// terminal (MOEX = effective annual; US Treasuries = semiannual BEY).
+    public private(set) var yieldCompounding: YieldCompounding = .annual
+
     /// Cache-first schedule load: a fresh cached schedule wins; otherwise the
     /// exchange is queried and the result cached; a stale cache is the fallback
     /// when the network fails (so the card works offline).
     public func loadFlows(now: Date = Date()) async {
+        // Resolve the yield convention first — it must be right even when the
+        // schedule comes from the cache and the provider is never queried.
+        if let provider = await registry.bondProvider(for: detail.exchange) {
+            yieldCompounding = provider.yieldCompounding
+        }
         guard flows.isEmpty else { return }
         let entity = try? store.bond(
             symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
@@ -462,14 +471,16 @@ public final class BondDetailViewModel {
             accruedInterest: accrued
         )
 
-        let ytm = try? BondMath.yieldToMaturity(dirtyPrice: dirty, flows: flows, settlement: now)
+        let ytm = try? BondMath.yieldToMaturity(
+            dirtyPrice: dirty, flows: flows, settlement: now, compounding: yieldCompounding
+        )
 
         var yieldToOffer: Decimal?
         if let offerDate = detail.offerDate, offerDate > now {
             let offerPrice = detail.buybackPrice ?? detail.faceValue
             let offerFlows = BondMath.flowsToOffer(flows, offerDate: offerDate, offerPrice: offerPrice)
             yieldToOffer = try? BondMath.yieldToMaturity(
-                dirtyPrice: dirty, flows: offerFlows, settlement: now
+                dirtyPrice: dirty, flows: offerFlows, settlement: now, compounding: yieldCompounding
             )
         }
 
@@ -484,11 +495,17 @@ public final class BondDetailViewModel {
         var modified: Decimal?
         var priceChange: Decimal?
         if let ytm {
-            macaulay = try? BondMath.macaulayDuration(yield: ytm, flows: flows, settlement: now)
+            macaulay = try? BondMath.macaulayDuration(
+                yield: ytm, flows: flows, settlement: now, compounding: yieldCompounding
+            )
             if let macaulay {
-                let mod = BondMath.modifiedDuration(macaulayDuration: macaulay, yield: ytm)
+                let mod = BondMath.modifiedDuration(
+                    macaulayDuration: macaulay, yield: ytm, compounding: yieldCompounding
+                )
                 modified = mod
-                if let convexity = try? BondMath.convexity(yield: ytm, flows: flows, settlement: now) {
+                if let convexity = try? BondMath.convexity(
+                    yield: ytm, flows: flows, settlement: now, compounding: yieldCompounding
+                ) {
                     priceChange = BondMath.priceChangeEstimate(
                         price: dirty,
                         modifiedDuration: mod,

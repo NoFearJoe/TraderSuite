@@ -132,4 +132,14 @@ public protocol BondProviding: Sendable {
     /// Coupons whose value the exchange has not yet determined are omitted
     /// from `flows` and reported via `hasUndeterminedCoupons`.
     func fetchBondSchedule(symbol: String) async throws -> BondSchedule
+
+    /// The yield convention this market quotes in — the card's YTM must match
+    /// the numbers the trader sees in their terminal (MOEX: effective annual;
+    /// US Treasuries: semiannual bond-equivalent).
+    var yieldCompounding: YieldCompounding { get }
+}
+
+public extension BondProviding {
+    /// Most markets in the app quote effective annual yields.
+    var yieldCompounding: YieldCompounding { .annual }
 }

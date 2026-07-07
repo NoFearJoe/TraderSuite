@@ -59,22 +59,18 @@ struct HomeView: View {
             .navigationBarTitleDisplayMode(.large)
             #endif
             .toolbar {
-                // Settings moved to the dashboard tab (`RootView.DashboardTab`);
-                // deposits live here — they are the calculators' input.
                 ToolbarItem(placement: leadingPlacement) {
+                    ExchangeMenu(selected: $env.selectedExchange)
+                }
+                ToolbarItem(placement: .primaryAction) {
                     NavigationLink(value: HomeRoute.deposits) {
-                        // An explicit HStack, not a Label: the toolbar forces
-                        // Labels down to icon-only.
                         HStack(spacing: 5) {
-                            Image(systemName: "wallet.bifold")
+                            Image(systemName: "wallet.bifold.fill")
                             Text("deposits_title")
                         }
                     }
                     .accessibilityLabel(Text("deposits_title"))
                     .accessibilityIdentifier("home.deposits")
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    ExchangeMenu(selected: $env.selectedExchange)
                 }
             }
             .navigationDestination(for: HomeRoute.self) { route in
@@ -339,13 +335,16 @@ private func emptyStateSection(@ViewBuilder _ content: () -> some View) -> some 
 // MARK: - Exchange selector
 
 /// Top-right control: the current exchange's flag + name, tappable to switch.
-private struct ExchangeMenu: View {
+/// `options` narrows the list to the exchanges that support the host screen's
+/// asset class (the bonds tab passes only bond-capable ones).
+struct ExchangeMenu: View {
     @Binding var selected: ExchangeID
+    var options: [ExchangeID] = ExchangeID.allCases
 
     var body: some View {
         Menu {
             Picker(String(localized: "field_exchange"), selection: $selected) {
-                ForEach(ExchangeID.allCases, id: \.self) { exchange in
+                ForEach(options, id: \.self) { exchange in
                     Label {
                         Text(exchange.displayName)
                     } icon: {

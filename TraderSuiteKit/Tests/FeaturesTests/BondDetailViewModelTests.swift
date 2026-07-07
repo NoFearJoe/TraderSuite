@@ -76,6 +76,29 @@ struct BondDetailViewModelTests {
         return BondDetailViewModel(detail: detail, store: store, portfolioStore: portfolioStore, registry: registry)
     }
 
+    @Test("The market's yield convention is picked up from the provider")
+    func yieldConvention() async throws {
+        let entity = try store.add(
+            exchangeIDRaw: "moex", symbol: "BOND1", isin: "",
+            displayName: "UST", currencyCode: "USD", faceValue: 100,
+            couponValue: d("2.1875"), couponPercent: d("4.375"),
+            couponPeriodDays: 182, nextCouponDate: days(180),
+            maturityDate: days(365), offerDate: nil, buybackPrice: nil,
+            accruedInterest: 0, now: now
+        )
+        let registry = ExchangeRegistry(adapters: [FakeBondAdapter(
+            flowsBySymbol: ["BOND1": Self.simpleFlows],
+            yieldCompounding: .semiannual
+        )])
+        let detail = try #require(BondDetail(entity: entity))
+        let model = BondDetailViewModel(
+            detail: detail, store: store, portfolioStore: portfolioStore, registry: registry
+        )
+        #expect(model.yieldCompounding == .annual)   // default until loaded
+        await model.loadFlows(now: now)
+        #expect(model.yieldCompounding == .semiannual)
+    }
+
     @Test("No output until a price is typed")
     func noPriceNoOutput() async throws {
         let model = try makeModel()

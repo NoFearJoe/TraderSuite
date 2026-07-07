@@ -24,8 +24,14 @@ public struct BondsView: View {
     /// portfolios open first.
     @AppStorage("bonds.segment") private var segmentRaw = BondsSegment.portfolios.rawValue
 
-    /// The single bond-capable exchange for now.
-    private let exchange: ExchangeID = .moex
+    /// Persisted: which bond market the tab shows (MOEX / US Treasuries…).
+    @AppStorage("bonds.exchange") private var exchangeRaw = ExchangeID.moex.rawValue
+    /// Exchanges whose adapters expose the bond capability, resolved on appear.
+    @State private var bondExchanges: [ExchangeID] = []
+
+    private var exchange: ExchangeID {
+        ExchangeID(rawValue: exchangeRaw) ?? .moex
+    }
 
     private var segment: BondsSegment {
         BondsSegment(rawValue: segmentRaw) ?? .portfolios
@@ -70,6 +76,19 @@ public struct BondsView: View {
             .navigationBarTitleDisplayMode(.large)
             #endif
             .toolbar {
+                // The market switcher appears once a second bond-capable
+                // exchange registers (US Treasuries on the CME context).
+                if bondExchanges.count > 1 {
+                    ToolbarItem(placement: leadingPlacement) {
+                        ExchangeMenu(
+                            selected: Binding(
+                                get: { exchange },
+                                set: { exchangeRaw = $0.rawValue }
+                            ),
+                            options: bondExchanges
+                        )
+                    }
+                }
                 if segment == .portfolios {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -126,6 +145,16 @@ public struct BondsView: View {
             .onChange(of: query) { _, newValue in
                 Task { await model?.search(newValue, exchange: exchange) }
             }
+            .onChange(of: exchangeRaw) { _, _ in
+                // A new market: portfolios rescope (the list VM is bound to
+                // one exchange), the favorites/search re-query.
+                portfolioModel = PortfolioListViewModel(store: env.portfolios, exchange: exchange)
+                model?.reload()
+                Task {
+                    await model?.search(query, exchange: exchange)
+                    await model?.loadPrices(for: exchange)
+                }
+            }
         }
         .sheet(isPresented: $showPaywall) {
             SubscriptionView()
@@ -143,10 +172,27 @@ public struct BondsView: View {
                 )
             }
             if portfolioModel == nil {
-                portfolioModel = PortfolioListViewModel(store: env.portfolios)
+                portfolioModel = PortfolioListViewModel(store: env.portfolios, exchange: exchange)
+            }
+            if bondExchanges.isEmpty {
+                var capable: [ExchangeID] = []
+                for id in ExchangeID.allCases {
+                    if await env.registry.bondProvider(for: id) != nil {
+                        capable.append(id)
+                    }
+                }
+                bondExchanges = capable
             }
             await model?.loadPrices(for: exchange)
         }
+    }
+
+    private var leadingPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .navigation
+        #endif
     }
 
     /// The next portfolio would exceed the free tier — mark the entry points.

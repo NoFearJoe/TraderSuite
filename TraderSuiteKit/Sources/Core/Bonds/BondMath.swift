@@ -1,7 +1,25 @@
 import Foundation
 
+/// How a quoted yield compounds. Markets disagree: MOEX quotes effective
+/// ANNUAL yields; the US Treasury market quotes bond-equivalent yields
+/// (SEMIANNUAL compounding) — the same bond has visibly different YTM numbers
+/// in the two conventions, so calculators must match the market they show.
+public enum YieldCompounding: String, Sendable, Hashable {
+    case annual
+    case semiannual
+
+    /// Compounding periods per year.
+    var periodsPerYear: Double {
+        switch self {
+        case .annual: 1
+        case .semiannual: 2
+        }
+    }
+}
+
 /// Bond yield/price/duration math over an explicit cash-flow schedule.
-/// Day count is ACT/365; yields are effective annual rates (fractions, 0.08 = 8%).
+/// Day count is ACT/365; yields are fractions (0.08 = 8%) in the chosen
+/// `YieldCompounding` convention (effective annual by default).
 ///
 /// EXCEPTION to the "all money in Decimal" rule: discounting and yield solving
 /// need `pow` with fractional exponents, which has no closed `Decimal` form.
@@ -14,6 +32,13 @@ public enum BondMath {
     /// ACT/365 year fraction between two instants.
     static func yearFraction(from settlement: Date, to date: Date) -> Double {
         date.timeIntervalSince(settlement) / (86_400 * 365)
+    }
+
+    /// Discount factor for `t` years at yield `y` under compounding `m`:
+    /// (1 + y/m)^(m·t).
+    private static func discount(_ y: Double, _ t: Double, _ compounding: YieldCompounding) -> Double {
+        let m = compounding.periodsPerYear
+        return pow(1 + y / m, m * t)
     }
 
     /// Accrued coupon income (НКД) per bond: the elapsed part of the current coupon.
@@ -82,24 +107,32 @@ public enum BondMath {
         return (total - dirtyPrice) / dirtyPrice / Decimal(years)
     }
 
-    /// Model dirty price for a given effective annual yield: Σ CF / (1+y)^t.
+    /// Model dirty price for a given yield: Σ CF / (1+y/m)^(m·t).
     public static func price(
         yield: Decimal,
         flows: [BondCashFlow],
-        settlement: Date
+        settlement: Date,
+        compounding: YieldCompounding = .annual
     ) throws -> Decimal {
         guard yield > -1 else { throw CalculationError.invalidInput("yield must be > -100%") }
         let y = NSDecimalNumber(decimal: yield).doubleValue
-        return Decimal(priceDouble(yield: y, flows: futureFlows(flows, settlement: settlement), settlement: settlement))
+        return Decimal(priceDouble(
+            yield: y,
+            flows: futureFlows(flows, settlement: settlement),
+            settlement: settlement,
+            compounding: compounding
+        ))
     }
 
-    /// Effective annual yield to maturity: the `y` that reprices the schedule to
-    /// `dirtyPrice`. Solved by bisection (price is strictly decreasing in `y`).
-    /// Pass `flowsToOffer(...)` to get the yield to offer instead.
+    /// Yield to maturity in the chosen compounding convention: the `y` that
+    /// reprices the schedule to `dirtyPrice`. Solved by bisection (price is
+    /// strictly decreasing in `y`). Pass `flowsToOffer(...)` to get the yield
+    /// to offer instead.
     public static func yieldToMaturity(
         dirtyPrice: Decimal,
         flows: [BondCashFlow],
-        settlement: Date
+        settlement: Date,
+        compounding: YieldCompounding = .annual
     ) throws -> Decimal {
         guard dirtyPrice > 0 else { throw CalculationError.invalidInput("dirtyPrice must be > 0") }
         let future = futureFlows(flows, settlement: settlement)
@@ -107,7 +140,7 @@ public enum BondMath {
 
         let target = NSDecimalNumber(decimal: dirtyPrice).doubleValue
         func priceAt(_ y: Double) -> Double {
-            priceDouble(yield: y, flows: future, settlement: settlement)
+            priceDouble(yield: y, flows: future, settlement: settlement, compounding: compounding)
         }
 
         var low = -0.95, high = 10.0
@@ -122,11 +155,12 @@ public enum BondMath {
     }
 
     /// Macaulay duration in years: PV-weighted average time of the flows,
-    /// discounted at `yield` (normally the bond's YTM).
+    /// discounted at `yield` (normally the bond's YTM, in the SAME convention).
     public static func macaulayDuration(
         yield: Decimal,
         flows: [BondCashFlow],
-        settlement: Date
+        settlement: Date,
+        compounding: YieldCompounding = .annual
     ) throws -> Decimal {
         let future = futureFlows(flows, settlement: settlement)
         guard !future.isEmpty else { throw CalculationError.invalidInput("no cash flows after settlement") }
@@ -136,7 +170,7 @@ public enum BondMath {
         var priceSum = 0.0, weighted = 0.0
         for flow in future {
             let t = yearFraction(from: settlement, to: flow.date)
-            let pv = NSDecimalNumber(decimal: flow.amount).doubleValue / pow(1 + y, t)
+            let pv = NSDecimalNumber(decimal: flow.amount).doubleValue / discount(y, t, compounding)
             priceSum += pv
             weighted += t * pv
         }
@@ -144,28 +178,37 @@ public enum BondMath {
         return Decimal(weighted / priceSum)
     }
 
-    /// Modified duration: percent price change per 1.00 of yield change.
-    public static func modifiedDuration(macaulayDuration: Decimal, yield: Decimal) -> Decimal {
-        macaulayDuration / (1 + yield)
+    /// Modified duration: percent price change per 1.00 of yield change,
+    /// D_mac / (1 + y/m) for the yield's compounding convention.
+    public static func modifiedDuration(
+        macaulayDuration: Decimal,
+        yield: Decimal,
+        compounding: YieldCompounding = .annual
+    ) -> Decimal {
+        macaulayDuration / (1 + yield / Decimal(compounding.periodsPerYear))
     }
 
-    /// Convexity (annual discrete compounding): Σ t(t+1)·CF/(1+y)^(t+2) / price.
+    /// Convexity (discrete compounding, m periods/year):
+    /// Σ t·(t + 1/m)·CF/(1+y/m)^(m·t+2) / price — the m=1 case is the familiar
+    /// Σ t(t+1)·CF/(1+y)^(t+2) / price.
     public static func convexity(
         yield: Decimal,
         flows: [BondCashFlow],
-        settlement: Date
+        settlement: Date,
+        compounding: YieldCompounding = .annual
     ) throws -> Decimal {
         let future = futureFlows(flows, settlement: settlement)
         guard !future.isEmpty else { throw CalculationError.invalidInput("no cash flows after settlement") }
         let y = NSDecimalNumber(decimal: yield).doubleValue
         guard y > -1 else { throw CalculationError.invalidInput("yield must be > -100%") }
+        let m = compounding.periodsPerYear
 
         var priceSum = 0.0, weighted = 0.0
         for flow in future {
             let t = yearFraction(from: settlement, to: flow.date)
             let cf = NSDecimalNumber(decimal: flow.amount).doubleValue
-            priceSum += cf / pow(1 + y, t)
-            weighted += t * (t + 1) * cf / pow(1 + y, t + 2)
+            priceSum += cf / discount(y, t, compounding)
+            weighted += t * (t + 1 / m) * cf / pow(1 + y / m, m * t + 2)
         }
         guard priceSum > 0 else { throw CalculationError.invalidInput("flows discount to zero") }
         return Decimal(weighted / priceSum)
@@ -182,10 +225,15 @@ public enum BondMath {
         price * (-modifiedDuration * yieldChange + convexity * yieldChange * yieldChange / 2)
     }
 
-    private static func priceDouble(yield y: Double, flows: [BondCashFlow], settlement: Date) -> Double {
+    private static func priceDouble(
+        yield y: Double,
+        flows: [BondCashFlow],
+        settlement: Date,
+        compounding: YieldCompounding
+    ) -> Double {
         flows.reduce(0.0) { total, flow in
             let t = yearFraction(from: settlement, to: flow.date)
-            return total + NSDecimalNumber(decimal: flow.amount).doubleValue / pow(1 + y, t)
+            return total + NSDecimalNumber(decimal: flow.amount).doubleValue / discount(y, t, compounding)
         }
     }
 }

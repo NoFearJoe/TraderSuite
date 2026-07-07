@@ -203,7 +203,7 @@ private struct BondDetailForm: View {
 
     @ViewBuilder
     private func yieldSection(_ output: BondDetailViewModel.Output?) -> some View {
-        Section("bond_section_yield") {
+        Section {
             if model.hasUndeterminedCoupons {
                 Label {
                     Text("bond_floater_warning")
@@ -253,6 +253,14 @@ private struct BondDetailForm: View {
                 Text("bond_enter_price_hint")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("bond_section_yield")
+        } footer: {
+            // Each market quotes yields in its own convention — say which one
+            // the numbers follow when it differs from the app's default.
+            if model.yieldCompounding == .semiannual {
+                Text("bond_ytm_semiannual_note")
             }
         }
     }

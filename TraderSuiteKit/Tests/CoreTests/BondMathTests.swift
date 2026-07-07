@@ -174,4 +174,65 @@ struct BondMathTests {
         // 1000 * (-5 * 0.01 + 30 * 0.0001 / 2) = -48.5.
         #expect(change == d("-48.5"))
     }
+
+    // MARK: Semiannual (US Treasury) convention
+
+    /// A 2-year 4% semiannual bond at par: coupons of 2 every half year plus
+    /// the principal. Half-year offsets are exactly 182.5 days so ACT/365
+    /// fractions come out at 0.5/1.0/1.5/2.0.
+    private var semiannualParFlows: [BondCashFlow] {
+        let half: TimeInterval = 182.5 * 86_400
+        var flows = (1...4).map { period in
+            BondCashFlow(
+                date: settlement.addingTimeInterval(Double(period) * half),
+                amount: 2,
+                kind: .coupon
+            )
+        }
+        flows.append(BondCashFlow(
+            date: settlement.addingTimeInterval(4 * half), amount: 100, kind: .principal
+        ))
+        return flows
+    }
+
+    @Test("A par bond yields exactly its coupon rate in the semiannual convention")
+    func semiannualParYield() throws {
+        let ytm = try BondMath.yieldToMaturity(
+            dirtyPrice: 100,
+            flows: semiannualParFlows,
+            settlement: settlement,
+            compounding: .semiannual
+        )
+        #expect(approx(ytm, d("0.04"), tolerance: d("0.000001")))
+
+        // The same bond in the effective-annual convention: (1.02)² − 1.
+        let annual = try BondMath.yieldToMaturity(
+            dirtyPrice: 100,
+            flows: semiannualParFlows,
+            settlement: settlement
+        )
+        #expect(approx(annual, d("0.0404"), tolerance: d("0.000001")))
+    }
+
+    @Test("Semiannual price round-trips the semiannual yield")
+    func semiannualPriceRoundTrip() throws {
+        let price = try BondMath.price(
+            yield: d("0.04"),
+            flows: semiannualParFlows,
+            settlement: settlement,
+            compounding: .semiannual
+        )
+        #expect(approx(price, 100, tolerance: d("0.000001")))
+    }
+
+    @Test("Modified duration divides by (1 + y/m) for the convention")
+    func semiannualModifiedDuration() {
+        let annual = BondMath.modifiedDuration(macaulayDuration: 2, yield: d("0.04"))
+        let semiannual = BondMath.modifiedDuration(
+            macaulayDuration: 2, yield: d("0.04"), compounding: .semiannual
+        )
+        #expect(approx(annual, 2 / d("1.04"), tolerance: d("0.000000001")))
+        #expect(approx(semiannual, 2 / d("1.02"), tolerance: d("0.000000001")))
+        #expect(semiannual < 2 && semiannual > annual)
+    }
 }
