@@ -256,7 +256,10 @@ App          -> Features      @main, injects ModelContainer
 - Bonds multi-exchange (2026-07-07): DONE — US Treasuries via the official
   TreasuryDirect API, attached to the CME exchange context (USD deposits,
   non-RU region default; `CMEAdapter+Bonds` conforms `CMEAdapter` to
-  `BondProviding`). The bonds tab is no longer MOEX-pinned: the market
+  `BondProviding`), and German federal securities (Bund/Bobl/Schatz) via
+  ESMA FIRDS (reference) + Bundesbank BBSSY (daily prices), attached to the
+  EUREX context (EUR; `EurexAdapter+Bonds`; ICMA effective-annual yields =
+  the protocol default). The bonds tab is no longer MOEX-pinned: the market
   switcher (`ExchangeMenu(options:)`, leading navbar) appears once >1
   bond-capable exchange registers; the selection persists
   (`bonds.exchange`), portfolios/favorites/search all rescope (stores were
@@ -367,6 +370,38 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
   (`BondLadder.calendar(shiftingToBusinessDays:)`; weekends only, no RU holiday
   calendar). `LadderPayment` splits coupon vs principal money — amortizing
   bonds pay both on one date and the merged sum reads as a "wrong coupon".
+
+## Verified FIRDS + Bundesbank mapping — German federal bonds (2026-07-07)
+
+Reference — ESMA FIRDS Solr (`registers.esma.europa.eu/solr/esma_registers_firds/select`,
+parsed in `GermanBondParsing`): query `lei:<Bund LEI> AND type_s:parent AND
+bnd_maturity_date:[<ISO instant> TO *]` with `group=true&group.field=isin`
+(one doc per ISIN server-side; ungrouped, an ISIN repeats once PER VENUE).
+```
+isin, exact maturity <- bnd_maturity_date, coupon % <- bnd_fixed_rate,
+name <- gnr_full_name (INCONSISTENT: "DBR 2 1/2 08/15/46", "Bund 41",
+"Bundesobl.Ser.193…" — display names are BUILT from reference data)
+```
+- GOTCHA: Solr `NOW` matches nothing on this index — use explicit instants.
+- GOTCHA: the index is schema-loose AND the serialization differs by query
+  shape — `bnd_fixed_rate` is a NUMBER in plain responses but a STRING in
+  grouped ones (verified live: 254/258 grouped docs). `FIRDSBondDoc` decodes
+  every field leniently; a malformed field drops the doc, never the response.
+- GOTCHA: ESMA's Solr intermittently answers 5xx (504 under load for queries
+  that normally take <1s) — `FIRDSClient` retries transient failures with a
+  short backoff (`BundesbankClient` does the same); do NOT "fix" this by
+  reshaping the query (ungrouped/paged variants measured 12s+ and larger).
+- EXCLUDE by name markers: DBRR/DBRS/"o.Zinssch."/"Kupons per" (STRIPS),
+  DBRi/"Inflationsindex" (linkers), BUBILL/"Unv.Schatz" (discount bills).
+- Bund/Bobl/Schatz pay ONE annual coupon on the maturity anniversary — the
+  schedule is generated locally; НКД = ICMA actual/actual in whole UTC days.
+
+Prices — Bundesbank SDMX (`api.statistiken.bundesbank.de/rest/data/BBSSY/`,
+key `D.KCP.EUR..{isin1}+{isin2}.`): KCP = clean % of face, KDP = dirty.
+- GOTCHAS: exact SDMX Accept header required (else 406); `lastNObservations`
+  ignored — bound with `startPeriod` (~10 days for last price + day change);
+  holidays come as "." observations (skip); HTTP 404 = "series not tracked",
+  treated as no prices, not an error.
 
 ## Verified TreasuryDirect mapping — US Treasuries (2026-07-07)
 
