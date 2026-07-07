@@ -489,7 +489,7 @@
 /* Portfolio: tools row + add popup */
 "portfolio_add_alert_title" = "Add to Portfolio";
 "portfolio_alert_quantity" = "Quantity";
-"portfolio_alert_price" = "Price, RUB (optional)";
+"portfolio_alert_price" = "Price, %@ (optional)";
 "portfolio_alert_add" = "Add";
 "portfolio_alert_cancel" = "Cancel";
 

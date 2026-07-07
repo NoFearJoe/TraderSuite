@@ -343,9 +343,11 @@ private struct PortfolioContent: View {
                         }
                     }
                 }
+                // Fill everything up to the quantity/price fields so the tap
+                // target is the whole identity area, not just the labels.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 4) {
                     TextField(
@@ -580,7 +582,12 @@ private struct PortfolioAddBondView: View {
                     #if os(iOS)
                     .keyboardType(.numberPad)
                     #endif
-                TextField(String(localized: "portfolio_alert_price"), text: $priceText)
+                TextField(
+                    // The market's currency is dynamic (MOEX ₽, UST $, Bunds €).
+                    String(format: String(localized: "portfolio_alert_price"),
+                           model.exchange.currencyCode),
+                    text: $priceText
+                )
                     #if os(iOS)
                     .keyboardType(.decimalPad)
                     #endif
