@@ -78,6 +78,7 @@ public struct BondsView: View {
                             showCreatePortfolio = true
                         } label: {
                             Image(systemName: "plus")
+                                .proTinted(isPortfolioLimitLocked)
                         }
                         .accessibilityLabel(Text("portfolios_create_title"))
                         .accessibilityIdentifier("portfolios.add")
@@ -148,6 +149,12 @@ public struct BondsView: View {
         }
     }
 
+    /// The next portfolio would exceed the free tier — mark the entry points.
+    private var isPortfolioLimitLocked: Bool {
+        !env.subscriptions.isSubscribed
+            && (portfolioModel?.portfolios.count ?? 0) >= SubscriptionLimit.bondPortfolios
+    }
+
     /// The free tier holds ONE portfolio — creation and duplication both
     /// count. Toolbar buttons and swipe actions can't host the `proGated`
     /// overlay, so the check runs in the actions themselves.
@@ -186,6 +193,13 @@ private struct BondsContent: View {
 
     private var segment: BondsSegment {
         BondsSegment(rawValue: segmentRaw) ?? .portfolios
+    }
+
+    /// A copy counts against the one-portfolio free tier — the duplicate
+    /// actions swap their icon to a crown while locked.
+    private var isPortfolioLimitLocked: Bool {
+        !env.subscriptions.isSubscribed
+            && portfolioModel.portfolios.count >= SubscriptionLimit.bondPortfolios
     }
 
     private var trimmedQuery: String {
@@ -466,15 +480,21 @@ private struct BondsContent: View {
                         Button {
                             onDuplicatePortfolio(portfolio)
                         } label: {
-                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                            Label(
+                                "portfolios_duplicate",
+                                systemImage: isPortfolioLimitLocked ? "crown.fill" : "doc.on.doc"
+                            )
                         }
-                        .tint(.blue)
+                        .tint(isPortfolioLimitLocked ? .orange : .blue)
                     }
                     .contextMenu {
                         Button {
                             onDuplicatePortfolio(portfolio)
                         } label: {
-                            Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                            Label(
+                                "portfolios_duplicate",
+                                systemImage: isPortfolioLimitLocked ? "crown.fill" : "doc.on.doc"
+                            )
                         }
                     }
                     .accessibilityIdentifier("portfolios.row.\(portfolio.id.uuidString)")

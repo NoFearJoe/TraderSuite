@@ -197,11 +197,16 @@ struct SubscriptionView: View {
     private static let premiumProductID = "com.mesterra.tradersuite.pro"
 
     var body: some View {
+        // BALANCED by design: StoreKit appends its own plan picker + subscribe
+        // + restore/policy chrome below, so the marketing content must leave
+        // it room on small screens. Rich enough to sell (icon chips + a
+        // one-line pitch per benefit), tight enough to fit (~350pt): no
+        // section headers, descriptions capped at one line.
         SubscriptionStoreView(productIDs: [Self.premiumProductID]) {
-            VStack(spacing: 20) {
-                VStack(spacing: 10) {
+            VStack(spacing: 18) {
+                VStack(spacing: 8) {
                     Image(systemName: "crown.fill")
-                        .font(.system(size: 44))
+                        .font(.system(size: 38))
                         .foregroundStyle(.yellow)
                         .shadow(color: .yellow.opacity(0.4), radius: 12)
                     Text("pro_subscription_title")
@@ -211,12 +216,9 @@ struct SubscriptionView: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
-                
-                Spacer().frame(height: 44)
 
-                // Benefits grouped by instrument type.
-                VStack(alignment: .leading, spacing: 14) {
-                    PaywallSectionHeader(title: "paywall_section_futures")
+                // One benefit per row; the tinted chip carries the grouping.
+                VStack(alignment: .leading, spacing: 16) {
                     PaywallFeatureRow(
                         icon: "chart.line.uptrend.xyaxis",
                         tint: .purple,
@@ -229,9 +231,6 @@ struct SubscriptionView: View {
                         title: "pro_feature_deposits_title",
                         description: "pro_feature_deposits_desc"
                     )
-
-                    PaywallSectionHeader(title: "paywall_section_bonds")
-                        .padding(.top, 6)
                     PaywallFeatureRow(
                         icon: "briefcase.fill",
                         tint: .teal,
@@ -244,9 +243,6 @@ struct SubscriptionView: View {
                         title: "pro_feature_strategies_title",
                         description: "pro_feature_strategies_desc"
                     )
-
-                    PaywallSectionHeader(title: "paywall_section_options")
-                        .padding(.top, 6)
                     PaywallFeatureRow(
                         icon: "rectangle.3.group.fill",
                         tint: .orange,
@@ -254,10 +250,15 @@ struct SubscriptionView: View {
                         description: "pro_feature_option_strategies_desc"
                     )
                 }
+                .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .fill(.quaternary.opacity(0.5))
+                )
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 16)
+            .padding(.vertical, 8)
             .environment(\.locale, Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en"))
         }
         .storeButton(.visible, for: .restorePurchases, .policies)
@@ -285,20 +286,9 @@ struct SubscriptionView: View {
     }
 }
 
-/// An instrument-type header inside the paywall benefit list.
-private struct PaywallSectionHeader: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .textCase(.uppercase)
-    }
-}
-
-/// One row in the paywall feature list: a tinted icon chip, a bold title and a
-/// short description explaining what the subscription unlocks.
+/// One row in the paywall benefit list: a tinted icon chip, a self-contained
+/// title and a ONE-LINE pitch. Kept tight — the whole paywall shares the
+/// screen with StoreKit's purchase chrome.
 private struct PaywallFeatureRow: View {
     let icon: String
     let tint: Color
@@ -306,20 +296,23 @@ private struct PaywallFeatureRow: View {
     let description: LocalizedStringKey
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .top, spacing: 13) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 38, height: 38)
+                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.headline)
+                    .font(.body.weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                 Text(description)
-                    .font(.subheadline)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
             }
             Spacer(minLength: 0)
         }

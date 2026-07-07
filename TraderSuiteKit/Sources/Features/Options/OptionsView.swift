@@ -67,6 +67,7 @@ public struct OptionsView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: requestCreateStrategy) {
                             Image(systemName: "plus")
+                                .proTinted(!env.subscriptions.isSubscribed)
                         }
                         .accessibilityLabel(Text("option_strategy_create"))
                         .accessibilityIdentifier("strategies.add")
@@ -144,6 +145,7 @@ public struct OptionsView: View {
 /// active the board results show regardless of the segment.
 private struct OptionsContent: View {
     @Environment(\.isSearching) private var isSearchActive
+    @Environment(AppEnvironment.self) private var env
     let model: OptionsViewModel
     let strategiesModel: OptionStrategyListViewModel
     let exchange: ExchangeID
@@ -262,9 +264,16 @@ private struct OptionsContent: View {
                 } description: {
                     Text("option_strategies_empty_description")
                 } actions: {
-                    Button(String(localized: "option_strategy_create"), action: onCreateStrategy)
-                        .buttonStyle(.borderedProminent)
-                        .accessibilityIdentifier("strategies.emptyCreate")
+                    Button(action: onCreateStrategy) {
+                        HStack(spacing: 6) {
+                            Text("option_strategy_create")
+                            if !env.subscriptions.isSubscribed {
+                                ProBadge()
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("strategies.emptyCreate")
                 }
             }
         } else {

@@ -142,8 +142,8 @@
 "no_subscribtion_title" = "Free";
 
 /* Paywall feature list */
-"pro_feature_deposits_title" = "Unlimited Deposits";
-"pro_feature_deposits_desc" = "Create as many deposits as you want on every exchange.";
+"pro_feature_deposits_title" = "Unlimited Deposits for Futures";
+"pro_feature_deposits_desc" = "Any number of accounts per exchange";
 
 /* Trade journal */
 "journal_title" = "Trade Journal";
@@ -583,14 +583,12 @@
 "ladder_delete_confirm_message" = "The ladder will be deleted. The portfolio stays unchanged.";
 
 /* Paywall: benefits by instrument type */
-"paywall_section_futures" = "Futures";
-"paywall_section_bonds" = "Bonds";
-"pro_feature_analytics_title" = "Trade Analytics";
-"pro_feature_analytics_desc" = "Equity curve, win rate and average R across your trade journal.";
-"pro_feature_portfolios_title" = "Unlimited Portfolios";
-"pro_feature_portfolios_desc" = "Any number of bond portfolios — compare and experiment.";
-"pro_feature_strategies_title" = "Strategies";
-"pro_feature_strategies_desc" = "Build a portfolio with a strategy: the bond ladder — with more to come.";
+"pro_feature_analytics_title" = "Futures Trade Analytics";
+"pro_feature_analytics_desc" = "Equity curve, win rate, average R";
+"pro_feature_portfolios_title" = "Unlimited Bond Portfolios";
+"pro_feature_portfolios_desc" = "Compare and experiment";
+"pro_feature_strategies_title" = "Bond Strategies";
+"pro_feature_strategies_desc" = "The ladder — with more to come";
 
 /* Options tab — board */
 "options_search_prompt" = "Name or asset code";
@@ -711,6 +709,5 @@
 "option_strategy_whatif_footer" = "One volatility for every leg — a simplification. A model estimate (Black-76), not a guarantee.";
 "error_load_strategies" = "Couldn't load the strategies";
 "error_save_strategy" = "Couldn't save the strategy";
-"paywall_section_options" = "Options";
 "pro_feature_option_strategies_title" = "Option Strategies";
-"pro_feature_option_strategies_desc" = "The multi-leg constructor: payoff chart, breakevens and what-if scenarios.";
+"pro_feature_option_strategies_desc" = "Spreads and straddles with a payoff chart";

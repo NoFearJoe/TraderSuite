@@ -98,9 +98,10 @@ App          -> Features      @main, injects ModelContainer
   the `NotificationScheduling` seam. Tested in `FeaturesTests`/`ExchangeKitTests`.
 - Phase 6 (StoreKit 2 subscription + paywall gating): DONE — `SubscriptionStore`
   tracks the live entitlement over StoreKit 2 transactions; `SubscriptionView`
-  hosts the native paywall with benefits grouped by instrument type (Futures:
-  trade analytics + unlimited deposits; Bonds: unlimited portfolios +
-  strategies; Options: strategy constructor). FREE: watchlists, bond
+  hosts the native paywall; benefits are a flat card (tinted icon chip +
+  self-contained title + ONE-LINE pitch each, no section headers) — StoreKit
+  appends its own plan/subscribe/restore chrome below, so keep the marketing
+  content near ~350pt or it overflows small screens. FREE: watchlists, bond
   favorites, the journal, expiration notifications, and the options
   board/chain/card. PAID (`SubscriptionLimit`: 1 deposit/exchange, 1 bond
   portfolio): deposits, the PnL analytics gate, extra bond portfolios
@@ -111,7 +112,13 @@ App          -> Features      @main, injects ModelContainer
   these entry points gate INSIDE the action (log paywall_blocked + present
   `SubscriptionView`), not via the `proGated` overlay — in toolbars/swipe
   actions the overlay doesn't render, and as a second button in a Form row
-  the list's gesture arbitration delivers only long presses to it.
+  the list's gesture arbitration delivers only long presses to it. Locked
+  entry points are also MARKED visually (gates only intercept the tap):
+  `ProBadge` (orange PRO capsule) on prominent buttons/rows,
+  `.proTinted(locked)` (gold `Color.proGold` tint — corner badges get
+  CLIPPED by the toolbar button capsule) on icon-only toolbar buttons, and
+  duplicate swipe/context actions swap their icon to a crown — all in
+  `SubscriptionGate.swift`, shown only while the specific cap is hit.
 - Phase 7 (localization RU/EN, dark mode, macOS polish): DONE — RU + EN at full
   key parity (`App/{ru,en}.lproj/Localizable.strings`). CloudKit sync is ON
   (`PersistenceContainer.make(cloudKit: .automatic)`), signed with a Development

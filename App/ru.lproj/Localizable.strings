@@ -142,8 +142,8 @@
 "no_subscribtion_title" = "Бесплатная";
 
 /* Paywall feature list */
-"pro_feature_deposits_title" = "Безлимит депозитов";
-"pro_feature_deposits_desc" = "Создавайте сколько угодно депозитов на каждой бирже.";
+"pro_feature_deposits_title" = "Безлимит депозитов для фьючерсов";
+"pro_feature_deposits_desc" = "Сколько угодно счетов на каждой бирже";
 
 /* Trade journal */
 "journal_title" = "Журнал сделок";
@@ -583,14 +583,12 @@
 "ladder_delete_confirm_message" = "Лестница будет удалена. Портфель не изменится.";
 
 /* Paywall: benefits by instrument type */
-"paywall_section_futures" = "Фьючерсы";
-"paywall_section_bonds" = "Облигации";
-"pro_feature_analytics_title" = "Аналитика сделок";
-"pro_feature_analytics_desc" = "Кривая капитала, винрейт и средний R по журналу сделок.";
-"pro_feature_portfolios_title" = "Безлимит портфелей";
-"pro_feature_portfolios_desc" = "Сколько угодно портфелей облигаций — сравнивайте и экспериментируйте.";
-"pro_feature_strategies_title" = "Стратегии";
-"pro_feature_strategies_desc" = "Постройте портфель по стратегии: лестница облигаций — и дальше больше.";
+"pro_feature_analytics_title" = "Аналитика сделок по фьючерсам";
+"pro_feature_analytics_desc" = "Кривая капитала, винрейт, средний R";
+"pro_feature_portfolios_title" = "Безлимит портфелей облигаций";
+"pro_feature_portfolios_desc" = "Сравнивайте и экспериментируйте";
+"pro_feature_strategies_title" = "Стратегии облигаций";
+"pro_feature_strategies_desc" = "Стройте долгострочный капитал правильно";
 
 /* Options tab — board */
 "options_search_prompt" = "Название или код актива";
@@ -711,6 +709,5 @@
 "option_strategy_whatif_footer" = "Одна волатильность на все ноги — упрощение. Модельная оценка (Black-76), не гарантия.";
 "error_load_strategies" = "Не удалось загрузить стратегии";
 "error_save_strategy" = "Не удалось сохранить стратегию";
-"paywall_section_options" = "Опционы";
 "pro_feature_option_strategies_title" = "Стратегии опционов";
-"pro_feature_option_strategies_desc" = "Конструктор из нескольких ног: график выплаты, безубытки и сценарии «что если».";
+"pro_feature_option_strategies_desc" = "Спреды и стрэддлы с графиком выплаты";

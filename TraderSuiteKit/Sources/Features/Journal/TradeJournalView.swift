@@ -27,6 +27,7 @@ struct TradeJournalView: View {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink(value: HomeRoute.pnlChart(period)) {
                     Image(systemName: "chart.xyaxis.line")
+                        .proTinted(!env.subscriptions.isSubscribed)
                 }
                 .proGated(!env.subscriptions.isSubscribed, feature: .pnlChart)
                 .accessibilityLabel(Text("pnl_chart_title"))

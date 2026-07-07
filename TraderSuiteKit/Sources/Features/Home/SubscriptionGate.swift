@@ -52,3 +52,46 @@ extension View {
         modifier(ProGateModifier(isBlocked: isBlocked, feature: feature))
     }
 }
+
+// MARK: - Locked-state markers
+
+/// A compact "PRO" capsule marking a subscription-only entry point, so free
+/// users see the lock BEFORE tapping (the gates themselves only intercept the
+/// tap). Show it only while the feature is locked — pair with an `if` or the
+/// `proCrowned` helper below.
+struct ProBadge: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: "crown.fill")
+                .font(.system(size: 8, weight: .bold))
+            Text(verbatim: "PRO")
+                .font(.system(size: 10, weight: .heavy))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 7)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(Color.orange.gradient))
+        .accessibilityLabel(Text("section_subscription"))
+    }
+}
+
+extension View {
+    /// Gold tint marking a locked, subscription-only toolbar control — the
+    /// navbar counterpart of `ProBadge` (a corner badge doesn't fit there:
+    /// the button capsule clips anything outside its bounds). No-op when
+    /// unlocked.
+    @ViewBuilder
+    func proTinted(_ locked: Bool) -> some View {
+        if locked {
+            foregroundStyle(Color.proGold)
+        } else {
+            self
+        }
+    }
+}
+
+extension Color {
+    /// Metallic gold (#D4AF37) shared by the locked-state markers — pure
+    /// yellow washes out on the navbar's light background.
+    static let proGold = Color(red: 0.83, green: 0.69, blue: 0.22)
+}

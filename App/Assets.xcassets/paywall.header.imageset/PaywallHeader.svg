@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="393" height="260" viewBox="0 0 393 260">
+  <defs>
+    <radialGradient id="proGlow" cx="50%" cy="4%" r="78%">
+      <stop offset="0" stop-color="#2BE67A" stop-opacity="0.55"></stop>
+      <stop offset="0.5" stop-color="#1E9E58" stop-opacity="0.14"></stop>
+      <stop offset="1" stop-color="#2BE67A" stop-opacity="0"></stop>
+    </radialGradient>
+    <radialGradient id="proGlow2" cx="84%" cy="92%" r="58%">
+      <stop offset="0" stop-color="#39D9C0" stop-opacity="0.3"></stop>
+      <stop offset="1" stop-color="#39D9C0" stop-opacity="0"></stop>
+    </radialGradient>
+  </defs>
+  <rect width="393" height="260" fill="#0E1114"></rect>
+  <g stroke="#FFFFFF" stroke-opacity="0.045" stroke-width="1">
+    <path d="M49 0V260M98 0V260M147 0V260M196 0V260M245 0V260M294 0V260M343 0V260"></path>
+    <path d="M0 52H393M0 104H393M0 156H393M0 208H393"></path>
+  </g>
+  <rect width="393" height="260" fill="url(#proGlow)"></rect>
+  <rect width="393" height="260" fill="url(#proGlow2)"></rect>
+</svg>

@@ -29,6 +29,7 @@ struct DepositsListView: View {
                     }
                 } label: {
                     Label(String(localized: "action_add_deposit"), systemImage: "plus")
+                        .proTinted(isDepositLimitReached)
                 }
                 .proGated(isDepositLimitReached, feature: .deposits)
             }

@@ -63,6 +63,8 @@ struct BondPortfolioDetailView: View {
                     showDuplicateAlert = true
                 } label: {
                     Label("portfolios_duplicate", systemImage: "doc.on.doc")
+                        .proTinted(!env.subscriptions.isSubscribed
+                            && (model?.portfolioCount ?? 0) >= SubscriptionLimit.bondPortfolios)
                 }
                 .accessibilityIdentifier("portfolio.duplicate")
             }
@@ -232,6 +234,9 @@ private struct PortfolioContent: View {
                             .foregroundStyle(.secondary)
                         }
                         Spacer()
+                        if !env.subscriptions.isSubscribed {
+                            ProBadge()
+                        }
                         Image(systemName: "chevron.forward")
                             .font(.footnote)
                             .foregroundStyle(.tertiary)
@@ -256,7 +261,8 @@ private struct PortfolioContent: View {
                 toolButton(
                     "portfolio_strategies_button",
                     icon: "square.stack.3d.up",
-                    identifier: "portfolio.strategies"
+                    identifier: "portfolio.strategies",
+                    showsProBadge: !env.subscriptions.isSubscribed
                 ) {
                     guard requireStrategiesSubscription() else { return }
                     showStrategies = true
@@ -272,6 +278,7 @@ private struct PortfolioContent: View {
         _ titleKey: LocalizedStringKey,
         icon: String,
         identifier: String,
+        showsProBadge: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
@@ -284,6 +291,13 @@ private struct PortfolioContent: View {
                 .padding(.vertical, 6)
         }
         .buttonStyle(.borderedProminent)
+        .overlay(alignment: .topTrailing) {
+            if showsProBadge {
+                ProBadge()
+                    .offset(x: 6, y: -8)
+                    .allowsHitTesting(false)
+            }
+        }
         .accessibilityIdentifier(identifier)
     }
 
