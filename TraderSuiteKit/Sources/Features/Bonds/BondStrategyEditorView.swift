@@ -426,7 +426,7 @@ private struct EditorContent: View {
                     model.resetToPortfolio()
                 } label: {
                     Text("ladder_reset")
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity)
@@ -439,7 +439,7 @@ private struct EditorContent: View {
                     showApplyAlert = true
                 } label: {
                     Text("ladder_apply")
-                        .font(.subheadline)
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity)

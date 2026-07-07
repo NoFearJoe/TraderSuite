@@ -216,6 +216,7 @@ struct AveragingCalcView: View {
                     savedToJournal ? L("trade_saved") : L("action_save_trade"),
                     systemImage: savedToJournal ? "checkmark" : "book"
                 )
+                .fontWeight(.semibold)
                 .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)

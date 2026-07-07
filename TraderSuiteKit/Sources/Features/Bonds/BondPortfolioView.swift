@@ -330,7 +330,7 @@ private struct PortfolioContent: View {
                     ProBadge()
                 }
             }
-            .font(.subheadline)
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .minimumScaleFactor(0.5)

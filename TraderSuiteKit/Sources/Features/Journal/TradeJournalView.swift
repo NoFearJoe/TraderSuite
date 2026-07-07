@@ -300,6 +300,7 @@ private struct OpenTradeRow: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Button(String(localized: "action_close_trade"), action: onClose)
+                    .fontWeight(.semibold)
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
                     .controlSize(.small)

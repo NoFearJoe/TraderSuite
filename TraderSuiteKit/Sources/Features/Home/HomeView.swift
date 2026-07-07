@@ -461,14 +461,20 @@ private struct WatchlistRow: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("watchlistRow.open")
 
+            // Fixed per-line frames: the two SF glyphs have different
+            // intrinsic heights, and the shrink-to-fit titles scale
+            // differently — without the frames the captions of the paired
+            // buttons land on different baselines.
             Button(action: onAveraging) {
                 VStack(spacing: 3) {
                     Image(systemName: "arrow.triangle.merge")
                         .font(.system(size: 14, weight: .semibold))
+                        .frame(height: 16)
                     Text("averaging_title")
-                        .font(.system(size: 9, weight: .regular))
+                        .font(.system(size: 9, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                        .frame(height: 11)
                 }
                 .frame(height: 32)
             }
@@ -480,10 +486,12 @@ private struct WatchlistRow: View {
                 VStack(spacing: 3) {
                     Image(systemName: "function")
                         .font(.system(size: 14, weight: .semibold))
+                        .frame(height: 16)
                     Text("action_position_sizing")
-                        .font(.system(size: 9, weight: .regular))
+                        .font(.system(size: 9, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
+                        .frame(height: 11)
                 }
                 .frame(height: 32)
             }

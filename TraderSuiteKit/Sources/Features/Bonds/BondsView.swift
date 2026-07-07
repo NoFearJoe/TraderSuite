@@ -509,6 +509,7 @@ private struct BondsContent: View {
                     Text("portfolios_empty_description")
                 } actions: {
                     Button(String(localized: "portfolios_create_title"), action: onCreatePortfolio)
+                        .fontWeight(.semibold)
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("portfolios.emptyCreate")
                 }

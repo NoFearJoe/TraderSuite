@@ -212,6 +212,7 @@ private struct OptionsContent: View {
                     Button(String(localized: "action_retry")) {
                         Task { await model.load(exchange: exchange, force: true) }
                     }
+                    .fontWeight(.semibold)
                     .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("options.retry")
                 }
@@ -267,6 +268,7 @@ private struct OptionsContent: View {
                     Button(action: onCreateStrategy) {
                         HStack(spacing: 6) {
                             Text("option_strategy_create")
+                                .fontWeight(.semibold)
                             if !env.subscriptions.isSubscribed {
                                 ProBadge()
                             }
