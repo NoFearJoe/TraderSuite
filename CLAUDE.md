@@ -135,8 +135,17 @@ App          -> Features      @main, injects ModelContainer
   ISS (`MoexBondParsing`/`MoexOptionParsing`).
 - Navigation: asset-class tabs (`AppTab` + persisted `Router` in `AppEnvironment`,
   `RootView` = TabView). Home tab = future widget dashboard (placeholder, hosts
-  Settings); each asset class keeps its own journal (futures journal stays in
-  the futures tab toolbar).
+  Settings); each asset class keeps its own journal. The futures tab is
+  segmented "Отслеживаемые | Журнал сделок" (`FuturesSegment`,
+  `futures.segment`; the journal renders as `TradeJournalSections` inside
+  the tab's single stable List; its close sheet and the subscription gate
+  live on `HomeView`). The P&L chart entry is a ROW right under the
+  journal's stats section (gated inside the host's action + `ProBadge`),
+  not a toolbar button; the period filter is a titled, carded section so it
+  doesn't read as a second page switcher. Deposits are pushed from the
+  futures navbar's LEADING labeled button ("Депозиты", `HomeRoute.deposits`)
+  — NOT from Settings (removed 2026-07-07: deposits are the calculators'
+  input, not a setting).
 - Bonds tab UI: DONE — `BondsView` (tracked list; search rows OPEN the card,
   the trailing "+" adds (favorites are free-unlimited); sort menu:
   name/coupon/maturity) and `BondDetailView` (price typed in currency by
@@ -246,7 +255,7 @@ App          -> Features      @main, injects ModelContainer
   leg (money readouts work offline); money = points × that snapshot.
 - Trade journal: DONE — a valid sizing saves from the lot calculator as an open
   `TradeEntity` (snapshotting minStep/stepPrice/commission so closing works
-  offline and survives rollover); the journal screen (book icon on Home) closes
+  offline and survives rollover); the journal segment on the futures tab closes
   trades by exit price via pure `Core.TradePerformance` (P/L incl. round-trip
   commission, R-multiple) and shows per-exchange stats (winrate, total result,
   average R) in `TradeJournalViewModel`. The journal is unlimited on the free

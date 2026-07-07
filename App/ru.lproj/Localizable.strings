@@ -3,8 +3,10 @@
 
 /* HomeView */
 "watchlist_title" = "Фьючерсы";
+"futures_segment_watchlist" = "Отслеживаемые";
+"futures_segment_journal" = "Журнал сделок";
 "settings_title" = "Настройки";
-"search_futures_prompt" = "Поиск фьючерсов";
+"search_futures_prompt" = "Название или код контракта";
 "empty_watchlist_title" = "Список пуст";
 "empty_watchlist_description" = "Чтобы добавить фьючерс в список, воспользуйтесь полем поиска.";
 "search_empty_prompt" = "Введите название фьючерса или его идентификатор";

@@ -71,14 +71,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                NavigationLink {
-                    DepositsListView()
-                } label: {
-                    Label(String(localized: "deposits_title"), systemImage: "banknote.fill")
-                }
-            }
-
+            // Deposits moved to the futures tab's navbar — they are the
+            // calculators' input, not an app setting.
             Section {
                 Button {
                     env.analytics.log(.paywallShown, [.source: AnalyticsSource.settings.rawValue])

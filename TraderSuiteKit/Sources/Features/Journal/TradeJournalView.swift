@@ -2,99 +2,77 @@ import SwiftUI
 import Core
 import Persistence
 
-/// Trade journal for the currently selected exchange: aggregate statistics over
-/// closed trades, the open trades (closable with an exit price), and the closed
-/// ones with their money result and R-multiple. Pushed from the home toolbar.
-struct TradeJournalView: View {
+/// The journal segment of the futures tab: the period filter, aggregate
+/// statistics over closed trades, the open trades (closable with an exit
+/// price) and the closed ones with their money result and R-multiple.
+/// Rendered as SECTIONS inside the tab's single stable List (see the
+/// searchable/nav-bar gotcha); the close sheet and the P&L toolbar entry
+/// live on the host screen (`HomeView`).
+struct TradeJournalSections: View {
     @Environment(AppEnvironment.self) private var env
-    @State private var model: TradeJournalViewModel?
-    @State private var closingTrade: TradeEntity?
-    @State private var period: JournalPeriod = .all
+    let model: TradeJournalViewModel
+    @Binding var period: JournalPeriod
+    /// An open trade asked to be closed — the host presents the sheet.
+    let onClose: (TradeEntity) -> Void
+    /// The P&L chart row was tapped — the host gates the subscription and pushes.
+    let onOpenChart: () -> Void
 
     var body: some View {
-        Group {
-            if let model {
-                content(model)
-            } else {
-                ProgressView()
-            }
-        }
-        .navigationTitle(Text("journal_title"))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: HomeRoute.pnlChart(period)) {
-                    Image(systemName: "chart.xyaxis.line")
-                        .proTinted(!env.subscriptions.isSubscribed)
-                }
-                .proGated(!env.subscriptions.isSubscribed, feature: .pnlChart)
-                .accessibilityLabel(Text("pnl_chart_title"))
-                .accessibilityIdentifier("journal.pnlChart")
-            }
-        }
-        .sheet(item: $closingTrade) { trade in
-            if let model {
-                TradeCloseSheet(model: model, trade: trade)
-            }
-        }
-        .trackScreen(.journal)
-        .task { if model == nil { model = TradeJournalViewModel(store: env.trades) } }
-    }
-
-    @ViewBuilder
-    private func content(_ model: TradeJournalViewModel) -> some View {
         if model.count(for: env.selectedExchange) == 0 {
-            ContentUnavailableView {
-                Label(String(localized: "empty_journal_title"), systemImage: "book")
-            } description: {
-                Text("empty_journal_description")
+            emptyStateSection {
+                ContentUnavailableView {
+                    Label(String(localized: "empty_journal_title"), systemImage: "book")
+                } description: {
+                    Text("empty_journal_description")
+                }
             }
         } else {
-            // The filter row stays visible while a period comes up empty, so the
-            // user can always switch back to a wider window.
-            VStack(spacing: 0) {
+            // The filter row stays visible while a period comes up empty, so
+            // the user can always switch back to a wider window. A titled,
+            // carded section — a second chrome-less segmented control would
+            // read as another page switcher.
+            Section {
                 JournalPeriodPicker(period: $period)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
-                periodContent(model)
+            } header: {
+                Text("journal_period_label")
             }
+            periodSections
         }
     }
 
     @ViewBuilder
-    private func periodContent(_ model: TradeJournalViewModel) -> some View {
+    private var periodSections: some View {
         let open = model.openTrades(for: env.selectedExchange, period: period)
         let closed = model.closedTrades(for: env.selectedExchange, period: period)
         if open.isEmpty && closed.isEmpty {
-            ContentUnavailableView(
-                String(localized: "journal_period_empty"),
-                systemImage: "calendar.badge.exclamationmark"
-            )
+            emptyStateSection {
+                ContentUnavailableView(
+                    String(localized: "journal_period_empty"),
+                    systemImage: "calendar.badge.exclamationmark"
+                )
+            }
         } else {
-            List {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
-                }
-                if let stats = model.stats(for: env.selectedExchange, period: period) {
-                    statsSection(stats)
-                }
-                if !open.isEmpty {
-                    Section(String(localized: "section_open_trades")) {
-                        ForEach(open) { trade in
-                            OpenTradeRow(trade: trade) { closingTrade = trade }
-                        }
-                        .onDelete { offsets in delete(offsets, in: open, model: model) }
+            if let error = model.errorMessage {
+                Section { Text(error).foregroundStyle(.red).font(.footnote) }
+            }
+            if let stats = model.stats(for: env.selectedExchange, period: period) {
+                statsSection(stats)
+                chartSection
+            }
+            if !open.isEmpty {
+                Section(String(localized: "section_open_trades")) {
+                    ForEach(open) { trade in
+                        OpenTradeRow(trade: trade) { onClose(trade) }
                     }
+                    .onDelete { offsets in delete(offsets, in: open) }
                 }
-                if !closed.isEmpty {
-                    Section(String(localized: "section_closed_trades")) {
-                        ForEach(closed) { trade in
-                            ClosedTradeRow(trade: trade)
-                        }
-                        .onDelete { offsets in delete(offsets, in: closed, model: model) }
+            }
+            if !closed.isEmpty {
+                Section(String(localized: "section_closed_trades")) {
+                    ForEach(closed) { trade in
+                        ClosedTradeRow(trade: trade)
                     }
+                    .onDelete { offsets in delete(offsets, in: closed) }
                 }
             }
         }
@@ -124,10 +102,49 @@ struct TradeJournalView: View {
         }
     }
 
-    private func delete(_ offsets: IndexSet, in displayed: [TradeEntity], model: TradeJournalViewModel) {
+    /// Entry to the P&L chart, right under the statistics it expands on.
+    /// Subscription-gated by the HOST inside the action (no `proGated`
+    /// overlay on list rows — the gesture gotcha); the badge shows the lock.
+    private var chartSection: some View {
+        Section {
+            Button(action: onOpenChart) {
+                HStack {
+                    Label {
+                        Text("pnl_chart_title")
+                            .foregroundStyle(Color.primary)
+                    } icon: {
+                        Image(systemName: "chart.xyaxis.line")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    Spacer()
+                    if !env.subscriptions.isSubscribed {
+                        ProBadge()
+                    }
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("journal.pnlChart")
+        }
+    }
+
+    private func delete(_ offsets: IndexSet, in displayed: [TradeEntity]) {
         for index in offsets where displayed.indices.contains(index) {
             model.delete(displayed[index])
             env.analytics.log(.tradeDeleted, [.exchange: env.selectedExchange.rawValue])
+        }
+    }
+
+    private func emptyStateSection(@ViewBuilder _ content: () -> some View) -> some View {
+        Section {
+            content()
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 48)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
         }
     }
 }
@@ -172,17 +189,19 @@ private struct TradeRowHeader: View {
         HStack(spacing: 8) {
             Text(InstrumentArtwork.displayName(forFamily: trade.family))
                 .font(.headline)
-            Text(trade.tradeDirection == .long
-                ? String(localized: "trade_direction_buy")
-                : String(localized: "trade_direction_sell"))
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(
-                    (trade.tradeDirection == .long ? Color.green : Color.red).opacity(0.15),
-                    in: Capsule()
-                )
-                .foregroundStyle(trade.tradeDirection == .long ? .green : .red)
+            // Muted direction tag: a small colored dot carries the buy/sell
+            // signal, the text stays gray — a full colored capsule shouted
+            // over the row's actual accent (the money result).
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(trade.tradeDirection == .long ? Color.green : Color.red)
+                    .frame(width: 6, height: 6)
+                Text(trade.tradeDirection == .long
+                    ? String(localized: "trade_direction_buy")
+                    : String(localized: "trade_direction_sell"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             Text(trade.symbol)
                 .font(.subheadline)
@@ -191,9 +210,11 @@ private struct TradeRowHeader: View {
     }
 }
 
-/// A price in a journal row, prefixed with a small colored icon that says which
-/// price it is: entry (blue arrow), stop-loss (red stop sign) or exit
-/// (checkered flag). Keeps open and closed rows visually distinguishable.
+/// A price in a journal row, prefixed with a small icon that says which price
+/// it is: entry (arrow), stop-loss (stop sign) or exit (checkered flag).
+/// Deliberately MUTED — outline glyphs in the same gray as the price, so the
+/// distinctive shapes still label the numbers without adding a third color to
+/// the row (the money result should be the only accent).
 private struct PriceTag: View {
     enum Kind {
         case entry, stop, exit
@@ -201,16 +222,8 @@ private struct PriceTag: View {
         var icon: String {
             switch self {
             case .entry: return "arrow.right.circle.fill"
-            case .stop: return "octagon.fill"
-            case .exit: return "flag.checkered.circle.fill"
-            }
-        }
-
-        var tint: Color {
-            switch self {
-            case .entry: return .blue
-            case .stop: return .red
-            case .exit: return .indigo
+            case .stop: return "hand.raised.fill"
+            case .exit: return "flag.checkered"
             }
         }
 
@@ -219,6 +232,14 @@ private struct PriceTag: View {
             case .entry: return "field_entry_price"
             case .stop: return "field_stop_loss_price"
             case .exit: return "field_exit_price"
+            }
+        }
+        
+        var tint: Color {
+            switch self {
+            case .entry: return .blue
+            case .stop: return .red
+            case .exit: return .indigo
             }
         }
     }
@@ -230,10 +251,10 @@ private struct PriceTag: View {
         HStack(spacing: 3) {
             Image(systemName: kind.icon)
                 .font(.caption)
-                .foregroundStyle(kind.tint)
+                .foregroundStyle(kind.tint.opacity(0.5))
             Text(formatDecimal(price))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.primary)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(L(kind.titleKey)) \(formatDecimal(price))")
@@ -325,7 +346,7 @@ private struct ClosedTradeRow: View {
 
 /// Asks for the exit price and shows the live money result (commission included)
 /// before persisting the close.
-private struct TradeCloseSheet: View {
+struct TradeCloseSheet: View {
     @Environment(AppEnvironment.self) private var env
     @Environment(\.dismiss) private var dismiss
     let model: TradeJournalViewModel
@@ -425,8 +446,17 @@ func profitColor(_ value: Decimal) -> Color {
 }
 
 #Preview {
+    @Previewable @State var period: JournalPeriod = .all
+    let env = AppEnvironment.inMemory()
     NavigationStack {
-        TradeJournalView()
+        List {
+            TradeJournalSections(
+                model: TradeJournalViewModel(store: env.trades),
+                period: $period,
+                onClose: { _ in },
+                onOpenChart: {}
+            )
+        }
     }
-    .environment(AppEnvironment.inMemory())
+    .environment(env)
 }

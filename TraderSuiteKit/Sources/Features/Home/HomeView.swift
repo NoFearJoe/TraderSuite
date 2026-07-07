@@ -2,31 +2,54 @@ import SwiftUI
 import ExchangeKit
 import Persistence
 
-/// The app's single root screen:
-/// - a settings button (top-left) and an exchange selector (top-right);
-/// - the watchlist list for the selected exchange (or a placeholder when empty);
-/// - a native bottom search field to find and add instruments.
+/// The two faces of the futures tab: the watchlist and its trade journal.
+enum FuturesSegment: String {
+    case watchlist
+    case journal
+}
+
+/// The futures tab, split into two segments (watchlist | trade journal):
+/// - a deposits button (top-left) and an exchange selector (top-right);
+/// - the watchlist for the selected exchange with a native search to add
+///   instruments, or the journal (stats, open/closed trades);
+/// - the P&L chart toolbar entry appears with the journal segment.
 ///
-/// Destinations it pushes (settings, instrument info, lot/averaging calculators)
-/// are resolved in `destination(_:model:)` below.
+/// Destinations it pushes (deposits, instrument info, lot/averaging
+/// calculators, P&L chart) are resolved in `destination(_:model:)` below.
 struct HomeView: View {
     @Environment(AppEnvironment.self) private var env
     @State private var model: WatchlistViewModel?
+    @State private var journalModel: TradeJournalViewModel?
     @State private var query = ""
     @State private var path = NavigationPath()
+    @State private var journalPeriod: JournalPeriod = .all
+    @State private var closingTrade: TradeEntity?
+    @State private var showPaywall = false
+    @AppStorage("futures.segment") private var segmentRaw = FuturesSegment.watchlist.rawValue
+
+    private var segment: FuturesSegment {
+        FuturesSegment(rawValue: segmentRaw) ?? .watchlist
+    }
 
     var body: some View {
         @Bindable var env = env
         NavigationStack(path: $path) {
             Group {
-                if let model {
+                if let model, let journalModel {
                     HomeContent(
                         model: model,
+                        journalModel: journalModel,
                         query: query,
                         exchange: env.selectedExchange,
+                        segmentRaw: $segmentRaw,
+                        journalPeriod: $journalPeriod,
                         path: $path,
-                        onClearSearch: { query = "" }
+                        onClearSearch: { query = "" },
+                        onCloseTrade: { closingTrade = $0 },
+                        onOpenChart: openChart
                     )
+                    // Fresh trades on return from the calculators.
+                    .onAppear { journalModel.reload() }
                 } else {
                     ProgressView()
                 }
@@ -37,13 +60,18 @@ struct HomeView: View {
             #endif
             .toolbar {
                 // Settings moved to the dashboard tab (`RootView.DashboardTab`);
-                // the futures journal stays here — each asset class owns its journal.
-                ToolbarItem(placement: settingsPlacement) {
-                    NavigationLink(value: HomeRoute.journal) {
-                        Image(systemName: "book")
+                // deposits live here — they are the calculators' input.
+                ToolbarItem(placement: leadingPlacement) {
+                    NavigationLink(value: HomeRoute.deposits) {
+                        // An explicit HStack, not a Label: the toolbar forces
+                        // Labels down to icon-only.
+                        HStack(spacing: 5) {
+                            Image(systemName: "wallet.bifold")
+                            Text("deposits_title")
+                        }
                     }
-                    .accessibilityLabel(Text("journal_title"))
-                    .accessibilityIdentifier("home.journal")
+                    .accessibilityLabel(Text("deposits_title"))
+                    .accessibilityIdentifier("home.deposits")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     ExchangeMenu(selected: $env.selectedExchange)
@@ -64,11 +92,41 @@ struct HomeView: View {
                 env.analytics.log(.exchangeSelected, [.exchange: newValue.rawValue])
                 Task { await model?.search(query, exchange: env.selectedExchange) }
             }
+            .onChange(of: segmentRaw) { _, raw in
+                if raw == FuturesSegment.journal.rawValue {
+                    env.analytics.screen(.journal)
+                }
+            }
+        }
+        .sheet(item: $closingTrade) { trade in
+            if let journalModel {
+                TradeCloseSheet(model: journalModel, trade: trade)
+            }
+        }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionView()
+                .onAppear {
+                    env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
+                }
         }
         .trackScreen(.home)
         .task { await start() }
         .task { await env.subscriptions.start() }
         .onAppear { UITestMode.writeMarker("start") } // video: recording begins here
+    }
+
+    /// The P&L chart is subscription-only; the row in the journal's stats
+    /// area gates INSIDE the action (Phase 6 rule — no `proGated` overlay on
+    /// list rows).
+    private func openChart() {
+        guard env.subscriptions.isSubscribed else {
+            env.analytics.log(.paywallBlocked, [
+                .feature: AnalyticsFeature.pnlChart.rawValue,
+            ])
+            showPaywall = true
+            return
+        }
+        path.append(HomeRoute.pnlChart(journalPeriod))
     }
 
     // MARK: Lifecycle
@@ -80,6 +138,9 @@ struct HomeView: View {
                 registry: env.registry,
                 scheduler: env.notificationScheduler
             )
+        }
+        if journalModel == nil {
+            journalModel = TradeJournalViewModel(store: env.trades)
         }
         guard let model else { return }
         // Notification permission is requested lazily when the user opens the
@@ -96,8 +157,8 @@ struct HomeView: View {
     @ViewBuilder
     private func destination(_ route: HomeRoute, model: WatchlistViewModel?) -> some View {
         switch route {
-        case .journal:
-            TradeJournalView()
+        case .deposits:
+            DepositsListView()
         case .pnlChart(let period):
             PnLChartView(initialPeriod: period)
         case .info(let detail):
@@ -113,7 +174,7 @@ struct HomeView: View {
         }
     }
 
-    private var settingsPlacement: ToolbarItemPlacement {
+    private var leadingPlacement: ToolbarItemPlacement {
         #if os(iOS)
         .topBarLeading
         #else
@@ -125,7 +186,7 @@ struct HomeView: View {
 /// Navigation targets reachable from the futures tab.
 /// (Settings is pushed from the dashboard tab, not from here.)
 enum HomeRoute: Hashable {
-    case journal
+    case deposits
     case pnlChart(JournalPeriod)
     case info(InstrumentDetail)
     case calc(InstrumentDetail)
@@ -134,51 +195,102 @@ enum HomeRoute: Hashable {
 
 // MARK: - Content
 
-/// Switches between the watchlist list and search results based on the live
-/// search state. Lives in its own view so it can read `\.isSearching`, which is
-/// only published to descendants of the `.searchable` container.
+/// ONE stable List hosts every state (segments, watchlist, journal, search) —
+/// swapping the root container under `.searchable` breaks the large-title
+/// state machine (see the identical fix in `BondsView`/`OptionsView`). While
+/// search is active the results show regardless of the segment. Lives in its
+/// own view so it can read `\.isSearching`, which is only published to
+/// descendants of the `.searchable` container.
 private struct HomeContent: View {
     @Environment(\.isSearching) private var isSearchActive
     @Environment(AppEnvironment.self) private var env
     let model: WatchlistViewModel
+    let journalModel: TradeJournalViewModel
     let query: String
     let exchange: ExchangeID
+    @Binding var segmentRaw: String
+    @Binding var journalPeriod: JournalPeriod
     @Binding var path: NavigationPath
     let onClearSearch: () -> Void
+    let onCloseTrade: (TradeEntity) -> Void
+    let onOpenChart: () -> Void
+
+    private var segment: FuturesSegment {
+        FuturesSegment(rawValue: segmentRaw) ?? .watchlist
+    }
 
     var body: some View {
-        if isSearchActive {
-            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+        List {
+            if isSearchActive {
+                searchSections
+            } else {
+                segmentSection
+                switch segment {
+                case .watchlist:
+                    watchlistSections
+                case .journal:
+                    TradeJournalSections(
+                        model: journalModel,
+                        period: $journalPeriod,
+                        onClose: onCloseTrade,
+                        onOpenChart: onOpenChart
+                    )
+                }
+            }
+        }
+    }
+
+    private var segmentSection: some View {
+        Section {
+            Picker(String(localized: "watchlist_title"), selection: $segmentRaw) {
+                Text("futures_segment_watchlist").tag(FuturesSegment.watchlist.rawValue)
+                Text("futures_segment_journal").tag(FuturesSegment.journal.rawValue)
+            }
+            .pickerStyle(.segmented)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .accessibilityIdentifier("futures.segment")
+        }
+    }
+
+    // MARK: Search
+
+    @ViewBuilder
+    private var searchSections: some View {
+        if query.trimmingCharacters(in: .whitespaces).isEmpty {
+            emptyStateSection {
                 ContentUnavailableView(
                     String(localized: "search_empty_prompt"),
                     systemImage: "magnifyingglass"
                 )
-            } else {
-                SearchResultsList(model: model, exchange: exchange, onAdded: onClearSearch)
             }
         } else {
-            watchlistList
+            SearchResultsSections(model: model, exchange: exchange, onAdded: onClearSearch)
         }
     }
+
+    // MARK: Watchlist
 
     private var exchangeWatchlist: [WatchlistEntity] {
         model.watchlist.filter { $0.exchangeIDRaw == exchange.rawValue }
     }
 
     @ViewBuilder
-    private var watchlistList: some View {
+    private var watchlistSections: some View {
         let items = exchangeWatchlist
+        if let error = model.errorMessage {
+            Section { Text(error).foregroundStyle(.red).font(.footnote) }
+        }
         if items.isEmpty {
-            ContentUnavailableView {
-                Label(String(localized: "empty_watchlist_title"), systemImage: "star")
-            } description: {
-                Text("empty_watchlist_description")
+            emptyStateSection {
+                ContentUnavailableView {
+                    Label(String(localized: "empty_watchlist_title"), systemImage: "star")
+                } description: {
+                    Text("empty_watchlist_description")
+                }
             }
         } else {
-            List {
-                if let error = model.errorMessage {
-                    Section { Text(error).foregroundStyle(.red).font(.footnote) }
-                }
+            Section {
                 ForEach(items) { watchlist in
                     WatchlistRow(
                         watchlist: watchlist,
@@ -209,6 +321,18 @@ private struct HomeContent: View {
         if let detail = InstrumentDetail(watchlist: watchlist) {
             path.append(route(detail))
         }
+    }
+}
+
+/// A full-width chrome-less row hosting an empty-state placeholder inside the
+/// tab's single List.
+private func emptyStateSection(@ViewBuilder _ content: () -> some View) -> some View {
+    Section {
+        content()
+            .frame(maxWidth: .infinity, alignment: .center)
+            .padding(.vertical, 48)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 }
 
@@ -393,10 +517,11 @@ private struct InstrumentGroup: Identifiable {
     }
 }
 
-/// Search results grouped by instrument. Each group is one section: a header
-/// naming the instrument (does nothing when tapped) and a row per contract,
-/// sorted by expiration. Tapping a contract adds it to watchlist.
-private struct SearchResultsList: View {
+/// Search results grouped by instrument, rendered as SECTIONS of the tab's
+/// single List. Each group is one section: a header naming the instrument
+/// (does nothing when tapped) and a row per contract, sorted by expiration.
+/// Tapping a contract adds it to watchlist.
+private struct SearchResultsSections: View {
     /// How many contracts a group shows before the user expands it.
     private static let collapsedLimit = 2
 
@@ -423,24 +548,20 @@ private struct SearchResultsList: View {
     }
 
     var body: some View {
-        Group {
-            if model.isSearching {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if groups.isEmpty {
-                ContentUnavailableView.search
-            } else {
-                List {
-                    ForEach(groups) { group in
-                        Section {
-                            ForEach(visibleContracts(group), id: \.symbol) { contract in
-                                Button { add(contract) } label: { contractRow(contract) }
-                                    .buttonStyle(.plain)
-                                    .accessibilityIdentifier("searchResult.\(contract.symbol)")
-                            }
-                        } header: {
-                            header(group)
-                        }
+        if model.isSearching {
+            emptyStateSection { ProgressView() }
+        } else if groups.isEmpty {
+            emptyStateSection { ContentUnavailableView.search }
+        } else {
+            ForEach(groups) { group in
+                Section {
+                    ForEach(visibleContracts(group), id: \.symbol) { contract in
+                        Button { add(contract) } label: { contractRow(contract) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("searchResult.\(contract.symbol)")
                     }
+                } header: {
+                    header(group)
                 }
             }
         }
