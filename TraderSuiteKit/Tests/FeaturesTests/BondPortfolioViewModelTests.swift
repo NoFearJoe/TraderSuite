@@ -105,7 +105,9 @@ struct BondPortfolioViewModelTests {
     private func makeModel(registry: ExchangeRegistry = ExchangeRegistry()) -> BondPortfolioViewModel {
         BondPortfolioViewModel(
             portfolio: portfolio, store: store, bondStore: bondStore,
-            ladderStore: ladderStore, registry: registry
+            ladderStore: ladderStore,
+            strategyStore: BondStrategyStore(context: container.mainContext),
+            registry: registry
         )
     }
 

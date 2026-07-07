@@ -67,7 +67,8 @@ public struct PortfolioStore {
         return copy
     }
 
-    /// Deletes the portfolio together with its positions and its ladder.
+    /// Deletes the portfolio together with its positions and its strategies
+    /// (the ladder and the bucket strategies).
     public func deletePortfolio(_ portfolio: BondPortfolioEntity) throws {
         for position in try positions(in: portfolio.id) {
             context.delete(position)
@@ -78,6 +79,12 @@ public struct PortfolioStore {
         ))
         for ladder in ladders {
             context.delete(ladder)
+        }
+        let strategies = try context.fetch(FetchDescriptor<BondStrategyEntity>(
+            predicate: #Predicate { $0.portfolioID == portfolioID }
+        ))
+        for strategy in strategies {
+            context.delete(strategy)
         }
         context.delete(portfolio)
         try context.save()

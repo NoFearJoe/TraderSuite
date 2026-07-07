@@ -112,12 +112,20 @@ public final class BondPortfolioViewModel {
     private let store: PortfolioStore
     private let bondStore: BondStore
     private let ladderStore: LadderStore
+    private let strategyStore: BondStrategyStore
     private let registry: ExchangeRegistry
     public let portfolio: BondPortfolioEntity
     public let exchange: ExchangeID
 
     /// The portfolio's ladder, if built (one per portfolio).
     public private(set) var ladder: BondLadderEntity?
+    /// The portfolio's bucket strategies (bullet/barbell/income), if built.
+    public private(set) var strategies: [BondStrategyEntity] = []
+
+    /// The portfolio's strategy of one kind, if built.
+    func strategy(of kind: BondStrategyKind) -> BondStrategyEntity? {
+        strategies.first { $0.kindRaw == kind.rawValue }
+    }
 
     /// Current positions (quantity > 0 survives reloads; 0 is cleaned up).
     public private(set) var positions: [BondPositionEntity] = []
@@ -134,12 +142,14 @@ public final class BondPortfolioViewModel {
         store: PortfolioStore,
         bondStore: BondStore,
         ladderStore: LadderStore,
+        strategyStore: BondStrategyStore,
         registry: ExchangeRegistry
     ) {
         self.portfolio = portfolio
         self.store = store
         self.bondStore = bondStore
         self.ladderStore = ladderStore
+        self.strategyStore = strategyStore
         self.registry = registry
         self.exchange = ExchangeID(rawValue: portfolio.exchangeIDRaw) ?? .moex
         reload()
@@ -148,17 +158,22 @@ public final class BondPortfolioViewModel {
     public func reload() {
         do {
             ladder = try? ladderStore.ladder(forPortfolio: portfolio.id)
+            strategies = (try? strategyStore.strategies(forPortfolio: portfolio.id)) ?? []
             // Positions cleared to zero leave now; cache rows nobody
             // references anymore go with them.
             for stale in try store.positions(in: portfolio.id) where stale.quantity == 0 {
                 try? store.deletePosition(stale)
             }
             positions = try store.positions(in: portfolio.id)
-            // Keep cache rows referenced by positions AND by any ladder's
-            // rungs — ladder drafts hold bonds before they are applied.
+            // Keep cache rows referenced by positions AND by any strategy
+            // draft (ladder rungs, bucket strategies) — drafts hold bonds
+            // before they are applied.
             var keep = (try? store.positionSymbols(forExchange: exchange.rawValue)) ?? []
             for ladder in (try? ladderStore.all(forExchange: exchange.rawValue)) ?? [] {
                 keep.formUnion(ladder.rungSymbols)
+            }
+            for strategy in (try? strategyStore.all(forExchange: exchange.rawValue)) ?? [] {
+                keep.formUnion(strategy.bucketSymbols)
             }
             try? bondStore.purgeOrphans(exchangeIDRaw: exchange.rawValue, keepingSymbols: keep)
             for position in positions {

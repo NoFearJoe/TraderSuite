@@ -585,6 +585,47 @@
 "ladder_delete_confirm_title" = "Delete the Strategy?";
 "ladder_delete_confirm_message" = "The ladder will be deleted. The portfolio stays unchanged.";
 
+/* Bucket strategies (bullet / barbell / income) */
+"strategy_bullet_title" = "Bullet";
+"strategy_bullet_subtitle" = "All maturities around one target date";
+"strategy_bullet_info" = "The bullet strategy builds a portfolio of bonds maturing around a single date — say, a home purchase or tuition. Set the target date and tolerance, add bonds maturing within the window, and the budget splits evenly between them. Edits never touch the portfolio until you tap \"Apply to portfolio\".";
+"strategy_barbell_title" = "Barbell";
+"strategy_barbell_subtitle" = "Short + long ends, skipping the middle";
+"strategy_barbell_info" = "The barbell strategy splits the budget between short bonds (liquidity, rate protection) and long bonds (extra yield), skipping the middle maturities. Tune the split and the term bounds; each bucket picks bonds from a pre-filtered list. Edits never touch the portfolio until \"Apply to portfolio\".";
+"strategy_income_title" = "Monthly Income";
+"strategy_income_subtitle" = "Coupons every month, like a paycheck";
+"strategy_income_info" = "The strategy picks bonds so coupons arrive every month. The month grid shows the coverage: add bonds manually or tap \"Auto-pick\" — the open months get covered by bonds with a matching coupon schedule. The budget splits evenly between the bonds. Future coupon months are an estimate from the current schedule.";
+"strategy_row_bonds_format" = "Bonds: %d";
+"strategy_bullet_target" = "Target date";
+"strategy_bullet_window_format" = "Tolerance: ±%d mo.";
+"strategy_bullet_params_footer" = "The bucket accepts bonds maturing within the tolerance of the target date.";
+"strategy_barbell_share_format" = "Short %d %% · Long %d %%";
+"strategy_barbell_short_format" = "Short: up to %d years";
+"strategy_barbell_long_format" = "Long: from %d years";
+"strategy_barbell_params_footer" = "The budget splits between the buckets in the chosen proportion; the terms bound the buckets.";
+"strategy_bucket_bullet" = "Bonds at the target";
+"strategy_bucket_short_format" = "Short · up to %d years";
+"strategy_bucket_long_format" = "Long · from %d years";
+"strategy_bucket_income" = "Bonds";
+"strategy_add_bond" = "Add Bond";
+"strategy_price_field" = "Purchase price, %@";
+"strategy_picker_empty" = "No matching bonds — adjust the strategy parameters";
+"strategy_income_coverage" = "Month Coverage";
+"strategy_income_coverage_footer" = "Highlighted months receive coupons from the selected bonds. Future coupon months are an estimate.";
+"strategy_income_coverage_full" = "All 12 months are covered by coupons.";
+"strategy_income_autofill" = "Auto-pick";
+"strategy_income_autofill_loading" = "Picking bonds…";
+"strategy_unassigned_section" = "Outside the buckets";
+"strategy_unassigned_footer" = "These portfolio bonds fit no bucket and take no part in the strategy.";
+"strategy_allocation_section" = "Allocation";
+"strategy_allocation_footer" = "Each bucket's budget splits evenly between its bonds; quantities round down to whole pieces.";
+"strategy_apply_confirm_message" = "The portfolio's positions will match the strategy: quantities follow the budget allocation.";
+"strategy_apply_empty_format" = "Note: empty buckets — %d. Their budget share stays uninvested.";
+"strategy_delete_confirm_message" = "The strategy will be deleted. The portfolio stays unchanged.";
+"strategy_replace_title" = "Replace the Strategy?";
+"strategy_replace_message" = "A portfolio follows one strategy. The current one will be deleted — the portfolio itself stays unchanged.";
+"strategy_replace_confirm" = "Replace";
+
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Futures Trade Analytics";
 "pro_feature_analytics_desc" = "Equity curve, win rate, average R";

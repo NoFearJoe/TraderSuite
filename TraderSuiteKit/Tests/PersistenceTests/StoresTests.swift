@@ -273,9 +273,58 @@ struct ContainerTests {
     @Test("In-memory container builds with the full schema")
     func buildsInMemory() throws {
         let container = try PersistenceContainer.make(inMemory: true)
-        #expect(PersistenceContainer.schema.entities.count == 10)
+        #expect(PersistenceContainer.schema.entities.count == 11)
         let store = DepositStore(context: container.mainContext)
         #expect(try store.all().isEmpty)
+    }
+}
+
+@MainActor
+@Suite("Bond strategy store")
+struct BondStrategyStoreTests {
+    let container: ModelContainer
+    let store: BondStrategyStore
+    let portfolios: PortfolioStore
+
+    init() throws {
+        container = try PersistenceContainer.make(inMemory: true)
+        store = BondStrategyStore(context: container.mainContext)
+        portfolios = PortfolioStore(context: container.mainContext)
+    }
+
+    @Test("Create, look up per kind and per exchange, delete")
+    func crud() throws {
+        let portfolio = try portfolios.createPortfolio(name: "P", exchangeIDRaw: "moex")
+        let bullet = try store.create(
+            exchangeIDRaw: "moex", portfolioID: portfolio.id,
+            kindRaw: "bullet", name: "Пуля"
+        )
+        _ = try store.create(
+            exchangeIDRaw: "moex", portfolioID: portfolio.id,
+            kindRaw: "income", name: "Доход"
+        )
+        _ = try store.create(
+            exchangeIDRaw: "cme", portfolioID: nil, kindRaw: "bullet", name: "US"
+        )
+
+        #expect(try store.strategies(forPortfolio: portfolio.id).count == 2)
+        #expect(try store.strategy(forPortfolio: portfolio.id, kindRaw: "bullet")?.id == bullet.id)
+        #expect(try store.strategy(forPortfolio: portfolio.id, kindRaw: "barbell") == nil)
+        #expect(try store.all(forExchange: "moex").count == 2)
+
+        try store.delete(bullet)
+        #expect(try store.strategies(forPortfolio: portfolio.id).count == 1)
+    }
+
+    @Test("Deleting a portfolio cascades its bucket strategies")
+    func cascade() throws {
+        let portfolio = try portfolios.createPortfolio(name: "P", exchangeIDRaw: "moex")
+        _ = try store.create(
+            exchangeIDRaw: "moex", portfolioID: portfolio.id,
+            kindRaw: "income", name: "Доход"
+        )
+        try portfolios.deletePortfolio(portfolio)
+        #expect(try store.all(forExchange: "moex").isEmpty)
     }
 }
 

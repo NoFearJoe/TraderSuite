@@ -123,6 +123,7 @@ struct BondPortfolioDetailView: View {
                     store: env.portfolios,
                     bondStore: env.bonds,
                     ladderStore: env.ladders,
+                    strategyStore: env.bondStrategies,
                     registry: env.registry
                 )
                 model = created
@@ -147,6 +148,7 @@ private struct PortfolioContent: View {
     @State private var presentedDetail: BondDetail?
     @State private var presentedTool: PortfolioTool?
     @State private var presentedLadder: BondLadderEntity?
+    @State private var presentedStrategy: BondStrategyEntity?
     @State private var showStrategies = false
     @State private var showStrategiesPaywall = false
 
@@ -163,8 +165,8 @@ private struct PortfolioContent: View {
                     if let error = model.errorMessage {
                         Section { Text(error).foregroundStyle(.red).font(.footnote) }
                     }
-                    if model.ladder != nil {
-                        ladderSection
+                    if model.ladder != nil || !model.strategies.isEmpty {
+                        strategiesSection
                     }
                     summarySection
                     toolButtons
@@ -187,10 +189,15 @@ private struct PortfolioContent: View {
         .navigationDestination(item: $presentedLadder) { ladder in
             LadderEditorView(ladder: ladder)
         }
+        .navigationDestination(item: $presentedStrategy) { strategy in
+            BondStrategyEditorView(entity: strategy)
+        }
         .sheet(isPresented: $showStrategies) {
-            StrategyPickerView(model: model) { ladder in
-                presentedLadder = ladder
-            }
+            StrategyPickerView(
+                model: model,
+                onOpen: { ladder in presentedLadder = ladder },
+                onOpenStrategy: { strategy in presentedStrategy = strategy }
+            )
         }
         .sheet(isPresented: $showStrategiesPaywall) {
             SubscriptionView()
@@ -213,40 +220,73 @@ private struct PortfolioContent: View {
         return false
     }
 
-    /// The portfolio's built strategy, pinned on top.
-    private var ladderSection: some View {
+    /// The portfolio's built strategies, pinned on top: the ladder plus the
+    /// bucket strategies (bullet/barbell/income).
+    private var strategiesSection: some View {
         Section {
             if let ladder = model.ladder {
-                Button {
-                    guard requireStrategiesSubscription() else { return }
+                strategyCell(
+                    icon: "square.stack.3d.up",
+                    title: ladder.name,
+                    subtitle: String(
+                        format: String(localized: "ladder_row_rungs_format"),
+                        ladder.rungCount
+                    ),
+                    identifier: "portfolio.ladderCell"
+                ) {
                     presentedLadder = ladder
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "square.stack.3d.up")
-                            .foregroundStyle(Color.accentColor)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ladder.name)
-                            Text(String(
-                                format: String(localized: "ladder_row_rungs_format"),
-                                ladder.rungCount
-                            ))
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if !env.subscriptions.isSubscribed {
-                            ProBadge()
-                        }
-                        Image(systemName: "chevron.forward")
-                            .font(.footnote)
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("portfolio.ladderCell")
+            }
+            ForEach(model.strategies, id: \.id) { strategy in
+                strategyCell(
+                    icon: strategy.kind?.icon ?? "square.stack.3d.up",
+                    title: strategy.name,
+                    subtitle: String(
+                        format: String(localized: "strategy_row_bonds_format"),
+                        strategy.bucketSymbols.count
+                    ),
+                    identifier: "portfolio.strategyCell.\(strategy.kindRaw)"
+                ) {
+                    presentedStrategy = strategy
+                }
             }
         }
+    }
+
+    /// One pinned strategy row; opening is subscription-gated like the tools.
+    private func strategyCell(
+        icon: String,
+        title: String,
+        subtitle: String,
+        identifier: String,
+        open: @escaping () -> Void
+    ) -> some View {
+        Button {
+            guard requireStrategiesSubscription() else { return }
+            open()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .foregroundStyle(Color.accentColor)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(subtitle)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if !env.subscriptions.isSubscribed {
+                    ProBadge()
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.footnote)
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
     }
 
     /// Standalone actions under the summary — buttons, not list cells.
@@ -264,7 +304,7 @@ private struct PortfolioContent: View {
                     identifier: "portfolio.strategies",
                     showsProBadge: !env.subscriptions.isSubscribed
                 ) {
-                    guard requireStrategiesSubscription() else { return }
+//                    guard requireStrategiesSubscription() else { return }
                     showStrategies = true
                 }
             }
@@ -451,45 +491,54 @@ private struct StrategyPickerView: View {
     let model: BondPortfolioViewModel
     /// Called with the (existing or freshly built) ladder to open its editor.
     let onOpen: (BondLadderEntity) -> Void
+    /// Called with the (existing or freshly built) bucket strategy to open
+    /// its editor.
+    let onOpenStrategy: (BondStrategyEntity) -> Void
 
     @State private var showInfo = false
+    @State private var infoKind: BondStrategyKind?
     @State private var showSetup = false
+    /// A DIFFERENT strategy already exists — creating this kind replaces it
+    /// (one strategy per portfolio), so ask first. nil kind = the ladder.
+    @State private var pendingReplace: PendingReplace?
+
+    private struct PendingReplace: Identifiable {
+        let kind: BondStrategyKind?
+        var id: String { kind?.rawValue ?? "ladder" }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
-                    HStack(spacing: 12) {
-                        Button {
+                    strategyRow(
+                        titleKey: "strategy_ladder_title",
+                        subtitleKey: model.ladder == nil
+                            ? "strategy_ladder_subtitle"
+                            : "strategy_ladder_exists",
+                        identifier: "strategies.ladder",
+                        onTap: {
                             if let existing = model.ladder {
                                 dismiss()
                                 onOpen(existing)
-                            } else {
+                            } else if model.strategies.isEmpty {
                                 showSetup = true
+                            } else {
+                                pendingReplace = PendingReplace(kind: nil)
                             }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("strategy_ladder_title").font(.body)
-                                Text(model.ladder == nil
-                                    ? "strategy_ladder_subtitle"
-                                    : "strategy_ladder_exists")
-                                    .font(.footnote)
-                                    .foregroundStyle(.secondary)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("strategies.ladder")
-
-                        Button {
-                            showInfo = true
-                        } label: {
-                            Image(systemName: "info.circle")
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("ladder_info_title"))
-                        .accessibilityIdentifier("strategies.ladderInfo")
+                        },
+                        onInfo: { showInfo = true }
+                    )
+                    ForEach(BondStrategyKind.allCases, id: \.rawValue) { kind in
+                        strategyRow(
+                            titleKey: LocalizedStringKey(String(localized: kind.titleKey)),
+                            subtitleKey: model.strategy(of: kind) == nil
+                                ? subtitleKey(for: kind)
+                                : "strategy_ladder_exists",
+                            identifier: "strategies.\(kind.rawValue)",
+                            onTap: { openOrCreate(kind) },
+                            onInfo: { infoKind = kind }
+                        )
                     }
                 } header: {
                     // A header, not a list row: rows clip long text at the
@@ -517,8 +566,34 @@ private struct StrategyPickerView: View {
             .sheet(isPresented: $showInfo) {
                 LadderStrategyInfoView()
             }
+            .sheet(item: $infoKind) { kind in
+                BondStrategyInfoView(kind: kind)
+            }
+            .alert(
+                Text("strategy_replace_title"),
+                isPresented: Binding(
+                    get: { pendingReplace != nil },
+                    set: { if !$0 { pendingReplace = nil } }
+                ),
+                presenting: pendingReplace
+            ) { pending in
+                Button(String(localized: "strategy_replace_confirm"), role: .destructive) {
+                    if let kind = pending.kind {
+                        createAndOpen(kind)
+                    } else {
+                        removeExistingStrategies()
+                        showSetup = true
+                    }
+                }
+                Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+            } message: { _ in
+                Text("strategy_replace_message")
+            }
             .navigationDestination(isPresented: $showSetup) {
                 LadderSetupView { termYears, stepMonths in
+                    // One strategy per portfolio — drop bucket drafts that
+                    // may have appeared while the setup was open.
+                    removeExistingStrategies()
                     if let created = LadderStrategy.createLadder(
                         for: model.portfolio,
                         termYears: termYears,
@@ -537,6 +612,92 @@ private struct StrategyPickerView: View {
         .frame(minWidth: 420, minHeight: 360)
         #endif
     }
+
+    /// One strategy: the identity area opens/creates it, the trailing button
+    /// shows its description (borderless, so both taps land — the row gotcha).
+    private func strategyRow(
+        titleKey: LocalizedStringKey,
+        subtitleKey: LocalizedStringKey,
+        identifier: String,
+        onTap: @escaping () -> Void,
+        onInfo: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 12) {
+            Button(action: onTap) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(titleKey).font(.body)
+                    Text(subtitleKey)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(identifier)
+
+            Button(action: onInfo) {
+                Image(systemName: "info.circle")
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("ladder_info_title"))
+            .accessibilityIdentifier("\(identifier)Info")
+        }
+    }
+
+    private func subtitleKey(for kind: BondStrategyKind) -> LocalizedStringKey {
+        switch kind {
+        case .bullet:  "strategy_bullet_subtitle"
+        case .barbell: "strategy_barbell_subtitle"
+        case .income:  "strategy_income_subtitle"
+        }
+    }
+
+    /// A bucket strategy opens if it exists. Otherwise it is created seeded
+    /// from the portfolio (no setup step — its parameters live in the
+    /// editor); a portfolio follows ONE strategy, so an existing different
+    /// one asks to be replaced first.
+    private func openOrCreate(_ kind: BondStrategyKind) {
+        if let existing = model.strategy(of: kind) {
+            dismiss()
+            onOpenStrategy(existing)
+        } else if model.ladder != nil || !model.strategies.isEmpty {
+            pendingReplace = PendingReplace(kind: kind)
+        } else {
+            createAndOpen(kind)
+        }
+    }
+
+    private func createAndOpen(_ kind: BondStrategyKind) {
+        removeExistingStrategies()
+        if let created = BondBucketStrategyFactory.create(
+            kind: kind,
+            for: model.portfolio,
+            strategyStore: env.bondStrategies,
+            portfolioStore: env.portfolios,
+            bondStore: env.bonds
+        ) {
+            model.reload()
+            dismiss()
+            onOpenStrategy(created)
+        }
+    }
+
+    /// One strategy per portfolio: drop every existing draft (the ladder and
+    /// the bucket strategies). The portfolio's positions are untouched.
+    private func removeExistingStrategies() {
+        for strategy in model.strategies {
+            try? env.bondStrategies.delete(strategy)
+        }
+        if let ladder = model.ladder {
+            try? env.ladders.delete(ladder)
+        }
+        model.reload()
+    }
+}
+
+extension BondStrategyKind: Identifiable {
+    var id: String { rawValue }
 }
 
 // MARK: - Add-bond screen

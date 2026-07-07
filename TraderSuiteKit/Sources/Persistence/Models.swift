@@ -449,6 +449,49 @@ public final class BondLadderEntity {
     }
 }
 
+/// A saved bond-portfolio strategy other than the ladder (bullet, barbell,
+/// monthly coupon income — discriminated by `kindRaw`), one per kind per
+/// portfolio. Bucket contents and kind-specific parameters live in a
+/// feature-owned JSON payload (`Features.BondStrategyPayload`), like
+/// `BondLadderEntity.rungsJSON` — `Persistence` never decodes it.
+@Model
+public final class BondStrategyEntity {
+    public var id: UUID = UUID()
+    public var exchangeIDRaw: String = ""
+    /// The portfolio this strategy belongs to (one per kind per portfolio).
+    public var portfolioID: UUID?
+    /// `Features.BondStrategyKind.rawValue` discriminator.
+    public var kindRaw: String = ""
+    public var name: String = ""
+    public var budget: Decimal = 0
+    /// Feature-owned JSON: buckets + kind parameters.
+    public var payloadJSON: Data = Data()
+    public var createdAt: Date = Date()
+    public var updatedAt: Date = Date()
+
+    public init(
+        id: UUID = UUID(),
+        exchangeIDRaw: String = "",
+        portfolioID: UUID? = nil,
+        kindRaw: String = "",
+        name: String = "",
+        budget: Decimal = 0,
+        payloadJSON: Data = Data(),
+        createdAt: Date = Date(),
+        updatedAt: Date = Date()
+    ) {
+        self.id = id
+        self.exchangeIDRaw = exchangeIDRaw
+        self.portfolioID = portfolioID
+        self.kindRaw = kindRaw
+        self.name = name
+        self.budget = budget
+        self.payloadJSON = payloadJSON
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+    }
+}
+
 /// A saved multi-leg option strategy on one underlying family. The legs (and
 /// the editor's inputs) are a feature-owned JSON payload (`legsJSON`), like
 /// `BondLadderEntity.rungsJSON` — `Persistence` never decodes it.

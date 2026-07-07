@@ -585,6 +585,47 @@
 "ladder_delete_confirm_title" = "Удалить стратегию?";
 "ladder_delete_confirm_message" = "Лестница будет удалена. Портфель не изменится.";
 
+/* Bucket strategies (bullet / barbell / income) */
+"strategy_bullet_title" = "Пуля";
+"strategy_bullet_subtitle" = "Все погашения к одной целевой дате";
+"strategy_bullet_info" = "Стратегия «пуля» собирает портфель из облигаций, погашающихся вокруг одной даты — например, к покупке квартиры или оплате учёбы. Задайте целевую дату и допуск, добавьте бумаги с подходящим погашением, а бюджет разделится между ними поровну. Изменения не трогают портфель, пока вы не нажмёте «Применить к портфелю».";
+"strategy_barbell_title" = "Штанга";
+"strategy_barbell_subtitle" = "Короткие + длинные, без середины";
+"strategy_barbell_info" = "Стратегия «штанга» делит бюджет между короткими облигациями (ликвидность и защита от роста ставок) и длинными (повышенная доходность), пропуская средние сроки. Настройте пропорцию и границы сроков; в каждую корзину бумаги добавляются из подобранного списка. Изменения не трогают портфель до команды «Применить к портфелю».";
+"strategy_income_title" = "Ежемесячный доход";
+"strategy_income_subtitle" = "Купоны каждый месяц, как зарплата";
+"strategy_income_info" = "Стратегия подбирает облигации так, чтобы купоны приходили каждый месяц. Сетка месяцев показывает покрытие: добавляйте бумаги вручную или нажмите «Подобрать автоматически» — недостающие месяцы закроются бумагами с подходящим графиком купонов. Бюджет делится между бумагами поровну. Месяцы будущих купонов — оценка по текущему графику.";
+"strategy_row_bonds_format" = "Бумаг: %d";
+"strategy_bullet_target" = "Целевая дата";
+"strategy_bullet_window_format" = "Допуск: ±%d мес.";
+"strategy_bullet_params_footer" = "В корзину попадают бумаги с погашением в пределах допуска от целевой даты.";
+"strategy_barbell_share_format" = "Короткие %d %% · Длинные %d %%";
+"strategy_barbell_short_format" = "Короткие: до %d лет";
+"strategy_barbell_long_format" = "Длинные: от %d лет";
+"strategy_barbell_params_footer" = "Бюджет делится между корзинами в заданной пропорции; сроки задают границы корзин.";
+"strategy_bucket_bullet" = "Бумаги у цели";
+"strategy_bucket_short_format" = "Короткие · до %d лет";
+"strategy_bucket_long_format" = "Длинные · от %d лет";
+"strategy_bucket_income" = "Бумаги";
+"strategy_add_bond" = "Добавить бумагу";
+"strategy_price_field" = "Цена покупки, %@";
+"strategy_picker_empty" = "Нет подходящих бумаг — измените параметры стратегии";
+"strategy_income_coverage" = "Покрытие месяцев";
+"strategy_income_coverage_footer" = "Подсвечены месяцы, в которые приходят купоны выбранных бумаг. Месяцы будущих купонов — оценка.";
+"strategy_income_coverage_full" = "Все 12 месяцев покрыты купонами.";
+"strategy_income_autofill" = "Подобрать автоматически";
+"strategy_income_autofill_loading" = "Подбираем бумаги…";
+"strategy_unassigned_section" = "Вне корзин";
+"strategy_unassigned_footer" = "Эти бумаги портфеля не попали ни в одну корзину и не участвуют в стратегии.";
+"strategy_allocation_section" = "Распределение";
+"strategy_allocation_footer" = "Бюджет корзины делится между её бумагами поровну; количества округлены вниз до целых штук.";
+"strategy_apply_confirm_message" = "Позиции портфеля станут такими же, как в стратегии: количества — по распределению бюджета.";
+"strategy_apply_empty_format" = "Внимание: пустых корзин — %d. Их доля бюджета останется невложенной.";
+"strategy_delete_confirm_message" = "Стратегия будет удалена. Портфель не изменится.";
+"strategy_replace_title" = "Заменить стратегию?";
+"strategy_replace_message" = "У портфеля может быть только одна стратегия. Текущая будет удалена — портфель при этом не изменится.";
+"strategy_replace_confirm" = "Заменить";
+
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Аналитика сделок по фьючерсам";
 "pro_feature_analytics_desc" = "Кривая капитала, винрейт, средний R";

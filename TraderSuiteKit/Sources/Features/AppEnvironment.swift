@@ -22,6 +22,7 @@ public final class AppEnvironment {
     public let bonds: BondStore
     public let portfolios: PortfolioStore
     public let ladders: LadderStore
+    public let bondStrategies: BondStrategyStore
     public let optionStrategies: OptionStrategyStore
     public let calcDrafts: CalcDraftStore
     public let trades: TradeJournalStore
@@ -102,6 +103,7 @@ public final class AppEnvironment {
         self.bonds = BondStore(context: context)
         self.portfolios = PortfolioStore(context: context)
         self.ladders = LadderStore(context: context)
+        self.bondStrategies = BondStrategyStore(context: context)
         self.optionStrategies = OptionStrategyStore(context: context)
         self.calcDrafts = CalcDraftStore(context: context)
         self.trades = TradeJournalStore(context: context)

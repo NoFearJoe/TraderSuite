@@ -112,7 +112,12 @@ App          -> Features      @main, injects ModelContainer
   these entry points gate INSIDE the action (log paywall_blocked + present
   `SubscriptionView`), not via the `proGated` overlay — in toolbars/swipe
   actions the overlay doesn't render, and as a second button in a Form row
-  the list's gesture arbitration delivers only long presses to it. Locked
+  the list's gesture arbitration delivers only long presses to it. Related:
+  in the bond editors' Forms (rows with TextFields), DEFAULT-styled buttons
+  don't get plain taps either — every button there needs an explicit style
+  (`.bordered`/`.borderedProminent` for action rows, `.borderless`/`.plain`
+  + full-width `contentShape` for in-list rows); deletion lives in the
+  toolbar (see the ladder/strategy editors). Locked
   entry points are also MARKED visually (gates only intercept the tap):
   `ProBadge` (orange PRO capsule) on prominent buttons/rows,
   `.proTinted(locked)` (gold `Color.proGold` tint — corner badges get
@@ -253,6 +258,28 @@ App          -> Features      @main, injects ModelContainer
   price; indices clamp to the strike grid; premiums stay blank), replacing
   legs asks for confirmation. Point value snapshots from the first picked
   leg (money readouts work offline); money = points × that snapshot.
+- Bond bucket strategies (2026-07-07): DONE — bullet ("Пуля"), barbell
+  ("Штанга") and monthly coupon income ("Ежемесячный доход") join the ladder
+  in the portfolio's "Стратегии" picker (sub-only, same gate). A portfolio
+  follows ONE strategy total (ladder OR one bucket kind): creating another
+  REPLACES the existing draft after a confirmation alert (positions
+  untouched). ONE generic frame: `BondStrategyEntity` (schema is now 11;
+  `kindRaw` discriminator, cascade-deleted with the portfolio) +
+  `BondStrategyStore`;
+  buckets + kind params live in feature-owned JSON (`BondStrategyPayload`,
+  reuses the ladder's `RungBond`). `BondStrategyEditorViewModel` models every
+  kind as BUCKETS with a budget share and a maturity window (bullet: 1 bucket
+  around targetDate±window; barbell: short ≤X years / long ≥Y years with a %
+  split; income: 1 unconstrained bucket) — seeding from positions, draft
+  semantics (apply/reset/delete, keep-or-remove unassigned, empty-bucket
+  warning) and `BondLadder.evenAllocation` are the ladder's rules verbatim.
+  Income: coupon months derive from the bond CACHE (nextCouponDate +
+  couponPeriodDays via `Core.BondIncome.couponMonths` — no schedules needed),
+  the editor shows a 12-month coverage grid, and "Подобрать автоматически"
+  greedy-covers open months from the market list
+  (`BondIncome.greedyCover`). Pinned portfolio cells generalize to one per
+  built strategy (`strategyCell`); the orphan purge keeps position ∪ ladder
+  ∪ bucket-strategy symbols.
 - Bonds multi-exchange (2026-07-07): DONE — US Treasuries via the official
   TreasuryDirect API, attached to the CME exchange context (USD deposits,
   non-RU region default; `CMEAdapter+Bonds` conforms `CMEAdapter` to
