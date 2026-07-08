@@ -169,7 +169,7 @@ struct OptionCardView: View {
                     String(localized: "field_vega_point"),
                     formatMoney(pointsToMoney(output.greeks.vega / 100), currencyCode: currency)
                 )
-                ResultRow(String(localized: "field_breakeven"), formatDecimal(output.breakeven))
+                ResultRow(String(localized: "field_breakeven_expiry"), formatDecimal(output.breakeven))
             } header: {
                 Text("section_option_model")
             } footer: {

@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- "5 lots" in journal rows and averaging results. -->
+	<key>lots_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@lots@</string>
+		<key>lots</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Lot</string>
+			<key>other</key>
+			<string>%d Lots</string>
+		</dict>
+	</dict>
+	<key>ladder_name_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>Leiter: %#@years@, Schritt %#@months@</string>
+		<key>years</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Jahr</string>
+			<key>other</key>
+			<string>%d Jahre</string>
+		</dict>
+		<key>months</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d Monat</string>
+			<key>other</key>
+			<string>%d Monate</string>
+		</dict>
+	</dict>
+</dict>
+</plist>

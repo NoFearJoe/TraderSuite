@@ -676,7 +676,7 @@
 "field_delta" = "Delta";
 "field_theta_day" = "Theta per Day";
 "field_vega_point" = "Vega per Vol Point";
-"field_breakeven" = "Breakeven at Expiry";
+"field_breakeven_expiry" = "Breakeven at Expiry";
 "option_model_footer" = "Black-76 estimates from the entered premium — guidance, not a guarantee. These options are margined: the premium is not paid upfront, both sides post margin.";
 "option_error_premium_bounds" = "The premium is outside no-arbitrage bounds — check the futures price and premium";
 "section_what_if" = "What If";

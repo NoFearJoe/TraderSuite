@@ -1,0 +1,756 @@
+/* Inline words */
+
+/* HomeView */
+"watchlist_title" = "Future";
+"futures_segment_watchlist" = "Watchlist";
+"futures_segment_journal" = "Diario di trading";
+"settings_title" = "Impostazioni";
+"search_futures_prompt" = "Nome o codice del contratto";
+"empty_watchlist_title" = "La watchlist è vuota";
+"empty_watchlist_description" = "Usa il campo di ricerca per aggiungere future alla watchlist.";
+"search_empty_prompt" = "Inserisci un nome o un codice contratto";
+"action_add" = "Aggiungi";
+"action_roll_over" = "Rollover";
+
+/* InstrumentInfoView */
+"section_about_contract" = "Informazioni";
+"field_identifier" = "Identificativo";
+"field_exchange" = "Borsa";
+"field_expiration" = "Scadenza";
+"field_notification" = "Notifica";
+"notification_status_off" = "Disattivata";
+"section_exchange_data" = "Dati di borsa";
+"loading_exchange_data" = "Caricamento dei dati di borsa…";
+"field_price_step" = "Passo di prezzo";
+"field_step_value" = "Valore del passo";
+"field_initial_margin" = "Margine iniziale";
+"field_exchange_fee" = "Commissione di borsa per lato";
+"error_load_contract_spec" = "Impossibile caricare i dati del contratto dalla borsa";
+"action_averaging" = "Mediazione";
+"action_position_sizing" = "Dimensionamento posizione";
+"action_clear_fields" = "Cancella campi";
+"action_add_to_watchlist" = "Aggiungi alla watchlist";
+"action_remove_from_watchlist" = "Rimuovi dalla watchlist";
+"instrument_summary_fallback" = "Contratto future %@.";
+
+/* ExpirationNotificationSetupView */
+"notification_setup_title" = "Notifica di scadenza";
+"notification_when_section" = "Quando avvisare";
+"notification_time_note" = "La notifica arriverà alle 9:00.";
+"action_cancel" = "Annulla";
+"action_save" = "Salva";
+"notification_lead_0" = "Il giorno della scadenza";
+"notification_lead_1" = "1 giorno prima";
+"notification_lead_2" = "2 giorni prima";
+"notification_lead_3" = "3 giorni prima";
+"notification_lead_4" = "4 giorni prima";
+"notification_lead_5" = "5 giorni prima";
+"notification_lead_6" = "6 giorni prima";
+"notification_lead_7" = "1 settimana prima";
+"notification_lead_n_few" = "%lld giorni prima";
+"notification_lead_n_many" = "%lld giorni prima";
+"notification_denied_title" = "Notifiche disattivate";
+"notification_denied_note" = "Le notifiche dell'app sono disattivate nelle impostazioni di sistema. Attivale per ricevere i promemoria di scadenza.";
+"notification_open_settings" = "Apri Impostazioni";
+
+/* LotCalcView */
+"lot_calc_title" = "Dimensionamento posizione";
+"section_trade" = "Operazione";
+"field_trade_type" = "Tipo di operazione";
+"trade_direction_buy" = "Acquisto";
+"trade_direction_sell" = "Vendita";
+"field_entry_price" = "Prezzo di ingresso";
+"field_stop_loss_price" = "Stop loss";
+"field_risk" = "Rischio";
+"field_lots_count" = "Lotti da aprire";
+"field_loss_at_stop" = "Perdita allo stop";
+"field_margin_short" = "Margine";
+"warning_margin_limited" = "Dimensione limitata dal margine";
+"empty_calc_prompt" = "Compila i parametri dell'operazione per calcolare";
+
+/* AveragingCalcView */
+"averaging_title" = "Mediazione";
+"trade_direction_long" = "Long";
+"trade_direction_short" = "Short";
+"action_add_position" = "Aggiungi posizione";
+"section_open_positions" = "Posizioni aperte";
+"open_positions_description" = "Prezzo di ingresso e numero di lotti per ogni posizione aperta.";
+"new_position_label" = "Nuova posizione";
+"field_stop_loss" = "Stop loss";
+"field_common_stop" = "Stop comune per tutte le posizioni";
+"field_risk_per_position" = "Rischio per posizione";
+"field_total_lots" = "Lotti totali";
+"field_add_lots" = "Lotti da aggiungere";
+"field_average_price" = "Prezzo medio";
+"warning_risk_budget_exhausted" = "Budget di rischio esaurito dalle posizioni aperte";
+"empty_averaging_prompt" = "Compila posizioni, stop e rischio per calcolare";
+"field_lots" = "Lotti";
+"position_label_numbered" = "Posizione %d";
+
+/* Deposits */
+"deposits_title" = "Depositi";
+"empty_deposits_title" = "Nessun deposito";
+"empty_deposits_description" = "Aggiungi un deposito: i calcolatori dimensionano le posizioni in base al suo saldo e al rischio.";
+"action_add_deposit" = "Aggiungi deposito";
+"deposits_hint" = "Tocca un deposito per selezionarlo per i calcoli.";
+"action_edit" = "Modifica";
+"edit_deposit_title" = "Modifica deposito";
+"new_deposit_title" = "Nuovo deposito";
+"field_name" = "Nome";
+"field_balance_currency" = "Saldo (%@)";
+"field_risk_per_trade" = "Rischio per operazione (%)";
+"action_done" = "Fine";
+"error_deposit_invalid" = "Controlla l'importo del deposito e il rischio";
+"error_deposit_balance_invalid" = "Inserisci un importo del deposito valido";
+"error_save_deposit_inline" = "Impossibile salvare il deposito";
+"select_deposit_prompt" = "Seleziona deposito";
+
+/* RiskSelector */
+"risk_custom" = "Personalizzato";
+"field_risk_percent" = "Rischio (%)";
+
+/* AveragingView standalone */
+"section_parameters" = "Parametri";
+"field_direction" = "Direzione";
+"field_risk_per_position_percent" = "Rischio per posizione (%)";
+"field_broker_fee" = "Commissione del broker per lato";
+"averaging_profit_hint" = "Una posizione in profitto allo stop comune libera budget di rischio.";
+"field_common_stop_short" = "Stop comune";
+"action_calculate" = "Calcola";
+"section_result" = "Risultato";
+"field_breakeven" = "Punto di pareggio";
+"field_risk_budget" = "Budget di rischio";
+"field_open_positions_risk" = "Rischio delle posizioni aperte";
+"field_total_risk_at_stop" = "Rischio totale allo stop";
+
+/* SpecInputSection */
+"section_contract" = "Contratto";
+"field_symbol" = "Simbolo";
+"field_step_price" = "Valore del passo";
+"field_margin" = "Margine iniziale";
+
+/* CalcResultCard */
+"loading_data" = "Caricamento dati…";
+
+/* SettingsView */
+"section_about" = "Informazioni";
+"field_version" = "Versione";
+"premium_description" = "Strumenti per trader esperti";
+"section_subscription" = "Abbonamento";
+"action_subscribe" = "Abbonati";
+"pro_subscription_title" = "TraderSuite PRO";
+"pro_subscription_title_short" = "PRO";
+"no_subscribtion_title" = "Gratuito";
+
+/* Paywall feature list */
+"pro_feature_deposits_title" = "Depositi illimitati per i future";
+"pro_feature_deposits_desc" = "Qualsiasi numero di conti per borsa";
+
+/* Trade journal */
+"journal_title" = "Diario di trading";
+"empty_journal_title" = "Il diario è vuoto";
+"empty_journal_description" = "Dimensiona una posizione e salva l'operazione nel diario per seguirne l'esito.";
+"action_save_trade" = "Salva nel diario";
+"trade_saved" = "Salvata nel diario";
+"section_statistics" = "Statistiche";
+"section_open_trades" = "Aperte";
+"section_closed_trades" = "Chiuse";
+"field_trades_count" = "Operazioni chiuse";
+"field_winrate" = "In profitto";
+"field_total_result" = "Risultato totale";
+"field_average_r" = "R medio";
+"action_close_trade" = "Chiudi";
+"close_trade_title" = "Chiudi operazione";
+"field_exit_price" = "Prezzo di uscita";
+"field_result" = "Risultato";
+"journal_commission_note" = "Il risultato include la commissione di borsa per l'ingresso e l'uscita.";
+"error_enter_exit_price" = "Inserisci il prezzo di uscita";
+"error_close_trade" = "Impossibile chiudere l'operazione";
+"error_delete_trade" = "Impossibile eliminare l'operazione";
+"error_load_journal" = "Impossibile caricare il diario";
+"error_save_trade" = "Impossibile salvare l'operazione";
+
+/* Journal period filter */
+"journal_period_label" = "Periodo";
+"journal_period_all" = "Tutto il periodo";
+"journal_period_month" = "Mese";
+"journal_period_week" = "Settimana";
+"journal_period_today" = "Oggi";
+"journal_period_empty" = "Nessuna operazione nel periodo selezionato";
+
+/* P&L chart */
+"pnl_chart_title" = "Grafico P&L";
+"pnl_chart_subtitle" = "Risultato cumulato delle operazioni chiuse";
+"pnl_chart_axis_trade" = "Operazione";
+"pnl_chart_axis_money" = "P&L";
+"pnl_chart_cumulative" = "Totale";
+"pnl_chart_empty_title" = "Ancora niente da mostrare";
+"pnl_chart_empty_description" = "Chiudi almeno un'operazione per costruire il grafico P&L.";
+
+/* WatchlistViewModel errors */
+"error_load_watchlist" = "Impossibile caricare la watchlist";
+"error_empty_instrument_code" = "Inserisci un codice strumento (es. BR)";
+"error_exchange_unavailable" = "Borsa non disponibile";
+"error_add_contract" = "Impossibile aggiungere il contratto";
+"error_load_contract" = "Impossibile caricare il contratto";
+"error_update_contract" = "Impossibile aggiornare il contratto";
+"error_remove_watchlist" = "Impossibile rimuovere dalla watchlist";
+"error_reorder_watchlist" = "Impossibile riordinare la watchlist";
+"error_save_notification" = "Impossibile salvare l'impostazione della notifica";
+"error_load_instruments" = "Impossibile caricare gli strumenti";
+"error_contract_not_found" = "Nessun contratto attivo trovato per \"%@\"";
+
+/* DepositsViewModel errors */
+"error_load_deposits" = "Impossibile caricare i depositi";
+"error_save_deposit" = "Impossibile salvare il deposito";
+"error_save_changes" = "Impossibile salvare le modifiche";
+"error_delete_deposit" = "Impossibile eliminare il deposito";
+"error_balance_positive" = "Il saldo deve essere un numero positivo";
+"error_risk_range" = "Il rischio deve essere compreso tra 0 e 100%";
+
+/* LotCalcViewModel errors */
+"error_select_deposit" = "Seleziona un deposito per calcolare";
+"error_enter_risk" = "Inserisci il rischio in percentuale";
+"error_stop_below_entry_long" = "Per un long, lo stop deve essere sotto il prezzo di ingresso";
+"error_stop_above_entry_short" = "Per uno short, lo stop deve essere sopra il prezzo di ingresso";
+"error_deposit_balance_positive" = "Il saldo del deposito deve essere positivo";
+"error_invalid_contract_params" = "Parametri del contratto non validi";
+"error_calculation_failed" = "Calcolo non riuscito";
+
+/* PositionSizingViewModel errors */
+"error_stop_loss_side" = "Lo stop loss deve essere sotto l'ingresso in acquisto e sopra in vendita";
+
+/* AveragingCalcViewModel / AveragingViewModel errors */
+"error_stop_below_entry_new_long" = "Per un long, lo stop deve essere sotto il prezzo di ingresso della nuova posizione";
+"error_stop_above_entry_new_short" = "Per uno short, lo stop deve essere sopra il prezzo di ingresso della nuova posizione";
+"error_check_numbers" = "Controlla i numeri inseriti";
+"error_check_contract_params" = "Controlla i parametri del contratto";
+"error_common_stop_side" = "Lo stop comune deve essere sotto il nuovo ingresso in acquisto e sopra in vendita";
+"error_deposit_positive" = "Il deposito deve essere positivo";
+"error_contract_params_zero" = "Passo di prezzo, valore del passo e margine iniziale devono essere maggiori di zero";
+"error_calculation" = "Errore di calcolo";
+"error_check_positions" = "Controlla prezzo di ingresso e numero di lotti nelle posizioni aperte";
+"error_enter_symbol" = "Inserisci il simbolo del contratto";
+
+/* InstrumentArtwork names — CME */
+"instrument_sp500" = "E-mini S&P 500";
+"instrument_nasdaq100" = "E-mini Nasdaq-100";
+"instrument_russell2000" = "E-mini Russell 2000";
+"instrument_dow_jones" = "E-mini Dow Jones";
+"instrument_tbond30y" = "T-Bond 30 anni";
+"instrument_tnote10y" = "T-Note 10 anni";
+"instrument_jpy_usd" = "JPY / USD";
+
+/* InstrumentArtwork descriptions — CME */
+"instrument_sp500_desc" = "Future sull'indice E-mini S&P 500.";
+"instrument_nasdaq100_desc" = "Future sull'indice E-mini Nasdaq-100.";
+"instrument_russell2000_desc" = "Future sull'indice E-mini Russell 2000.";
+"instrument_dow_jones_desc" = "Future sull'indice E-mini Dow Jones Industrial Average.";
+"instrument_tbond30y_desc" = "Future sul titolo di Stato USA a 30 anni (T-Bond).";
+"instrument_tnote10y_desc" = "Future sul titolo di Stato USA a 10 anni (T-Note).";
+"instrument_jpy_usd_desc" = "Future sul cambio yen giapponese / USD.";
+
+/* InstrumentArtwork names — Crypto (CME) */
+"instrument_bitcoin" = "Bitcoin";
+"instrument_ethereum" = "Ether";
+
+/* InstrumentArtwork names — MOEX */
+"instrument_brent_oil" = "Petrolio Brent";
+"instrument_wti_oil" = "Petrolio WTI";
+"instrument_natural_gas" = "Gas naturale";
+"instrument_gold" = "Oro";
+"instrument_silver" = "Argento";
+"instrument_platinum" = "Platino";
+"instrument_palladium" = "Palladio";
+"instrument_copper" = "Rame";
+"instrument_usd_rub" = "USD / RUB";
+"instrument_eur_rub" = "EUR / RUB";
+"instrument_eur_usd" = "EUR / USD";
+"instrument_cny_rub" = "CNY / RUB";
+"instrument_gbp_usd" = "GBP / USD";
+"instrument_jpy_rub" = "JPY / RUB";
+"instrument_rts_index" = "Indice RTS";
+"instrument_moex_index" = "Indice MOEX";
+"instrument_wheat" = "Grano";
+"instrument_sugar" = "Zucchero";
+"instrument_corn" = "Mais";
+
+/* InstrumentArtwork names — Eurex */
+"instrument_eurostoxx50" = "EURO STOXX 50";
+"instrument_dax" = "DAX";
+"instrument_dax_mini" = "Mini-DAX";
+"instrument_bund" = "Euro-Bund (10 anni)";
+"instrument_bobl" = "Euro-Bobl (5 anni)";
+"instrument_schatz" = "Euro-Schatz (2 anni)";
+
+/* InstrumentArtwork descriptions — Eurex */
+"instrument_eurostoxx50_desc" = "Future sull'indice EURO STOXX 50.";
+"instrument_dax_desc" = "Future sull'indice DAX (le 40 maggiori società tedesche).";
+"instrument_bund_desc" = "Future sul titolo di Stato tedesco a 10 anni (Bund).";
+"instrument_bobl_desc" = "Future sul titolo di Stato tedesco a 5 anni (Bobl).";
+"instrument_schatz_desc" = "Future sul titolo di Stato tedesco a 2 anni (Schatz).";
+
+/* InstrumentArtwork names — SGX */
+"instrument_china_a50" = "FTSE China A50";
+"instrument_nikkei225" = "Nikkei 225 (USD)";
+"instrument_iron_ore" = "Minerale di ferro 62% Fe";
+
+/* InstrumentArtwork descriptions — SGX */
+"instrument_china_a50_desc" = "Future sull'indice FTSE China A50 (le 50 maggiori società cinesi).";
+"instrument_nikkei225_desc" = "Future sull'indice Nikkei 225 (denominato in USD).";
+"instrument_iron_ore_desc" = "Future sul minerale di ferro, tenore di ferro 62%.";
+
+/* InstrumentArtwork descriptions — Crypto (CME) */
+"instrument_bitcoin_desc" = "Future sul Bitcoin.";
+"instrument_ethereum_desc" = "Future sull'Ether.";
+
+/* InstrumentArtwork descriptions */
+"instrument_brent_oil_desc" = "Future sul petrolio Brent.";
+"instrument_wti_oil_desc" = "Future sul petrolio WTI (Light Sweet).";
+"instrument_natural_gas_desc" = "Future sul gas naturale.";
+"instrument_gold_desc" = "Future sull'oro raffinato.";
+"instrument_silver_desc" = "Future sull'argento raffinato.";
+"instrument_platinum_desc" = "Future sul platino.";
+"instrument_palladium_desc" = "Future sul palladio.";
+"instrument_copper_desc" = "Future sul rame.";
+"instrument_usd_rub_desc" = "Future sul cambio USD/RUB.";
+"instrument_eur_rub_desc" = "Future sul cambio EUR/RUB.";
+"instrument_eur_usd_desc" = "Future sul cambio EUR/USD.";
+"instrument_cny_rub_desc" = "Future sul cambio CNY/RUB.";
+"instrument_gbp_usd_desc" = "Future sul cambio GBP/USD.";
+"instrument_jpy_rub_desc" = "Future sul cambio JPY/RUB.";
+"instrument_rts_index_desc" = "Future sull'indice RTS.";
+"instrument_moex_index_desc" = "Future sull'indice MOEX.";
+"instrument_wheat_desc" = "Future sul grano.";
+"instrument_sugar_desc" = "Future sullo zucchero grezzo.";
+"instrument_corn_desc" = "Future sul mais.";
+
+/* ExpirationNotifications */
+"notification_title" = "Scadenza del contratto";
+"notification_body_today" = "oggi è l'ultimo giorno di negoziazione.";
+"notification_body_tomorrow" = "l'ultimo giorno di negoziazione è domani.";
+"notification_body_days" = "scade tra %lld giorni.";
+
+/* DepositPicker */
+"section_deposit" = "Deposito";
+"deposit_currency_note" = "La valuta del deposito corrisponde a quella della borsa (%@).";
+
+/* SettingsView */
+"action_share_app" = "Condividi l'app";
+"action_rate_app" = "Valuta l'app";
+"action_contact_support" = "Contatta l'assistenza";
+"action_terms_of_use" = "Condizioni d'uso (EULA)";
+"action_privacy_policy" = "Informativa sulla privacy";
+
+/* HomeView — contract group expand/collapse */
+"action_collapse" = "Comprimi";
+"action_show_more" = "Altri %d";
+"accessibility_collapse_contracts" = "Comprimi l'elenco dei contratti";
+"accessibility_show_more_contracts" = "Mostra altri %d contratti";
+
+/* Onboarding */
+"onboarding_skip" = "Salta";
+"onboarding_next" = "Avanti";
+"onboarding_start" = "Inizia";
+"onboarding_welcome_title" = "Fai trading sui future senza errori";
+"onboarding_welcome_desc" = "TraderSuite calcola quanti lotti aprire e quanti aggiungerne quando medi, in base al tuo deposito e al rischio.";
+"onboarding_calc_title" = "Dimensionamento posizione";
+"onboarding_calc_desc" = "Il calcolatore determina il numero di lotti per aprire una posizione, in base alla dimensione del deposito e al rischio accettabile.";
+"onboarding_averaging_title" = "Mediazione di una posizione";
+"onboarding_averaging_desc" = "Il calcolatore di mediazione determina quanti lotti aggiungere a una posizione già aperta con uno stop loss comune.";
+"onboarding_promo_question" = "Sei un trader esperto?";
+"onboarding_promo_subtitle" = "L'abbonamento rimuove i limiti: ogni strumento, senza restrizioni.";
+"onboarding_promo_subscribe" = "Abbonati";
+"onboarding_promo_continue" = "Continua gratis";
+
+/* Tab bar */
+"tab_home" = "Home";
+"tab_futures" = "Future";
+"tab_bonds" = "Obbligazioni";
+"tab_options" = "Opzioni";
+
+/* Tab placeholders (until the real screens ship) */
+"dashboard_placeholder_title" = "Widget in arrivo";
+"dashboard_placeholder_desc" = "L'accesso rapido a calcolatori e riepiloghi dei tuoi strumenti arriverà in un prossimo aggiornamento.";
+"bonds_placeholder_desc" = "Rendimento a scadenza, duration, scale di obbligazioni e un calendario delle cedole sono in arrivo.";
+"options_placeholder_desc" = "Un board delle opzioni, un pricer e un costruttore di strategie con grafico del payoff sono in arrivo.";
+
+/* Bonds tab */
+"bonds_search_prompt" = "Nome, ticker o ISIN";
+"bonds_search_empty_prompt" = "Digita il nome di un'obbligazione o un ISIN";
+"bonds_empty_title" = "Nessuna obbligazione";
+"bonds_empty_description" = "Cerca un'obbligazione e aggiungila per calcolarne rendimento e duration.";
+"error_load_bonds" = "Impossibile caricare l'elenco delle obbligazioni";
+"error_bonds_unavailable" = "Le obbligazioni non sono disponibili su questa borsa";
+"error_add_bond" = "Impossibile aggiungere l'obbligazione";
+"error_load_schedule" = "Impossibile caricare il piano dei pagamenti";
+
+/* Bond card */
+"bond_section_reference" = "Parametri dell'emissione";
+"bond_face_value" = "Valore nominale";
+"bond_coupon" = "Cedola";
+"bond_coupon_period" = "Periodo cedolare";
+"bond_days_format" = "%d giorni";
+"bond_next_coupon" = "Prossima cedola";
+"bond_maturity" = "Scadenza";
+"bond_offer" = "Data di put";
+"bond_section_inputs" = "Calcolo";
+"bond_price_percent" = "Prezzo (% del nominale)";
+"bond_commission_percent" = "Commissione (% dell'operazione)";
+"bond_tax_percent" = "Imposta (%)";
+"bond_section_yield" = "Rendimento";
+"bond_schedule_loading" = "Caricamento del piano dei pagamenti…";
+"bond_enter_price_hint" = "Digita il prezzo dal terminale del tuo broker: il rendimento è calcolato dal piano dei pagamenti.";
+"bond_accrued" = "Rateo";
+"bond_dirty_price" = "Prezzo tel quel";
+"bond_ytm" = "Rendimento a scadenza";
+"bond_ytm_semiannual_note" = "I rendimenti usano la convenzione semestrale (bond-equivalent) del mercato dei Treasury USA.";
+"bond_yield_to_offer" = "Rendimento al put";
+"bond_current_yield" = "Rendimento corrente";
+"bond_duration" = "Duration";
+"bond_years_format" = "%@ anni";
+"bond_price_change" = "Variazione di prezzo a +1 pp di rendimento";
+"bond_section_deposit" = "Rispetto a un deposito bancario";
+"bond_deposit_rate" = "Tasso del deposito (%)";
+"bond_tax_amount" = "Imposta sull'intero periodo";
+"bond_net_yield" = "Rendimento netto";
+"bond_advantage" = "Vantaggio dell'obbligazione";
+
+/* Bonds: price input mode, tracking, reliability, sorting */
+"bond_price_mode" = "Inserimento prezzo";
+"bond_price_mode_money" = "In valuta";
+"bond_price_mode_percent" = "% del nominale";
+"bond_price_money" = "Prezzo (%@)";
+"bond_track" = "Aggiungi ai preferiti";
+"bond_untrack" = "Rimuovi dai preferiti";
+"bonds_sort_title" = "Ordina";
+"bonds_sort_name" = "Per nome";
+"bonds_sort_coupon" = "Per cedola";
+"bonds_sort_maturity" = "Per scadenza";
+
+/* Bonds: reliability stars + maturity prefix */
+"bond_reliability" = "Affidabilità";
+"bond_reliability_accessibility" = "Affidabilità: %d su %d";
+"bond_maturity_until" = "scad. %@";
+
+/* Bonds: honesty of the math */
+"bond_floater_warning" = "Alcune cedole di questa emissione non sono ancora fissate (tasso variabile). Il rendimento è una stima e potrebbe essere sottostimato.";
+"bond_tax_disclaimer" = "L'imposta è semplificata: un'aliquota fissa sulle cedole e sul guadagno a scadenza. Le agevolazioni per la detenzione a lungo termine non sono applicate.";
+"error_refresh_bond" = "Impossibile aggiornare i dati dell'obbligazione";
+
+
+/* Bond card: coupon reinvestment into the same bond */
+"bond_section_reinvest" = "Reinvestimento delle cedole";
+"bond_reinvest_quantity" = "Quantità";
+"bond_reinvest_investment" = "Investito";
+"bond_reinvest_final" = "Capitale a scadenza";
+"bond_reinvest_quantity_final" = "Obbligazioni a scadenza";
+"bond_reinvest_quantity_change" = "%d (+%d)";
+"bond_reinvest_yield" = "Rendimento annuo effettivo";
+"bond_reinvest_idle" = "Senza reinvestimento";
+"bond_reinvest_assumption" = "Modello: ogni cedola acquista altre obbligazioni di questa emissione al prezzo corrente incluso il rateo. Il prezzo è assunto costante fino alla scadenza.";
+
+
+
+/* Compact money suffixes (calendar cells) */
+"compact_thousands" = "K";
+"compact_millions" = "M";
+
+
+/* Bond portfolio */
+"portfolio_section_holdings" = "Posizioni";
+"portfolio_quantity_placeholder" = "0";
+"portfolio_pieces_suffix" = "obbligazioni";
+"portfolio_section_summary" = "Riepilogo";
+"portfolio_next_payment" = "Prossimo pagamento";
+"portfolio_total_income" = "Totale da ricevere";
+"portfolio_loading" = "Caricamento dei piani dei pagamenti…";
+"portfolio_calendar_hint" = "Il calendario appare una volta caricati i piani dei pagamenti.";
+"portfolio_empty_title" = "Il portafoglio è vuoto";
+"portfolio_empty_description" = "Tocca “+” per cercare e aggiungere un'obbligazione, oppure inserisci una quantità nella sua scheda.";
+"portfolio_view_mode" = "Vista";
+"portfolio_view_list" = "Elenco";
+"portfolio_view_calendar" = "Calendario";
+"portfolio_month_total" = "Totale del mese: %@";
+
+/* Bond card: portfolio position */
+"bond_section_portfolio" = "Portafoglio";
+"bond_portfolio_quantity" = "Detenute (obbligazioni)";
+"bond_portfolio_footer" = "Imposta una quantità e l'obbligazione apparirà nel portafoglio e nel suo calendario dei pagamenti. I preferiti e il portafoglio sono indipendenti.";
+
+"portfolio_remove_position" = "Rimuovi dal portafoglio";
+
+"portfolio_add_title" = "Aggiungi un'obbligazione";
+"portfolio_price_placeholder" = "Prezzo";
+"portfolio_total_cost" = "Costo del portafoglio";
+"portfolio_payment_calendar" = "Calendario dei pagamenti";
+
+/* Portfolio: tools row + add popup */
+"portfolio_add_alert_title" = "Aggiungi al portafoglio";
+"portfolio_alert_quantity" = "Quantità";
+"portfolio_alert_price" = "Prezzo (%@, facoltativo)";
+"portfolio_alert_add" = "Aggiungi";
+"portfolio_alert_cancel" = "Annulla";
+
+/* Ladder builder */
+"ladder_section_budget" = "Budget";
+"ladder_budget_field" = "Budget (%@)";
+"ladder_section_rungs" = "Gradini";
+"ladder_section_result" = "Allocazione";
+"ladder_result_hint" = "Inserisci un budget e scegli almeno un gradino.";
+"ladder_per_rung" = "Budget per gradino";
+"ladder_total_cost" = "Costo totale";
+"ladder_remainder" = "Residuo";
+"ladder_quantity_format" = "%d obbligazioni";
+
+/* Ladder: saved list + creation */
+"ladder_create_title" = "Nuova scala";
+"ladder_row_rungs_format" = "Gradini: %d";
+"ladder_setup_term" = "Durata, anni";
+"ladder_setup_step" = "Intervallo tra i gradini";
+"ladder_step_3" = "3 mesi";
+"ladder_step_6" = "6 mesi";
+"ladder_step_12" = "12 mesi";
+"ladder_setup_rungs" = "Gradini";
+"ladder_setup_create" = "Crea";
+"error_save_ladder" = "Impossibile salvare la scala";
+
+/* Ladder: editor rungs + picker + chart */
+"ladder_rungs_footer" = "Ogni gradino ha una data di scadenza obiettivo. Scegli obbligazioni che scadono vicino a essa; il prezzo è per obbligazione incluso il rateo.";
+"ladder_rung_format" = "Gradino %d · %@";
+"ladder_rung_short_format" = "Gradino %d";
+"ladder_rung_add" = "Aggiungi un'obbligazione";
+"ladder_rung_remove" = "Rimuovi dal gradino";
+"ladder_picker_title" = "In scadenza intorno al %@";
+"ladder_picker_empty_title" = "Nessuna obbligazione adatta";
+"ladder_picker_empty_description" = "Nessuna obbligazione scade entro una settimana dalla data obiettivo di questo gradino.";
+"ladder_chart_accessibility" = "Grafico dei gradini: importi restituiti per data di scadenza";
+
+/* Ladder: strategy description */
+"ladder_info_title" = "La strategia della scala";
+"ladder_info_intro" = "Una scala di obbligazioni restituisce parti del capitale a intervalli regolari invece di un'unica somma alla fine. Il budget è suddiviso in gradini uguali con scadenze scaglionate.";
+"ladder_info_steps" = "Come costruirla:\n\n1. Imposta il budget: quanto sei pronto a investire.\n\n2. Scegli la durata e l'intervallo tra i gradini: ad esempio 5 anni ogni 6 mesi fanno 10 gradini.\n\n3. Scegli le obbligazioni per ogni gradino: emissioni che scadono vicino alla data obiettivo del gradino. Il selettore mostra subito le emissioni adatte.";
+"ladder_info_benefit" = "A ogni passo un gradino giunge a scadenza: spendi il denaro o reinvestilo in un nuovo gradino all'estremità lontana. La scala riduce la dipendenza dai tassi di un singolo momento e fornisce liquidità regolare.";
+
+/* Multiple portfolios */
+"portfolios_title" = "Portafogli";
+"portfolios_empty_title" = "Nessun portafoglio";
+"portfolios_empty_description" = "Il portafoglio è lo strumento principale qui. Aggiungi le obbligazioni che possiedi per vedere il calendario dei pagamenti e il costo. Oppure componi in anticipo un portafoglio futuro, a mano o con una strategia.";
+"portfolios_create_title" = "Nuovo portafoglio";
+"portfolios_name_placeholder" = "Nome";
+"portfolios_positions_format" = "Posizioni: %d";
+"portfolio_default_name" = "Il mio portafoglio";
+"bond_portfolio_picker" = "Portafoglio";
+"error_save_portfolio" = "Impossibile salvare il portafoglio";
+
+/* Portfolio calendar: payment composition */
+"portfolio_payment_coupons" = "Cedole: %@";
+"portfolio_payment_principal" = "Capitale: %@";
+"bond_reinvest_error_price" = "Inserisci prima il prezzo dell'obbligazione nella sezione Calcolo.";
+"bond_reinvest_error_quantity" = "Inserisci una quantità intera pari almeno a 1.";
+
+/* Bonds tab segments */
+"bonds_segment_portfolios" = "Portafogli";
+"bonds_segment_favorites" = "Preferiti";
+
+/* Strategies */
+"portfolio_strategies_button" = "Strategie";
+"strategies_title" = "Strategie";
+"strategies_footer" = "La strategia è costruita dalle obbligazioni di questo portafoglio e non lo modifica finché non applichi il risultato.";
+"strategy_ladder_title" = "Scala di obbligazioni";
+"strategy_ladder_subtitle" = "Il budget è suddiviso tra gradini con scadenze scaglionate";
+"strategy_ladder_exists" = "Già nel portafoglio — apri";
+
+/* Ladder draft actions */
+"ladder_reset" = "Ripristina dal portafoglio";
+"ladder_apply" = "Applica al portafoglio";
+"ladder_apply_confirm_title" = "Sostituire il portafoglio?";
+"ladder_apply_confirm_message" = "Le posizioni del portafoglio corrisponderanno alla scala: le quantità seguono l'allocazione del budget.";
+"ladder_actions_footer" = "Le modifiche alla scala non toccano il portafoglio finché non le applichi. \"Ripristina dal portafoglio\" ricostruisce la scala dal portafoglio attuale.";
+"ladder_unassigned_section" = "Fuori dai gradini";
+"ladder_unassigned_footer" = "Queste obbligazioni del portafoglio non rientrano in alcun gradino e non fanno parte della scala.";
+"strategies_intro" = "Una strategia è una regola per distribuire il budget tra le obbligazioni: quali scadenze comprare e in che proporzioni. La strategia scelta costruisce un piano dalle obbligazioni di questo portafoglio; il portafoglio cambia solo quando applichi il risultato.";
+"portfolios_duplicate" = "Duplica";
+"portfolios_copy_name" = "%@ (copia)";
+"portfolios_duplicated_title" = "Copia creata";
+"portfolios_duplicated_message" = "“%@” è ora nell'elenco dei portafogli.";
+"portfolios_rename" = "Rinomina";
+"portfolios_duplicate_message" = "Una copia di “%@” con tutte le sue posizioni.";
+"ladder_apply_keep" = "Applica e mantieni il resto";
+"ladder_apply_remove" = "Applica e rimuovi il resto";
+"ladder_apply_unassigned_format" = "Obbligazioni fuori dalla scala: %d. Scegli se mantenerle nel portafoglio o rimuoverle.";
+"ladder_apply_empty_format" = "Attenzione: %d gradini vuoti. La loro quota di budget resta non investita.";
+"ladder_delete" = "Elimina la strategia";
+"ladder_delete_confirm_title" = "Eliminare la strategia?";
+"ladder_delete_confirm_message" = "La scala sarà eliminata. Il portafoglio resta invariato.";
+
+/* Bucket strategies (bullet / barbell / income) */
+"strategy_bullet_title" = "Bullet";
+"strategy_bullet_subtitle" = "Tutte le scadenze intorno a un'unica data obiettivo";
+"strategy_bullet_info" = "La strategia bullet costruisce un portafoglio di obbligazioni che scadono intorno a un'unica data — ad esempio l'acquisto di una casa o le tasse universitarie. Imposta la data obiettivo e la tolleranza, aggiungi obbligazioni che scadono nella finestra e il budget si divide equamente tra loro. Le modifiche non toccano mai il portafoglio finché non tocchi \"Applica al portafoglio\".";
+"strategy_barbell_title" = "Barbell";
+"strategy_barbell_subtitle" = "Estremità corta + lunga, saltando il centro";
+"strategy_barbell_info" = "La strategia barbell divide il budget tra obbligazioni brevi (liquidità, protezione dai tassi) e lunghe (rendimento extra), saltando le scadenze intermedie. Regola la ripartizione e i limiti di durata; ogni gruppo sceglie obbligazioni da un elenco già filtrato. Le modifiche non toccano mai il portafoglio finché non tocchi \"Applica al portafoglio\".";
+"strategy_income_title" = "Reddito mensile";
+"strategy_income_subtitle" = "Cedole ogni mese, come uno stipendio";
+"strategy_income_info" = "La strategia sceglie le obbligazioni in modo che le cedole arrivino ogni mese. La griglia dei mesi mostra la copertura: aggiungi obbligazioni manualmente o tocca \"Selezione automatica\" — i mesi scoperti vengono coperti da obbligazioni con un piano cedolare adatto. Il budget si divide equamente tra le obbligazioni. I mesi cedolari futuri sono una stima dal piano attuale.";
+"strategy_row_bonds_format" = "Obbligazioni: %d";
+"strategy_bullet_target" = "Data obiettivo";
+"strategy_bullet_window_format" = "Tolleranza: ±%d mesi";
+"strategy_bullet_params_footer" = "Il gruppo accetta obbligazioni che scadono entro la tolleranza dalla data obiettivo.";
+"strategy_barbell_share_format" = "Corte %d %% · Lunghe %d %%";
+"strategy_barbell_short_format" = "Corte: fino a %d anni";
+"strategy_barbell_long_format" = "Lunghe: da %d anni";
+"strategy_barbell_params_footer" = "Il budget si divide tra i gruppi nella proporzione scelta; le durate delimitano i gruppi.";
+"strategy_bucket_bullet" = "Obbligazioni sulla data obiettivo";
+"strategy_bucket_short_format" = "Corte · fino a %d anni";
+"strategy_bucket_long_format" = "Lunghe · da %d anni";
+"strategy_bucket_income" = "Obbligazioni";
+"strategy_add_bond" = "Aggiungi obbligazione";
+"strategy_price_field" = "Prezzo di acquisto (%@)";
+"strategy_picker_empty" = "Nessuna obbligazione adatta: modifica i parametri della strategia";
+"strategy_income_coverage" = "Copertura dei mesi";
+"strategy_income_coverage_footer" = "I mesi evidenziati ricevono cedole dalle obbligazioni selezionate. I mesi cedolari futuri sono una stima.";
+"strategy_income_coverage_full" = "Tutti i 12 mesi sono coperti dalle cedole.";
+"strategy_income_autofill" = "Selezione automatica";
+"strategy_income_autofill_loading" = "Selezione delle obbligazioni…";
+"strategy_unassigned_section" = "Fuori dai gruppi";
+"strategy_unassigned_footer" = "Queste obbligazioni del portafoglio non rientrano in alcun gruppo e non partecipano alla strategia.";
+"strategy_allocation_section" = "Allocazione";
+"strategy_allocation_footer" = "Il budget di ogni gruppo si divide equamente tra le sue obbligazioni; le quantità si arrotondano per difetto a pezzi interi.";
+"strategy_apply_confirm_message" = "Le posizioni del portafoglio corrisponderanno alla strategia: le quantità seguono l'allocazione del budget.";
+"strategy_apply_empty_format" = "Nota: %d gruppi vuoti. La loro quota di budget resta non investita.";
+"strategy_delete_confirm_message" = "La strategia sarà eliminata. Il portafoglio resta invariato.";
+"strategy_replace_title" = "Sostituire la strategia?";
+"strategy_replace_message" = "Un portafoglio segue una sola strategia. Quella attuale sarà eliminata — il portafoglio stesso resta invariato.";
+"strategy_replace_confirm" = "Sostituisci";
+
+/* Paywall: benefits by instrument type */
+"pro_feature_analytics_title" = "Analisi delle operazioni sui future";
+"pro_feature_analytics_desc" = "Curva equity, win rate, R medio";
+"pro_feature_portfolios_title" = "Portafogli obbligazionari illimitati";
+"pro_feature_portfolios_desc" = "Confronta e sperimenta";
+"pro_feature_strategies_title" = "Strategie obbligazionarie";
+"pro_feature_strategies_desc" = "Costruisci capitale a lungo termine secondo un piano";
+
+/* Options tab — board */
+"options_search_prompt" = "Nome o codice dell'asset";
+"options_loading" = "Caricamento del board delle opzioni…";
+"options_error_title" = "Caricamento non riuscito";
+"options_error_load" = "Impossibile caricare il board delle opzioni. Controlla la connessione e riprova.";
+"options_error_unsupported" = "Questa borsa non quota opzioni.";
+"options_empty_title" = "Nessuna opzione";
+"options_empty_description" = "Al momento la borsa non quota opzioni negoziabili.";
+"options_board_footer" = "Opzioni sui future FORTS. Dati: Borsa di Mosca (ISS).";
+"option_family_subtitle" = "%@ · serie: %d";
+"option_family_nearest" = "serie più vicina";
+"action_retry" = "Riprova";
+
+/* Options tab — chain */
+"option_chain_series" = "Serie";
+"option_chain_underlying_format" = "Future sottostante: %@";
+"option_chain_futures_price" = "Prezzo del future";
+"option_chain_futures_footer" = "Il prezzo evidenzia lo strike centrale e si trasferisce alla scheda dell'opzione.";
+"option_chain_call" = "Call";
+"option_chain_put" = "Put";
+"option_chain_strike" = "Strike";
+"option_chain_empty" = "Nessuna opzione in questa serie";
+"option_chain_margin_footer" = "Le celle mostrano il margine iniziale del compratore per contratto. I premi si inseriscono manualmente nella scheda dell'opzione.";
+
+/* Options tab — card */
+"field_option_type" = "Tipo";
+"option_type_call" = "Call";
+"option_type_put" = "Put";
+"field_strike" = "Strike";
+"field_underlying_futures" = "Future sottostante";
+"option_days_left" = "Giorni alla scadenza";
+"option_error_expired" = "L'opzione è scaduta: i calcoli non sono disponibili";
+"field_margin_buy" = "Margine del compratore";
+"field_margin_sell" = "Margine del venditore";
+"section_option_inputs" = "Dati di input";
+"field_premium_points" = "Premio (punti)";
+"option_premium_money_format" = "Controvalore del premio: %@";
+"option_inputs_footer" = "Prezzo e premio sono in punti, come quotati. I valori in denaro derivano dal valore del passo di prezzo.";
+"section_option_model" = "Stima del modello (Black-76)";
+"field_implied_vol" = "Volatilità implicita";
+"field_delta" = "Delta";
+"field_theta_day" = "Theta al giorno";
+"field_vega_point" = "Vega per punto di volatilità";
+"field_breakeven_expiry" = "Punto di pareggio a scadenza";
+"option_model_footer" = "Stime Black-76 dal premio inserito: un'indicazione, non una garanzia. Queste opzioni sono a marginazione: il premio non si paga in anticipo, entrambe le parti versano il margine.";
+"option_error_premium_bounds" = "Il premio è fuori dai limiti di non arbitraggio: controlla il prezzo del future e il premio";
+"section_what_if" = "Cosa succede se";
+"field_whatif_futures" = "Il future si sposta a";
+"field_whatif_vol" = "Volatilità (%)";
+"field_whatif_days" = "Giorni trascorsi";
+"option_error_whatif_vol" = "Inserisci una volatilità maggiore di 0";
+"option_error_whatif_days" = "Inserisci un numero di giorni non negativo";
+"option_whatif_result_expiry" = "P&L a scadenza, per contratto";
+"option_whatif_result_days" = "P&L per contratto (%d giorni rimanenti)";
+"option_whatif_footer" = "La volatilità è preimpostata alla IV calcolata, un unico valore per l'intera durata. Una stima del modello, non una garanzia.";
+"section_position_sizing" = "Dimensionamento posizione";
+"field_stop_premium" = "Stop sul premio (punti)";
+"option_error_enter_stop" = "Inserisci lo stop sul premio";
+"option_error_stop_above" = "Lo stop sul premio deve essere sopra il premio incassato";
+"option_error_no_sell_margin" = "La borsa non pubblica il margine del venditore per questa opzione: il dimensionamento short non è disponibile";
+"field_total_risk" = "Rischio";
+"option_limited_by_margin" = "La dimensione è limitata dal margine, non dal rischio";
+"option_sizing_footer" = "Acquisto: è a rischio l'intero premio più le commissioni di andata e ritorno. Vendita: il rischio arriva fino allo stop sul premio; è richiesto il margine del venditore. La commissione di esercizio non è inclusa.";
+"option_placeholder_points" = "0 pt";
+
+/* Options tab — card info sheet */
+"option_info_title" = "Come funziona";
+"option_info_overview_title" = "Che cos'è questa schermata";
+"option_info_overview_body" = "Un calcolatore per un'opzione su un future: valuta l'opzione con il modello Black-76 e dimensiona la posizione in base al tuo rischio. Ogni prezzo qui è in punti, come quotato nel terminale del tuo broker; i punti si convertono in denaro tramite il valore del passo di prezzo.";
+"option_info_contract_body" = "Una call è il diritto di comprare il future sottostante allo strike; una put è il diritto di vendere. La scadenza è l'ultimo giorno di negoziazione dell'opzione. Le opzioni MOEX sono a marginazione: il premio non viene addebitato al momento dell'operazione — la borsa blocca invece il margine iniziale sia al compratore sia al venditore. \"Passo di prezzo\" e \"valore del passo\" mostrano quanto denaro vale un punto.";
+"option_info_inputs_body" = "Il prezzo del future viene compilato automaticamente dalla borsa (ultimo scambio o prezzo di regolamento) e può essere modificato a mano. Il premio è il prezzo corrente dell'opzione dal book del tuo terminale, in punti. Direzione: comprando si paga il premio, vendendo lo si incassa assumendosi l'obbligazione.";
+"option_info_model_body" = "La volatilità implicita (IV) è l'aspettativa del mercato sulle oscillazioni future del future, calcolata dal premio inserito: più l'opzione è cara, più alta è la IV. Il delta indica di quanti punti si muove il prezzo dell'opzione quando il future sale di 1 punto (da 0 a 1 per le call, da −1 a 0 per le put). Il theta è quanto denaro l'opzione perde al giorno per il solo passare del tempo. Il vega è come il prezzo reagisce a una variazione della volatilità di 1 punto percentuale. Il punto di pareggio è dove deve arrivare il future alla scadenza perché un acquisto chiuda in pari.";
+"option_info_whatif_body" = "Uno scenario in avanti nel tempo: imposta un prezzo futuro del future, una volatilità (per impostazione predefinita la IV calcolata) e quanti giorni passano — il calcolatore mostra il profitto o la perdita di un contratto in quel momento. Quando i giorni raggiungono la scadenza, mostra il payoff finale allo strike.";
+"option_info_sizing_body" = "Il numero di contratti è scelto in modo che la perdita nel caso peggiore non superi la percentuale del deposito selezionata. Acquisto: il caso peggiore è la perdita dell'intero premio. Vendita: il rischio arriva fino allo stop sul premio (chiudi se il premio sale a quel livello); la borsa richiede inoltre il margine del venditore. Se ottieni meno contratti di quanti ne consentirebbe il rischio, il limite era il margine.";
+"option_info_disclaimer" = "Tutte le stime sono basate su un modello (Black-76, un'approssimazione europea) e ignorano liquidità, spread e variazioni dei margini. Un'indicazione per la pianificazione — non un consiglio di investimento.";
+
+/* Options tab — strategies */
+"options_segment_board" = "Board";
+"options_segment_strategies" = "Strategie";
+"option_strategies_empty_title" = "Ancora nessuna strategia";
+"option_strategies_empty_description" = "Costruisci uno spread, uno straddle o una struttura tutta tua — e guarda il grafico del payoff prima di operare.";
+"option_strategy_create" = "Nuova strategia";
+"option_strategy_name_placeholder" = "Nome (facoltativo)";
+"option_strategy_name_footer" = "Se il nome è vuoto si usa il nome del sottostante.";
+"option_strategy_pick_family" = "Sottostante";
+"option_strategy_row_subtitle" = "%1$@ · gambe: %2$d";
+"option_strategy_rename" = "Rinomina";
+"option_templates" = "Modelli";
+"option_template_bull_spread" = "Bull spread";
+"option_template_straddle" = "Straddle";
+"option_template_strangle" = "Strangle";
+"option_template_iron_condor" = "Iron condor";
+"option_template_covered_call" = "Covered call";
+"option_template_needs_price" = "Il modello richiede il prezzo del future: compila il campo qui sopra";
+"option_template_replace_title" = "Sostituire le gambe?";
+"option_template_replace_message" = "Il modello sostituirà le gambe attuali della strategia.";
+"option_template_replace_confirm" = "Sostituisci";
+"option_legs_title" = "Gambe";
+"option_leg_add" = "Aggiungi gamba";
+"option_leg_add_option" = "Opzione dalla catena";
+"option_leg_add_futures_long" = "Compra future";
+"option_leg_add_futures_short" = "Vendi future";
+"option_leg_futures" = "Future";
+"option_leg_entry_price" = "Prezzo di ingresso (punti)";
+"option_leg_side_long" = "LONG";
+"option_leg_side_short" = "SHORT";
+"option_legs_empty_hint" = "Aggiungi le gambe manualmente o parti da un modello nel menu in alto.";
+"option_legs_unpriced_format" = "Imposta i premi delle gambe rimanenti (%d) per vedere il payoff.";
+"option_strategy_payoff" = "Payoff a scadenza";
+"option_strategy_payoff_footer" = "Calcolo esatto per la data di scadenza: le commissioni non sono incluse, tutte le gambe condividono una stessa serie.";
+"option_strategy_breakevens" = "Punti di pareggio";
+"option_strategy_max_profit" = "Profitto massimo";
+"option_strategy_max_loss" = "Perdita massima";
+"option_strategy_unlimited" = "Senza limite";
+"option_points_suffix" = "pt";
+"option_strategy_whatif_expiry" = "P&L a scadenza";
+"option_strategy_whatif_footer" = "Una sola volatilità per tutte le gambe: una semplificazione. Una stima del modello (Black-76), non una garanzia.";
+"error_load_strategies" = "Impossibile caricare le strategie";
+"error_save_strategy" = "Impossibile salvare la strategia";
+"pro_feature_option_strategies_title" = "Strategie in opzioni";
+"pro_feature_option_strategies_desc" = "Spread e straddle con grafico del payoff";

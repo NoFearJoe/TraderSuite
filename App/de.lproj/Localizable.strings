@@ -1,0 +1,756 @@
+/* Inline words */
+
+/* HomeView */
+"watchlist_title" = "Futures";
+"futures_segment_watchlist" = "Watchlist";
+"futures_segment_journal" = "Trade-Journal";
+"settings_title" = "Einstellungen";
+"search_futures_prompt" = "Name oder Kontraktcode";
+"empty_watchlist_title" = "Watchlist ist leer";
+"empty_watchlist_description" = "Nutze die Suche, um Futures zur Watchlist hinzuzufügen.";
+"search_empty_prompt" = "Name oder Kontraktcode eingeben";
+"action_add" = "Hinzufügen";
+"action_roll_over" = "Rollen";
+
+/* InstrumentInfoView */
+"section_about_contract" = "Über den Kontrakt";
+"field_identifier" = "Kennung";
+"field_exchange" = "Börse";
+"field_expiration" = "Verfall";
+"field_notification" = "Benachrichtigung";
+"notification_status_off" = "Aus";
+"section_exchange_data" = "Börsendaten";
+"loading_exchange_data" = "Börsendaten werden geladen…";
+"field_price_step" = "Preisschritt";
+"field_step_value" = "Schrittwert";
+"field_initial_margin" = "Initial Margin";
+"field_exchange_fee" = "Börsengebühr pro Seite";
+"error_load_contract_spec" = "Kontraktdaten konnten nicht von der Börse geladen werden";
+"action_averaging" = "Aufstocken";
+"action_position_sizing" = "Positionsgröße";
+"action_clear_fields" = "Felder leeren";
+"action_add_to_watchlist" = "Zur Watchlist hinzufügen";
+"action_remove_from_watchlist" = "Von Watchlist entfernen";
+"instrument_summary_fallback" = "Futures-Kontrakt %@.";
+
+/* ExpirationNotificationSetupView */
+"notification_setup_title" = "Verfallsbenachrichtigung";
+"notification_when_section" = "Wann erinnern";
+"notification_time_note" = "Die Benachrichtigung kommt um 9:00 Uhr.";
+"action_cancel" = "Abbrechen";
+"action_save" = "Speichern";
+"notification_lead_0" = "Am Verfallstag";
+"notification_lead_1" = "1 Tag vorher";
+"notification_lead_2" = "2 Tage vorher";
+"notification_lead_3" = "3 Tage vorher";
+"notification_lead_4" = "4 Tage vorher";
+"notification_lead_5" = "5 Tage vorher";
+"notification_lead_6" = "6 Tage vorher";
+"notification_lead_7" = "1 Woche vorher";
+"notification_lead_n_few" = "%lld Tage vorher";
+"notification_lead_n_many" = "%lld Tage vorher";
+"notification_denied_title" = "Benachrichtigungen deaktiviert";
+"notification_denied_note" = "Benachrichtigungen für die App sind in den Systemeinstellungen deaktiviert. Aktiviere sie, um Verfallserinnerungen zu erhalten.";
+"notification_open_settings" = "Einstellungen öffnen";
+
+/* LotCalcView */
+"lot_calc_title" = "Positionsgröße";
+"section_trade" = "Trade";
+"field_trade_type" = "Trade-Typ";
+"trade_direction_buy" = "Kauf";
+"trade_direction_sell" = "Verkauf";
+"field_entry_price" = "Einstiegspreis";
+"field_stop_loss_price" = "Stop-Loss";
+"field_risk" = "Risiko";
+"field_lots_count" = "Lots für den Trade";
+"field_loss_at_stop" = "Verlust am Stop";
+"field_margin_short" = "Margin";
+"warning_margin_limited" = "Größe durch Margin begrenzt";
+"empty_calc_prompt" = "Trade-Parameter ausfüllen, um zu berechnen";
+
+/* AveragingCalcView */
+"averaging_title" = "Aufstocken";
+"trade_direction_long" = "Long";
+"trade_direction_short" = "Short";
+"action_add_position" = "Position hinzufügen";
+"section_open_positions" = "Offene Positionen";
+"open_positions_description" = "Einstiegspreis und Lot-Anzahl für jede offene Position.";
+"new_position_label" = "Neue Position";
+"field_stop_loss" = "Stop-Loss";
+"field_common_stop" = "Gemeinsamer Stop für alle Positionen";
+"field_risk_per_position" = "Risiko pro Position";
+"field_total_lots" = "Lots gesamt";
+"field_add_lots" = "Lots zum Aufstocken";
+"field_average_price" = "Durchschnittspreis";
+"warning_risk_budget_exhausted" = "Risikobudget durch offene Positionen ausgeschöpft";
+"empty_averaging_prompt" = "Positionen, Stop und Risiko ausfüllen, um zu berechnen";
+"field_lots" = "Lots";
+"position_label_numbered" = "Position %d";
+
+/* Deposits */
+"deposits_title" = "Depots";
+"empty_deposits_title" = "Keine Depots";
+"empty_deposits_description" = "Füge ein Depot hinzu — die Rechner bestimmen Positionsgrößen aus dessen Guthaben und Risiko.";
+"action_add_deposit" = "Depot hinzufügen";
+"deposits_hint" = "Tippe auf ein Depot, um es für Berechnungen auszuwählen.";
+"action_edit" = "Bearbeiten";
+"edit_deposit_title" = "Depot bearbeiten";
+"new_deposit_title" = "Neues Depot";
+"field_name" = "Name";
+"field_balance_currency" = "Guthaben (%@)";
+"field_risk_per_trade" = "Risiko pro Trade (%)";
+"action_done" = "Fertig";
+"error_deposit_invalid" = "Prüfe Depotbetrag und Risiko";
+"error_deposit_balance_invalid" = "Gib einen gültigen Depotbetrag ein";
+"error_save_deposit_inline" = "Depot konnte nicht gespeichert werden";
+"select_deposit_prompt" = "Depot auswählen";
+
+/* RiskSelector */
+"risk_custom" = "Eigenes";
+"field_risk_percent" = "Risiko (%)";
+
+/* AveragingView standalone */
+"section_parameters" = "Parameter";
+"field_direction" = "Richtung";
+"field_risk_per_position_percent" = "Risiko pro Position (%)";
+"field_broker_fee" = "Brokergebühr pro Seite";
+"averaging_profit_hint" = "Eine am gemeinsamen Stop profitable Position gibt Risikobudget frei.";
+"field_common_stop_short" = "Gemeinsamer Stop";
+"action_calculate" = "Berechnen";
+"section_result" = "Ergebnis";
+"field_breakeven" = "Break-even";
+"field_risk_budget" = "Risikobudget";
+"field_open_positions_risk" = "Risiko offener Positionen";
+"field_total_risk_at_stop" = "Gesamtrisiko am Stop";
+
+/* SpecInputSection */
+"section_contract" = "Kontrakt";
+"field_symbol" = "Symbol";
+"field_step_price" = "Schrittwert";
+"field_margin" = "Initial Margin";
+
+/* CalcResultCard */
+"loading_data" = "Daten werden geladen…";
+
+/* SettingsView */
+"section_about" = "Info";
+"field_version" = "Version";
+"premium_description" = "Werkzeuge für erfahrene Trader";
+"section_subscription" = "Abo";
+"action_subscribe" = "Abonnieren";
+"pro_subscription_title" = "TraderSuite PRO";
+"pro_subscription_title_short" = "PRO";
+"no_subscribtion_title" = "Kostenlos";
+
+/* Paywall feature list */
+"pro_feature_deposits_title" = "Unbegrenzte Futures-Depots";
+"pro_feature_deposits_desc" = "Beliebig viele Konten pro Börse";
+
+/* Trade journal */
+"journal_title" = "Trade-Journal";
+"empty_journal_title" = "Journal ist leer";
+"empty_journal_description" = "Berechne eine Positionsgröße und speichere den Trade im Journal, um sein Ergebnis zu verfolgen.";
+"action_save_trade" = "Im Journal speichern";
+"trade_saved" = "Im Journal gespeichert";
+"section_statistics" = "Statistik";
+"section_open_trades" = "Offen";
+"section_closed_trades" = "Geschlossen";
+"field_trades_count" = "Geschlossene Trades";
+"field_winrate" = "Profitabel";
+"field_total_result" = "Gesamtergebnis";
+"field_average_r" = "Durchschnittliches R";
+"action_close_trade" = "Schließen";
+"close_trade_title" = "Trade schließen";
+"field_exit_price" = "Ausstiegspreis";
+"field_result" = "Ergebnis";
+"journal_commission_note" = "Das Ergebnis enthält die Börsengebühr für Ein- und Ausstieg.";
+"error_enter_exit_price" = "Gib den Ausstiegspreis ein";
+"error_close_trade" = "Trade konnte nicht geschlossen werden";
+"error_delete_trade" = "Trade konnte nicht gelöscht werden";
+"error_load_journal" = "Journal konnte nicht geladen werden";
+"error_save_trade" = "Trade konnte nicht gespeichert werden";
+
+/* Journal period filter */
+"journal_period_label" = "Zeitraum";
+"journal_period_all" = "Gesamter Zeitraum";
+"journal_period_month" = "Monat";
+"journal_period_week" = "Woche";
+"journal_period_today" = "Heute";
+"journal_period_empty" = "Keine Trades im gewählten Zeitraum";
+
+/* P&L chart */
+"pnl_chart_title" = "P&L-Chart";
+"pnl_chart_subtitle" = "Kumuliertes Ergebnis über geschlossene Trades";
+"pnl_chart_axis_trade" = "Trade";
+"pnl_chart_axis_money" = "P&L";
+"pnl_chart_cumulative" = "Gesamt";
+"pnl_chart_empty_title" = "Noch nichts anzuzeigen";
+"pnl_chart_empty_description" = "Schließe mindestens einen Trade, um den P&L-Chart aufzubauen.";
+
+/* WatchlistViewModel errors */
+"error_load_watchlist" = "Watchlist konnte nicht geladen werden";
+"error_empty_instrument_code" = "Gib einen Instrumentencode ein (z. B. BR)";
+"error_exchange_unavailable" = "Börse nicht verfügbar";
+"error_add_contract" = "Kontrakt konnte nicht hinzugefügt werden";
+"error_load_contract" = "Kontrakt konnte nicht geladen werden";
+"error_update_contract" = "Kontrakt konnte nicht aktualisiert werden";
+"error_remove_watchlist" = "Konnte nicht aus der Watchlist entfernt werden";
+"error_reorder_watchlist" = "Watchlist konnte nicht neu sortiert werden";
+"error_save_notification" = "Benachrichtigungseinstellung konnte nicht gespeichert werden";
+"error_load_instruments" = "Instrumente konnten nicht geladen werden";
+"error_contract_not_found" = "Kein aktiver Kontrakt für \"%@\" gefunden";
+
+/* DepositsViewModel errors */
+"error_load_deposits" = "Depots konnten nicht geladen werden";
+"error_save_deposit" = "Depot konnte nicht gespeichert werden";
+"error_save_changes" = "Änderungen konnten nicht gespeichert werden";
+"error_delete_deposit" = "Depot konnte nicht gelöscht werden";
+"error_balance_positive" = "Guthaben muss eine positive Zahl sein";
+"error_risk_range" = "Risiko muss zwischen 0 und 100 % liegen";
+
+/* LotCalcViewModel errors */
+"error_select_deposit" = "Wähle ein Depot für die Berechnung";
+"error_enter_risk" = "Gib das Risiko in Prozent ein";
+"error_stop_below_entry_long" = "Bei Long muss der Stop unter dem Einstiegspreis liegen";
+"error_stop_above_entry_short" = "Bei Short muss der Stop über dem Einstiegspreis liegen";
+"error_deposit_balance_positive" = "Depot-Guthaben muss positiv sein";
+"error_invalid_contract_params" = "Ungültige Kontraktparameter";
+"error_calculation_failed" = "Berechnung fehlgeschlagen";
+
+/* PositionSizingViewModel errors */
+"error_stop_loss_side" = "Der Stop-Loss muss beim Kauf unter und beim Verkauf über dem Einstieg liegen";
+
+/* AveragingCalcViewModel / AveragingViewModel errors */
+"error_stop_below_entry_new_long" = "Bei Long muss der Stop unter dem Einstiegspreis der neuen Position liegen";
+"error_stop_above_entry_new_short" = "Bei Short muss der Stop über dem Einstiegspreis der neuen Position liegen";
+"error_check_numbers" = "Prüfe die eingegebenen Zahlen";
+"error_check_contract_params" = "Prüfe die Kontraktparameter";
+"error_common_stop_side" = "Der gemeinsame Stop muss beim Kauf unter und beim Verkauf über dem neuen Einstieg liegen";
+"error_deposit_positive" = "Depot muss positiv sein";
+"error_contract_params_zero" = "Preisschritt, Schrittwert und Initial Margin müssen größer als null sein";
+"error_calculation" = "Berechnungsfehler";
+"error_check_positions" = "Prüfe Einstiegspreis und Lot-Anzahl der offenen Positionen";
+"error_enter_symbol" = "Gib das Kontraktsymbol ein";
+
+/* InstrumentArtwork names — CME */
+"instrument_sp500" = "E-mini S&P 500";
+"instrument_nasdaq100" = "E-mini Nasdaq-100";
+"instrument_russell2000" = "E-mini Russell 2000";
+"instrument_dow_jones" = "E-mini Dow Jones";
+"instrument_tbond30y" = "T-Bond 30Y";
+"instrument_tnote10y" = "T-Note 10Y";
+"instrument_jpy_usd" = "JPY / USD";
+
+/* InstrumentArtwork descriptions — CME */
+"instrument_sp500_desc" = "Futures auf den E-mini S&P 500 Index.";
+"instrument_nasdaq100_desc" = "Futures auf den E-mini Nasdaq-100 Index.";
+"instrument_russell2000_desc" = "Futures auf den E-mini Russell 2000 Index.";
+"instrument_dow_jones_desc" = "Futures auf den E-mini Dow Jones Industrial Average.";
+"instrument_tbond30y_desc" = "Futures auf 30-jährige US-Staatsanleihen (T-Bond).";
+"instrument_tnote10y_desc" = "Futures auf 10-jährige US-Staatsanleihen (T-Note).";
+"instrument_jpy_usd_desc" = "Futures auf den Wechselkurs Japanischer Yen / USD.";
+
+/* InstrumentArtwork names — Crypto (CME) */
+"instrument_bitcoin" = "Bitcoin";
+"instrument_ethereum" = "Ether";
+
+/* InstrumentArtwork names — MOEX */
+"instrument_brent_oil" = "Brent-Öl";
+"instrument_wti_oil" = "WTI-Öl";
+"instrument_natural_gas" = "Erdgas";
+"instrument_gold" = "Gold";
+"instrument_silver" = "Silber";
+"instrument_platinum" = "Platin";
+"instrument_palladium" = "Palladium";
+"instrument_copper" = "Kupfer";
+"instrument_usd_rub" = "USD / RUB";
+"instrument_eur_rub" = "EUR / RUB";
+"instrument_eur_usd" = "EUR / USD";
+"instrument_cny_rub" = "CNY / RUB";
+"instrument_gbp_usd" = "GBP / USD";
+"instrument_jpy_rub" = "JPY / RUB";
+"instrument_rts_index" = "RTS-Index";
+"instrument_moex_index" = "MOEX-Index";
+"instrument_wheat" = "Weizen";
+"instrument_sugar" = "Zucker";
+"instrument_corn" = "Mais";
+
+/* InstrumentArtwork names — Eurex */
+"instrument_eurostoxx50" = "EURO STOXX 50";
+"instrument_dax" = "DAX";
+"instrument_dax_mini" = "Mini-DAX";
+"instrument_bund" = "Euro-Bund (10J)";
+"instrument_bobl" = "Euro-Bobl (5J)";
+"instrument_schatz" = "Euro-Schatz (2J)";
+
+/* InstrumentArtwork descriptions — Eurex */
+"instrument_eurostoxx50_desc" = "Futures auf den EURO STOXX 50 Index.";
+"instrument_dax_desc" = "Futures auf den DAX (40 größte deutsche Unternehmen).";
+"instrument_bund_desc" = "Futures auf 10-jährige deutsche Bundesanleihen (Bund).";
+"instrument_bobl_desc" = "Futures auf 5-jährige deutsche Bundesanleihen (Bobl).";
+"instrument_schatz_desc" = "Futures auf 2-jährige deutsche Bundesanleihen (Schatz).";
+
+/* InstrumentArtwork names — SGX */
+"instrument_china_a50" = "FTSE China A50";
+"instrument_nikkei225" = "Nikkei 225 (USD)";
+"instrument_iron_ore" = "Eisenerz 62 % Fe";
+
+/* InstrumentArtwork descriptions — SGX */
+"instrument_china_a50_desc" = "Futures auf den FTSE China A50 Index (50 größte chinesische Unternehmen).";
+"instrument_nikkei225_desc" = "Futures auf den Nikkei 225 Index (in USD).";
+"instrument_iron_ore_desc" = "Eisenerz-Futures, 62 % Eisengehalt.";
+
+/* InstrumentArtwork descriptions — Crypto (CME) */
+"instrument_bitcoin_desc" = "Bitcoin-Futures.";
+"instrument_ethereum_desc" = "Ether-Futures.";
+
+/* InstrumentArtwork descriptions */
+"instrument_brent_oil_desc" = "Futures auf Brent-Rohöl.";
+"instrument_wti_oil_desc" = "Futures auf WTI-Rohöl (Light Sweet).";
+"instrument_natural_gas_desc" = "Erdgas-Futures.";
+"instrument_gold_desc" = "Futures auf raffiniertes Gold.";
+"instrument_silver_desc" = "Futures auf raffiniertes Silber.";
+"instrument_platinum_desc" = "Platin-Futures.";
+"instrument_palladium_desc" = "Palladium-Futures.";
+"instrument_copper_desc" = "Kupfer-Futures.";
+"instrument_usd_rub_desc" = "Futures auf den Wechselkurs USD/RUB.";
+"instrument_eur_rub_desc" = "Futures auf den Wechselkurs EUR/RUB.";
+"instrument_eur_usd_desc" = "Futures auf den Wechselkurs EUR/USD.";
+"instrument_cny_rub_desc" = "Futures auf den Wechselkurs CNY/RUB.";
+"instrument_gbp_usd_desc" = "Futures auf den Wechselkurs GBP/USD.";
+"instrument_jpy_rub_desc" = "Futures auf den Wechselkurs JPY/RUB.";
+"instrument_rts_index_desc" = "Futures auf den RTS-Index.";
+"instrument_moex_index_desc" = "Futures auf den MOEX-Index.";
+"instrument_wheat_desc" = "Weizen-Futures.";
+"instrument_sugar_desc" = "Rohzucker-Futures.";
+"instrument_corn_desc" = "Mais-Futures.";
+
+/* ExpirationNotifications */
+"notification_title" = "Kontraktverfall";
+"notification_body_today" = "heute ist der letzte Handelstag.";
+"notification_body_tomorrow" = "letzter Handelstag ist morgen.";
+"notification_body_days" = "verfällt in %lld Tagen.";
+
+/* DepositPicker */
+"section_deposit" = "Depot";
+"deposit_currency_note" = "Die Depotwährung entspricht der Börsenwährung (%@).";
+
+/* SettingsView */
+"action_share_app" = "App teilen";
+"action_rate_app" = "App bewerten";
+"action_contact_support" = "Support kontaktieren";
+"action_terms_of_use" = "Nutzungsbedingungen (EULA)";
+"action_privacy_policy" = "Datenschutzerklärung";
+
+/* HomeView — contract group expand/collapse */
+"action_collapse" = "Einklappen";
+"action_show_more" = "%d weitere";
+"accessibility_collapse_contracts" = "Kontraktliste einklappen";
+"accessibility_show_more_contracts" = "%d weitere Kontrakte anzeigen";
+
+/* Onboarding */
+"onboarding_skip" = "Überspringen";
+"onboarding_next" = "Weiter";
+"onboarding_start" = "Los geht's";
+"onboarding_welcome_title" = "Futures handeln ohne Fehler";
+"onboarding_welcome_desc" = "TraderSuite berechnet, wie viele Lots du eröffnen und wie viele du beim Aufstocken hinzufügen solltest — passend zu deinem Depot und Risiko.";
+"onboarding_calc_title" = "Positionsgröße";
+"onboarding_calc_desc" = "Der Rechner ermittelt die Anzahl der Lots für den Positionseinstieg — auf Basis deiner Depotgröße und deines akzeptablen Risikos.";
+"onboarding_averaging_title" = "Position aufstocken";
+"onboarding_averaging_desc" = "Der Aufstockungsrechner ermittelt, wie viele Lots du zu einer bereits offenen Position mit gemeinsamem Stop-Loss hinzufügen kannst.";
+"onboarding_promo_question" = "Bist du ein erfahrener Trader?";
+"onboarding_promo_subtitle" = "Das Abo hebt die Limits auf — alle Werkzeuge, ohne Einschränkungen.";
+"onboarding_promo_subscribe" = "Abonnieren";
+"onboarding_promo_continue" = "Kostenlos fortfahren";
+
+/* Tab bar */
+"tab_home" = "Start";
+"tab_futures" = "Futures";
+"tab_bonds" = "Anleihen";
+"tab_options" = "Optionen";
+
+/* Tab placeholders (until the real screens ship) */
+"dashboard_placeholder_title" = "Widgets kommen bald";
+"dashboard_placeholder_desc" = "Schnellzugriff auf Rechner und Übersichten für deine Instrumente kommt in einem der nächsten Updates.";
+"bonds_placeholder_desc" = "Rendite bis Fälligkeit, Duration, Anleihen-Leitern und ein Kupon-Kalender sind in Arbeit.";
+"options_placeholder_desc" = "Ein Options-Board, ein Preisrechner und ein Strategie-Builder mit Payoff-Chart sind in Arbeit.";
+
+/* Bonds tab */
+"bonds_search_prompt" = "Name, Ticker oder ISIN";
+"bonds_search_empty_prompt" = "Anleihenname oder ISIN eingeben";
+"bonds_empty_title" = "Keine Anleihen";
+"bonds_empty_description" = "Suche eine Anleihe und füge sie hinzu, um Rendite und Duration zu berechnen.";
+"error_load_bonds" = "Anleihenliste konnte nicht geladen werden";
+"error_bonds_unavailable" = "Anleihen sind an dieser Börse nicht verfügbar";
+"error_add_bond" = "Anleihe konnte nicht hinzugefügt werden";
+"error_load_schedule" = "Zahlungsplan konnte nicht geladen werden";
+
+/* Bond card */
+"bond_section_reference" = "Emissionsdaten";
+"bond_face_value" = "Nennwert";
+"bond_coupon" = "Kupon";
+"bond_coupon_period" = "Kuponperiode";
+"bond_days_format" = "%d Tage";
+"bond_next_coupon" = "Nächster Kupon";
+"bond_maturity" = "Fälligkeit";
+"bond_offer" = "Put-Termin";
+"bond_section_inputs" = "Berechnung";
+"bond_price_percent" = "Kurs (% vom Nennwert)";
+"bond_commission_percent" = "Gebühr (% vom Ordervolumen)";
+"bond_tax_percent" = "Steuer (%)";
+"bond_section_yield" = "Rendite";
+"bond_schedule_loading" = "Zahlungsplan wird geladen…";
+"bond_enter_price_hint" = "Gib den Kurs aus dem Terminal deines Brokers ein — die Rendite wird aus dem Zahlungsplan berechnet.";
+"bond_accrued" = "Stückzinsen";
+"bond_dirty_price" = "Preis inkl. Stückzinsen";
+"bond_ytm" = "Rendite bis Fälligkeit";
+"bond_ytm_semiannual_note" = "Renditen folgen der halbjährlichen (bond-equivalent) Konvention des US-Treasury-Markts.";
+"bond_yield_to_offer" = "Rendite bis Put";
+"bond_current_yield" = "Laufende Rendite";
+"bond_duration" = "Duration";
+"bond_years_format" = "%@ Jahre";
+"bond_price_change" = "Kursänderung bei +1 Prozentpunkt Rendite";
+"bond_section_deposit" = "Im Vergleich zum Festgeld";
+"bond_deposit_rate" = "Festgeldzins (%)";
+"bond_tax_amount" = "Steuer über die Laufzeit";
+"bond_net_yield" = "Rendite nach Steuern";
+"bond_advantage" = "Vorteil der Anleihe";
+
+/* Bonds: price input mode, tracking, reliability, sorting */
+"bond_price_mode" = "Kurseingabe";
+"bond_price_mode_money" = "In Währung";
+"bond_price_mode_percent" = "% vom Nennwert";
+"bond_price_money" = "Kurs (%@)";
+"bond_track" = "Zu Favoriten hinzufügen";
+"bond_untrack" = "Aus Favoriten entfernen";
+"bonds_sort_title" = "Sortieren";
+"bonds_sort_name" = "Nach Name";
+"bonds_sort_coupon" = "Nach Kupon";
+"bonds_sort_maturity" = "Nach Fälligkeit";
+
+/* Bonds: reliability stars + maturity prefix */
+"bond_reliability" = "Zuverlässigkeit";
+"bond_reliability_accessibility" = "Zuverlässigkeit: %d von %d";
+"bond_maturity_until" = "fällig %@";
+
+/* Bonds: honesty of the math */
+"bond_floater_warning" = "Einige Kupons dieser Emission stehen noch nicht fest (variabler Zins). Die Rendite ist eine Schätzung und kann zu niedrig ausfallen.";
+"bond_tax_disclaimer" = "Steuer vereinfacht: pauschaler Satz auf Kupons und auf den Gewinn bei Fälligkeit. Eine Haltefrist-Begünstigung wird nicht berücksichtigt.";
+"error_refresh_bond" = "Anleihedaten konnten nicht aktualisiert werden";
+
+
+/* Bond card: coupon reinvestment into the same bond */
+"bond_section_reinvest" = "Kupon-Reinvestition";
+"bond_reinvest_quantity" = "Stückzahl";
+"bond_reinvest_investment" = "Investiert";
+"bond_reinvest_final" = "Kapital bei Fälligkeit";
+"bond_reinvest_quantity_final" = "Anleihen bei Fälligkeit";
+"bond_reinvest_quantity_change" = "%d (+%d)";
+"bond_reinvest_yield" = "Effektive Jahresrendite";
+"bond_reinvest_idle" = "Ohne Reinvestition";
+"bond_reinvest_assumption" = "Modell: Jeder Kupon kauft weitere Stücke dieser Anleihe zum aktuellen Preis inkl. Stückzinsen. Der Kurs wird bis zur Fälligkeit als konstant angenommen.";
+
+
+
+/* Compact money suffixes (calendar cells) */
+"compact_thousands" = "Tsd.";
+"compact_millions" = "Mio.";
+
+
+/* Bond portfolio */
+"portfolio_section_holdings" = "Bestände";
+"portfolio_quantity_placeholder" = "0";
+"portfolio_pieces_suffix" = "Stück";
+"portfolio_section_summary" = "Übersicht";
+"portfolio_next_payment" = "Nächste Zahlung";
+"portfolio_total_income" = "Ausstehende Zahlungen";
+"portfolio_loading" = "Zahlungspläne werden geladen…";
+"portfolio_calendar_hint" = "Der Kalender erscheint, sobald die Zahlungspläne geladen sind.";
+"portfolio_empty_title" = "Portfolio ist leer";
+"portfolio_empty_description" = "Tippe auf „+“, um eine Anleihe zu suchen und hinzuzufügen, oder gib auf ihrer Karte eine Stückzahl ein.";
+"portfolio_view_mode" = "Ansicht";
+"portfolio_view_list" = "Liste";
+"portfolio_view_calendar" = "Kalender";
+"portfolio_month_total" = "Monatssumme: %@";
+
+/* Bond card: portfolio position */
+"bond_section_portfolio" = "Portfolio";
+"bond_portfolio_quantity" = "Im Bestand (Stück)";
+"bond_portfolio_footer" = "Gib eine Stückzahl ein, und die Anleihe erscheint im Portfolio und in dessen Zahlungskalender. Favoriten und Portfolio sind unabhängig.";
+
+"portfolio_remove_position" = "Aus Portfolio entfernen";
+
+"portfolio_add_title" = "Anleihe hinzufügen";
+"portfolio_price_placeholder" = "Kurs";
+"portfolio_total_cost" = "Portfoliowert";
+"portfolio_payment_calendar" = "Zahlungskalender";
+
+/* Portfolio: tools row + add popup */
+"portfolio_add_alert_title" = "Zum Portfolio hinzufügen";
+"portfolio_alert_quantity" = "Stückzahl";
+"portfolio_alert_price" = "Kurs (%@, optional)";
+"portfolio_alert_add" = "Hinzufügen";
+"portfolio_alert_cancel" = "Abbrechen";
+
+/* Ladder builder */
+"ladder_section_budget" = "Budget";
+"ladder_budget_field" = "Budget (%@)";
+"ladder_section_rungs" = "Stufen";
+"ladder_section_result" = "Aufteilung";
+"ladder_result_hint" = "Gib ein Budget ein und wähle mindestens eine Stufe.";
+"ladder_per_rung" = "Budget pro Stufe";
+"ladder_total_cost" = "Gesamtkosten";
+"ladder_remainder" = "Rest";
+"ladder_quantity_format" = "%d Stück";
+
+/* Ladder: saved list + creation */
+"ladder_create_title" = "Neue Leiter";
+"ladder_row_rungs_format" = "Stufen: %d";
+"ladder_setup_term" = "Laufzeit, Jahre";
+"ladder_setup_step" = "Stufenabstand";
+"ladder_step_3" = "3 Monate";
+"ladder_step_6" = "6 Monate";
+"ladder_step_12" = "12 Monate";
+"ladder_setup_rungs" = "Stufen";
+"ladder_setup_create" = "Erstellen";
+"error_save_ladder" = "Leiter konnte nicht gespeichert werden";
+
+/* Ladder: editor rungs + picker + chart */
+"ladder_rungs_footer" = "Jede Stufe hat ein Ziel-Fälligkeitsdatum. Wähle Anleihen mit Fälligkeit in dessen Nähe; der Preis gilt pro Stück inkl. Stückzinsen.";
+"ladder_rung_format" = "Stufe %d · %@";
+"ladder_rung_short_format" = "Stufe %d";
+"ladder_rung_add" = "Anleihe hinzufügen";
+"ladder_rung_remove" = "Von der Stufe entfernen";
+"ladder_picker_title" = "Fällig um %@";
+"ladder_picker_empty_title" = "Keine passenden Anleihen";
+"ladder_picker_empty_description" = "Keine Anleihe wird innerhalb einer Woche um das Zieldatum dieser Stufe fällig.";
+"ladder_chart_accessibility" = "Stufendiagramm: Rückzahlungsbeträge nach Fälligkeitsdatum";
+
+/* Ladder: strategy description */
+"ladder_info_title" = "Die Leiter-Strategie";
+"ladder_info_intro" = "Eine Anleihen-Leiter zahlt dein Kapital regelmäßig in Teilen zurück statt in einer Summe am Ende. Das Budget wird in gleiche Stufen mit gestaffelten Fälligkeiten aufgeteilt.";
+"ladder_info_steps" = "So baust du eine:\n\n1. Lege das Budget fest — wie viel du investieren möchtest.\n\n2. Wähle Laufzeit und Stufenabstand — z. B. 5 Jahre alle 6 Monate ergeben 10 Stufen.\n\n3. Wähle Anleihen für jede Stufe — Emissionen mit Fälligkeit nahe dem Zieldatum der Stufe. Der Picker zeigt passende Emissionen sofort an.";
+"ladder_info_benefit" = "Bei jedem Schritt wird eine Stufe fällig: Gib das Geld aus oder reinvestiere es in eine neue Stufe am fernen Ende. Die Leiter verringert die Abhängigkeit vom Zinsniveau eines einzelnen Zeitpunkts und sorgt für regelmäßige Liquidität.";
+
+/* Multiple portfolios */
+"portfolios_title" = "Portfolios";
+"portfolios_empty_title" = "Keine Portfolios";
+"portfolios_empty_description" = "Das Portfolio ist hier das zentrale Werkzeug. Füge deine Anleihen hinzu, um Zahlungskalender und Wert zu sehen. Oder stelle ein künftiges Portfolio im Voraus zusammen — von Hand oder mit einer Strategie.";
+"portfolios_create_title" = "Neues Portfolio";
+"portfolios_name_placeholder" = "Name";
+"portfolios_positions_format" = "Positionen: %d";
+"portfolio_default_name" = "Mein Portfolio";
+"bond_portfolio_picker" = "Portfolio";
+"error_save_portfolio" = "Portfolio konnte nicht gespeichert werden";
+
+/* Portfolio calendar: payment composition */
+"portfolio_payment_coupons" = "Kupons: %@";
+"portfolio_payment_principal" = "Tilgung: %@";
+"bond_reinvest_error_price" = "Gib zuerst den Kurs der Anleihe im Abschnitt „Berechnung“ ein.";
+"bond_reinvest_error_quantity" = "Gib eine ganze Stückzahl von mindestens 1 ein.";
+
+/* Bonds tab segments */
+"bonds_segment_portfolios" = "Portfolios";
+"bonds_segment_favorites" = "Favoriten";
+
+/* Strategies */
+"portfolio_strategies_button" = "Strategien";
+"strategies_title" = "Strategien";
+"strategies_footer" = "Eine Strategie wird aus den Anleihen dieses Portfolios aufgebaut und verändert es erst, wenn du das Ergebnis anwendest.";
+"strategy_ladder_title" = "Anleihen-Leiter";
+"strategy_ladder_subtitle" = "Das Budget wird auf Stufen mit gestaffelten Fälligkeiten verteilt";
+"strategy_ladder_exists" = "Bereits im Portfolio — öffnen";
+
+/* Ladder draft actions */
+"ladder_reset" = "Auf Portfolio zurücksetzen";
+"ladder_apply" = "Auf Portfolio anwenden";
+"ladder_apply_confirm_title" = "Portfolio ersetzen?";
+"ladder_apply_confirm_message" = "Die Positionen des Portfolios werden an die Leiter angepasst: Die Stückzahlen folgen der Budgetaufteilung.";
+"ladder_actions_footer" = "Änderungen an der Leiter berühren das Portfolio erst, wenn du sie anwendest. \"Auf Portfolio zurücksetzen\" baut die Leiter aus dem aktuellen Portfolio neu auf.";
+"ladder_unassigned_section" = "Außerhalb der Stufen";
+"ladder_unassigned_footer" = "Diese Portfolio-Anleihen passen auf keine Stufe und sind nicht Teil der Leiter.";
+"strategies_intro" = "Eine Strategie ist eine Regel für die Verteilung des Budgets auf Anleihen: welche Fälligkeiten in welchen Anteilen gekauft werden. Eine gewählte Strategie erstellt einen Plan aus den Anleihen dieses Portfolios; das Portfolio ändert sich erst, wenn du das Ergebnis anwendest.";
+"portfolios_duplicate" = "Duplizieren";
+"portfolios_copy_name" = "%@ (Kopie)";
+"portfolios_duplicated_title" = "Kopie erstellt";
+"portfolios_duplicated_message" = "„%@“ ist jetzt in der Portfolioliste.";
+"portfolios_rename" = "Umbenennen";
+"portfolios_duplicate_message" = "Eine Kopie von „%@“ mit allen Positionen.";
+"ladder_apply_keep" = "Anwenden, Rest behalten";
+"ladder_apply_remove" = "Anwenden und Rest entfernen";
+"ladder_apply_unassigned_format" = "Anleihen außerhalb der Leiter: %d. Wähle, ob sie im Portfolio bleiben oder entfernt werden.";
+"ladder_apply_empty_format" = "Achtung: %d leere Stufen. Ihr Budgetanteil bleibt uninvestiert.";
+"ladder_delete" = "Strategie löschen";
+"ladder_delete_confirm_title" = "Strategie löschen?";
+"ladder_delete_confirm_message" = "Die Leiter wird gelöscht. Das Portfolio bleibt unverändert.";
+
+/* Bucket strategies (bullet / barbell / income) */
+"strategy_bullet_title" = "Bullet";
+"strategy_bullet_subtitle" = "Alle Fälligkeiten um ein Zieldatum";
+"strategy_bullet_info" = "Die Bullet-Strategie baut ein Portfolio aus Anleihen, die um ein einziges Datum fällig werden — etwa für einen Hauskauf oder Studiengebühren. Lege Zieldatum und Toleranz fest, füge Anleihen mit Fälligkeit im Zeitfenster hinzu, und das Budget wird gleichmäßig auf sie verteilt. Änderungen berühren das Portfolio erst, wenn du auf \"Auf Portfolio anwenden\" tippst.";
+"strategy_barbell_title" = "Barbell";
+"strategy_barbell_subtitle" = "Kurzes + langes Ende, ohne die Mitte";
+"strategy_barbell_info" = "Die Barbell-Strategie teilt das Budget zwischen kurzen Anleihen (Liquidität, Zinsschutz) und langen Anleihen (Zusatzrendite) auf und lässt die mittleren Laufzeiten aus. Passe die Aufteilung und die Laufzeitgrenzen an; jeder Korb wählt Anleihen aus einer vorgefilterten Liste. Änderungen berühren das Portfolio erst mit \"Auf Portfolio anwenden\".";
+"strategy_income_title" = "Monatliches Einkommen";
+"strategy_income_subtitle" = "Kupons jeden Monat, wie ein Gehalt";
+"strategy_income_info" = "Die Strategie wählt Anleihen so aus, dass jeden Monat Kupons eingehen. Das Monatsraster zeigt die Abdeckung: Füge Anleihen manuell hinzu oder tippe auf \"Auto-Auswahl\" — die offenen Monate werden mit Anleihen mit passendem Kuponplan abgedeckt. Das Budget wird gleichmäßig auf die Anleihen verteilt. Künftige Kuponmonate sind eine Schätzung aus dem aktuellen Zahlungsplan.";
+"strategy_row_bonds_format" = "Anleihen: %d";
+"strategy_bullet_target" = "Zieldatum";
+"strategy_bullet_window_format" = "Toleranz: ±%d Mon.";
+"strategy_bullet_params_footer" = "Der Korb nimmt Anleihen auf, die innerhalb der Toleranz um das Zieldatum fällig werden.";
+"strategy_barbell_share_format" = "Kurz %d %% · Lang %d %%";
+"strategy_barbell_short_format" = "Kurz: bis %d Jahre";
+"strategy_barbell_long_format" = "Lang: ab %d Jahren";
+"strategy_barbell_params_footer" = "Das Budget wird im gewählten Verhältnis auf die Körbe verteilt; die Laufzeiten begrenzen die Körbe.";
+"strategy_bucket_bullet" = "Anleihen am Zieldatum";
+"strategy_bucket_short_format" = "Kurz · bis %d Jahre";
+"strategy_bucket_long_format" = "Lang · ab %d Jahren";
+"strategy_bucket_income" = "Anleihen";
+"strategy_add_bond" = "Anleihe hinzufügen";
+"strategy_price_field" = "Kaufpreis (%@)";
+"strategy_picker_empty" = "Keine passenden Anleihen — passe die Strategieparameter an";
+"strategy_income_coverage" = "Monatsabdeckung";
+"strategy_income_coverage_footer" = "Hervorgehobene Monate erhalten Kupons aus den gewählten Anleihen. Künftige Kuponmonate sind eine Schätzung.";
+"strategy_income_coverage_full" = "Alle 12 Monate sind mit Kupons abgedeckt.";
+"strategy_income_autofill" = "Auto-Auswahl";
+"strategy_income_autofill_loading" = "Anleihen werden ausgewählt…";
+"strategy_unassigned_section" = "Außerhalb der Körbe";
+"strategy_unassigned_footer" = "Diese Portfolio-Anleihen passen in keinen Korb und nehmen an der Strategie nicht teil.";
+"strategy_allocation_section" = "Aufteilung";
+"strategy_allocation_footer" = "Das Budget jedes Korbs wird gleichmäßig auf seine Anleihen verteilt; Stückzahlen werden auf ganze Stücke abgerundet.";
+"strategy_apply_confirm_message" = "Die Positionen des Portfolios werden an die Strategie angepasst: Die Stückzahlen folgen der Budgetaufteilung.";
+"strategy_apply_empty_format" = "Hinweis: %d leere Körbe. Ihr Budgetanteil bleibt uninvestiert.";
+"strategy_delete_confirm_message" = "Die Strategie wird gelöscht. Das Portfolio bleibt unverändert.";
+"strategy_replace_title" = "Strategie ersetzen?";
+"strategy_replace_message" = "Ein Portfolio folgt einer Strategie. Die aktuelle wird gelöscht — das Portfolio selbst bleibt unverändert.";
+"strategy_replace_confirm" = "Ersetzen";
+
+/* Paywall: benefits by instrument type */
+"pro_feature_analytics_title" = "Trade-Analysen für Futures";
+"pro_feature_analytics_desc" = "Equity-Kurve, Trefferquote, durchschnittliches R";
+"pro_feature_portfolios_title" = "Unbegrenzte Anleihen-Portfolios";
+"pro_feature_portfolios_desc" = "Vergleichen und experimentieren";
+"pro_feature_strategies_title" = "Anleihen-Strategien";
+"pro_feature_strategies_desc" = "Langfristiges Kapital nach Plan aufbauen";
+
+/* Options tab — board */
+"options_search_prompt" = "Name oder Asset-Code";
+"options_loading" = "Options-Board wird geladen…";
+"options_error_title" = "Laden fehlgeschlagen";
+"options_error_load" = "Das Options-Board konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.";
+"options_error_unsupported" = "Diese Börse listet keine Optionen.";
+"options_empty_title" = "Keine Optionen";
+"options_empty_description" = "Die Börse listet derzeit keine handelbaren Optionen.";
+"options_board_footer" = "Optionen auf FORTS-Futures. Daten: Moskauer Börse (ISS).";
+"option_family_subtitle" = "%@ · Serien: %d";
+"option_family_nearest" = "nächste Serie";
+"action_retry" = "Erneut versuchen";
+
+/* Options tab — chain */
+"option_chain_series" = "Serie";
+"option_chain_underlying_format" = "Basis-Future: %@";
+"option_chain_futures_price" = "Futures-Preis";
+"option_chain_futures_footer" = "Der Preis hebt den zentralen Strike hervor und wird auf die Optionskarte übernommen.";
+"option_chain_call" = "Call";
+"option_chain_put" = "Put";
+"option_chain_strike" = "Strike";
+"option_chain_empty" = "Keine Optionen in dieser Serie";
+"option_chain_margin_footer" = "Die Zellen zeigen die Initial Margin des Käufers pro Kontrakt. Prämien werden auf der Optionskarte manuell eingegeben.";
+
+/* Options tab — card */
+"field_option_type" = "Typ";
+"option_type_call" = "Call";
+"option_type_put" = "Put";
+"field_strike" = "Strike";
+"field_underlying_futures" = "Basis-Future";
+"option_days_left" = "Tage bis Verfall";
+"option_error_expired" = "Die Option ist verfallen — Berechnungen sind nicht verfügbar";
+"field_margin_buy" = "Käufer-Margin";
+"field_margin_sell" = "Verkäufer-Margin";
+"section_option_inputs" = "Eingaben";
+"field_premium_points" = "Prämie (Punkte)";
+"option_premium_money_format" = "Prämienwert: %@";
+"option_inputs_footer" = "Preis und Prämie sind in Punkten, wie notiert. Geldwerte ergeben sich aus dem Schrittwert.";
+"section_option_model" = "Modellschätzung (Black-76)";
+"field_implied_vol" = "Implizite Volatilität";
+"field_delta" = "Delta";
+"field_theta_day" = "Theta pro Tag";
+"field_vega_point" = "Vega pro Vol-Punkt";
+"field_breakeven_expiry" = "Break-even bei Verfall";
+"option_model_footer" = "Black-76-Schätzungen aus der eingegebenen Prämie — Orientierung, keine Garantie. Diese Optionen werden über Margin abgerechnet: Die Prämie wird nicht vorab gezahlt, beide Seiten hinterlegen Margin.";
+"option_error_premium_bounds" = "Die Prämie liegt außerhalb der Arbitragegrenzen — prüfe Futures-Preis und Prämie";
+"section_what_if" = "Was wäre wenn";
+"field_whatif_futures" = "Future bewegt sich auf";
+"field_whatif_vol" = "Volatilität (%)";
+"field_whatif_days" = "Tage vergehen";
+"option_error_whatif_vol" = "Gib eine Volatilität über 0 ein";
+"option_error_whatif_days" = "Gib eine nicht negative Anzahl Tage ein";
+"option_whatif_result_expiry" = "P&L bei Verfall, pro Kontrakt";
+"option_whatif_result_days" = "P&L pro Kontrakt (noch %d Tage)";
+"option_whatif_footer" = "Die Volatilität ist standardmäßig die gelöste IV, ein Wert für die gesamte Laufzeit. Eine Modellschätzung, keine Garantie.";
+"section_position_sizing" = "Positionsgröße";
+"field_stop_premium" = "Prämien-Stop (Punkte)";
+"option_error_enter_stop" = "Gib den Prämien-Stop ein";
+"option_error_stop_above" = "Der Prämien-Stop muss über der erhaltenen Prämie liegen";
+"option_error_no_sell_margin" = "Die Börse veröffentlicht für diese Option keine Verkäufer-Margin — Short-Sizing ist nicht verfügbar";
+"field_total_risk" = "Risiko";
+"option_limited_by_margin" = "Die Größe ist durch Margin begrenzt, nicht durch Risiko";
+"option_sizing_footer" = "Kauf: Die gesamte Prämie plus Gebühren für Ein- und Ausstieg steht im Risiko. Verkauf: Das Risiko reicht bis zum Prämien-Stop; Verkäufer-Margin ist erforderlich. Die Ausübungsgebühr ist nicht enthalten.";
+"option_placeholder_points" = "0 Pkt.";
+
+/* Options tab — card info sheet */
+"option_info_title" = "So funktioniert es";
+"option_info_overview_title" = "Was dieser Bildschirm ist";
+"option_info_overview_body" = "Ein Rechner für eine Option auf einen Futures-Kontrakt: Er bewertet die Option mit dem Black-76-Modell und bestimmt die Positionsgröße nach deinem Risiko. Jeder Preis hier ist in Punkten, wie im Terminal deines Brokers notiert; Punkte werden über den Schrittwert in Geld umgerechnet.";
+"option_info_contract_body" = "Ein Call ist das Recht, den Basis-Future zum Strike zu kaufen; ein Put ist das Recht zu verkaufen. Der Verfall ist der letzte Handelstag der Option. MOEX-Optionen werden über Margin abgerechnet: Die Prämie wird beim Abschluss nicht belastet — stattdessen blockiert die Börse Initial Margin bei Käufer und Verkäufer. \"Preisschritt\" und \"Schrittwert\" zeigen, wie viel Geld ein Punkt wert ist.";
+"option_info_inputs_body" = "Der Futures-Preis wird automatisch von der Börse übernommen (letzter Kurs oder Settlement-Preis) und kann manuell geändert werden. Die Prämie ist der aktuelle Preis der Option aus dem Orderbuch deines Terminals, in Punkten. Richtung: Beim Kauf zahlst du die Prämie, beim Verkauf erhältst du sie und übernimmst die Verpflichtung.";
+"option_info_model_body" = "Die implizite Volatilität (IV) ist die Markterwartung künftiger Futures-Schwankungen, berechnet aus der eingegebenen Prämie: Je teurer die Option, desto höher die IV. Delta zeigt, um wie viele Punkte sich der Optionspreis bewegt, wenn der Future um 1 Punkt steigt (0 bis 1 bei Calls, −1 bis 0 bei Puts). Theta ist, wie viel Geld die Option pro Tag allein durch Zeitablauf verliert. Vega zeigt, wie der Preis auf eine Änderung der Volatilität um 1 Prozentpunkt reagiert. Break-even ist, wo der Future bei Verfall landen muss, damit ein Kauf ohne Verlust aufgeht.";
+"option_info_whatif_body" = "Ein Szenario in die Zukunft: Setze einen künftigen Futures-Preis, eine Volatilität (standardmäßig die gelöste IV) und die Anzahl vergehender Tage — der Rechner zeigt Gewinn oder Verlust eines Kontrakts zu diesem Zeitpunkt. Erreichen die Tage den Verfall, zeigt er die finale Auszahlung am Strike.";
+"option_info_sizing_body" = "Die Kontraktanzahl wird so gewählt, dass der Verlust im schlimmsten Fall den gewählten Prozentsatz des Depots nicht übersteigt. Kauf: Der schlimmste Fall ist der Totalverlust der Prämie. Verkauf: Das Risiko reicht bis zum Prämien-Stop (schließen, wenn die Prämie auf dieses Niveau steigt); die Börse verlangt zusätzlich die Verkäufer-Margin. Bekommst du weniger Kontrakte, als das Risiko erlaubt, war die Margin die Grenze.";
+"option_info_disclaimer" = "Alle Schätzungen sind modellbasiert (Black-76, eine europäische Näherung) und ignorieren Liquidität, Spreads und Margin-Änderungen. Orientierung für die Planung — keine Anlageberatung.";
+
+/* Options tab — strategies */
+"options_segment_board" = "Board";
+"options_segment_strategies" = "Strategien";
+"option_strategies_empty_title" = "Noch keine Strategien";
+"option_strategies_empty_description" = "Baue einen Spread, einen Straddle oder eine eigene Konstruktion — und sieh den Payoff-Chart vor dem Handel.";
+"option_strategy_create" = "Neue Strategie";
+"option_strategy_name_placeholder" = "Name (optional)";
+"option_strategy_name_footer" = "Ohne Namen wird der Name des Basiswerts verwendet.";
+"option_strategy_pick_family" = "Basiswert";
+"option_strategy_row_subtitle" = "%1$@ · Legs: %2$d";
+"option_strategy_rename" = "Umbenennen";
+"option_templates" = "Vorlagen";
+"option_template_bull_spread" = "Bull Spread";
+"option_template_straddle" = "Straddle";
+"option_template_strangle" = "Strangle";
+"option_template_iron_condor" = "Iron Condor";
+"option_template_covered_call" = "Covered Call";
+"option_template_needs_price" = "Eine Vorlage braucht den Futures-Preis — fülle das Feld oben aus";
+"option_template_replace_title" = "Legs ersetzen?";
+"option_template_replace_message" = "Die Vorlage ersetzt die aktuellen Legs der Strategie.";
+"option_template_replace_confirm" = "Ersetzen";
+"option_legs_title" = "Legs";
+"option_leg_add" = "Leg hinzufügen";
+"option_leg_add_option" = "Option aus der Chain";
+"option_leg_add_futures_long" = "Future kaufen";
+"option_leg_add_futures_short" = "Future verkaufen";
+"option_leg_futures" = "Future";
+"option_leg_entry_price" = "Einstiegspreis (Punkte)";
+"option_leg_side_long" = "KAUF";
+"option_leg_side_short" = "VERKAUF";
+"option_legs_empty_hint" = "Füge Legs manuell hinzu oder starte mit einer Vorlage aus dem Menü oben.";
+"option_legs_unpriced_format" = "Gib die Prämien der übrigen Legs (%d) ein, um den Payoff zu sehen.";
+"option_strategy_payoff" = "Payoff bei Verfall";
+"option_strategy_payoff_footer" = "Exakte Rechnung für den Verfallstag: Gebühren sind nicht enthalten, alle Legs teilen eine Serie.";
+"option_strategy_breakevens" = "Break-even-Punkte";
+"option_strategy_max_profit" = "Max. Gewinn";
+"option_strategy_max_loss" = "Max. Verlust";
+"option_strategy_unlimited" = "Unbegrenzt";
+"option_points_suffix" = "Pkt.";
+"option_strategy_whatif_expiry" = "P&L bei Verfall";
+"option_strategy_whatif_footer" = "Eine Volatilität für alle Legs — eine Vereinfachung. Eine Modellschätzung (Black-76), keine Garantie.";
+"error_load_strategies" = "Strategien konnten nicht geladen werden";
+"error_save_strategy" = "Strategie konnte nicht gespeichert werden";
+"pro_feature_option_strategies_title" = "Optionsstrategien";
+"pro_feature_option_strategies_desc" = "Spreads und Straddles mit Payoff-Chart";

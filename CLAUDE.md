@@ -124,10 +124,17 @@ App          -> Features      @main, injects ModelContainer
   CLIPPED by the toolbar button capsule) on icon-only toolbar buttons, and
   duplicate swipe/context actions swap their icon to a crown — all in
   `SubscriptionGate.swift`, shown only while the specific cap is hit.
-- Phase 7 (localization RU/EN, dark mode, macOS polish): DONE — RU + EN at full
-  key parity (`App/{ru,en}.lproj/Localizable.strings`). CloudKit sync is ON
-  (`PersistenceContainer.make(cloudKit: .automatic)`), signed with a Development
-  Team via the `iCloud.com.mesterra.tradersuite` container in the entitlements.
+- Phase 7 (localization, dark mode, macOS polish): DONE — five languages at
+  full key parity: RU, EN, DE, FR, IT (`App/{ru,en,de,fr,it}.lproj/
+  Localizable.strings` + `.stringsdict` plurals; DE/FR/IT added 2026-07-08 —
+  DE uses the informal "du" and "Depot" for the trading account vs
+  "Festgeld" for the bank-deposit comparison). Adding a language = new lproj
+  folder + `xcodegen generate` (knownRegions derive from the folders). Keep
+  ALL five files in key parity; check duplicates too — a duplicate key means
+  the LAST value silently wins at runtime (bit us with `field_breakeven`).
+  CloudKit sync is ON (`PersistenceContainer.make(cloudKit: .automatic)`),
+  signed with a Development Team via the `iCloud.com.mesterra.tradersuite`
+  container in the entitlements.
 - Phase 8 (test coverage, TestFlight, App Store): NEXT.
 - Bonds & options (logic layer): DONE — `Core/Bonds` (НКД, dirty price, YTM/yield
   to offer, simple/current yield, duration/convexity + price-change estimate,
