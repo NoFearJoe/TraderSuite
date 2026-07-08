@@ -1,5 +1,4 @@
 /* Inline words */
-"inline_lot" = "lot.";
 
 /* HomeView */
 "watchlist_title" = "Futures";
@@ -7,9 +6,9 @@
 "futures_segment_journal" = "Trade Journal";
 "settings_title" = "Settings";
 "search_futures_prompt" = "Name or contract code";
-"empty_watchlist_title" = "Watchlist is Empty";
+"empty_watchlist_title" = "Watchlist Is Empty";
 "empty_watchlist_description" = "Use the search field to add futures to your watchlist.";
-"search_empty_prompt" = "Enter a futures name or identifier";
+"search_empty_prompt" = "Enter a name or contract code";
 "action_add" = "Add";
 "action_roll_over" = "Roll Over";
 
@@ -26,7 +25,7 @@
 "field_step_value" = "Step Value";
 "field_initial_margin" = "Initial Margin";
 "field_exchange_fee" = "Exchange Fee per Side";
-"error_load_contract_spec" = "Failed to load contract data from the exchange.";
+"error_load_contract_spec" = "Failed to load contract data from the exchange";
 "action_averaging" = "Averaging";
 "action_position_sizing" = "Position Sizing";
 "action_clear_fields" = "Clear Fields";
@@ -37,7 +36,7 @@
 /* ExpirationNotificationSetupView */
 "notification_setup_title" = "Expiration Notification";
 "notification_when_section" = "When to Remind";
-"notification_time_note" = "Notification will arrive at 9:00 a.m.";
+"notification_time_note" = "The notification will arrive at 9:00 a.m.";
 "action_cancel" = "Cancel";
 "action_save" = "Save";
 "notification_lead_0" = "On Expiration Day";
@@ -63,10 +62,10 @@
 "field_entry_price" = "Entry Price";
 "field_stop_loss_price" = "Stop-Loss";
 "field_risk" = "Risk";
-"field_lots_count" = "Lots for Deal";
+"field_lots_count" = "Lots to Trade";
 "field_loss_at_stop" = "Loss at Stop";
 "field_margin_short" = "Margin";
-"warning_margin_limited" = "Size limited by margin";
+"warning_margin_limited" = "Size capped by margin";
 "empty_calc_prompt" = "Fill in trade parameters to calculate";
 
 /* AveragingCalcView */
@@ -81,7 +80,7 @@
 "field_common_stop" = "Common Stop for All Positions";
 "field_risk_per_position" = "Risk per Position";
 "field_total_lots" = "Total Lots";
-"field_add_lots" = "Add Lots";
+"field_add_lots" = "Lots to Add";
 "field_average_price" = "Average Price";
 "warning_risk_budget_exhausted" = "Risk budget exhausted by open positions";
 "empty_averaging_prompt" = "Fill in positions, stop, and risk to calculate";
@@ -91,7 +90,7 @@
 /* Deposits */
 "deposits_title" = "Deposits";
 "empty_deposits_title" = "No Deposits";
-"empty_deposits_description" = "Add a deposit to calculate positions.";
+"empty_deposits_description" = "Add a deposit — the calculators size positions from its balance and risk.";
 "action_add_deposit" = "Add Deposit";
 "deposits_hint" = "Tap a deposit to select it for calculations.";
 "action_edit" = "Edit";
@@ -99,21 +98,21 @@
 "new_deposit_title" = "New Deposit";
 "field_name" = "Name";
 "field_balance_currency" = "Balance (%@)";
-"field_risk_per_trade" = "Risk per Trade, %";
+"field_risk_per_trade" = "Risk per Trade (%)";
 "action_done" = "Done";
-"error_deposit_invalid" = "Check the deposit amount and risk.";
-"error_deposit_balance_invalid" = "Enter a valid deposit amount.";
-"error_save_deposit_inline" = "Failed to save deposit.";
+"error_deposit_invalid" = "Check the deposit amount and risk";
+"error_deposit_balance_invalid" = "Enter a valid deposit amount";
+"error_save_deposit_inline" = "Failed to save deposit";
 "select_deposit_prompt" = "Select Deposit";
 
 /* RiskSelector */
 "risk_custom" = "Custom";
-"field_risk_percent" = "Risk, %";
+"field_risk_percent" = "Risk (%)";
 
 /* AveragingView standalone */
 "section_parameters" = "Parameters";
 "field_direction" = "Direction";
-"field_risk_per_position_percent" = "Risk per Position, %";
+"field_risk_per_position_percent" = "Risk per Position (%)";
 "field_broker_fee" = "Broker Fee per Side";
 "averaging_profit_hint" = "A profitable position at the common stop frees up risk budget.";
 "field_common_stop_short" = "Common Stop";
@@ -136,7 +135,7 @@
 /* SettingsView */
 "section_about" = "About";
 "field_version" = "Version";
-"premium_description" = "Extended functionality for experienced traders";
+"premium_description" = "Tools for experienced traders";
 "section_subscription" = "Subscription";
 "action_subscribe" = "Subscribe";
 "pro_subscription_title" = "TraderSuite PRO";
@@ -149,23 +148,23 @@
 
 /* Trade journal */
 "journal_title" = "Trade Journal";
-"empty_journal_title" = "Journal is empty";
+"empty_journal_title" = "Journal Is Empty";
 "empty_journal_description" = "Size a position and save the trade to the journal to track its outcome.";
-"action_save_trade" = "Save to journal";
-"trade_saved" = "Saved to journal";
+"action_save_trade" = "Save to Journal";
+"trade_saved" = "Saved to Journal";
 "section_statistics" = "Statistics";
 "section_open_trades" = "Open";
 "section_closed_trades" = "Closed";
-"field_trades_count" = "Closed trades";
+"field_trades_count" = "Closed Trades";
 "field_winrate" = "Profitable";
-"field_total_result" = "Total result";
+"field_total_result" = "Total Result";
 "field_average_r" = "Average R";
 "action_close_trade" = "Close";
 "close_trade_title" = "Close Trade";
-"field_exit_price" = "Exit price";
+"field_exit_price" = "Exit Price";
 "field_result" = "Result";
 "journal_commission_note" = "The result includes the exchange fee for entry and exit.";
-"error_enter_exit_price" = "Enter the exit price.";
+"error_enter_exit_price" = "Enter the exit price";
 "error_close_trade" = "Failed to close trade";
 "error_delete_trade" = "Failed to delete trade";
 "error_load_journal" = "Failed to load journal";
@@ -210,23 +209,23 @@
 "error_risk_range" = "Risk must be between 0 and 100%";
 
 /* LotCalcViewModel errors */
-"error_select_deposit" = "Select a deposit to calculate.";
-"error_enter_risk" = "Enter risk as a percentage.";
-"error_stop_below_entry_long" = "For a long, the stop must be below the entry price.";
-"error_stop_above_entry_short" = "For a short, the stop must be above the entry price.";
-"error_deposit_balance_positive" = "Deposit balance must be positive.";
-"error_invalid_contract_params" = "Invalid contract parameters.";
-"error_calculation_failed" = "Calculation failed.";
+"error_select_deposit" = "Select a deposit to calculate";
+"error_enter_risk" = "Enter risk as a percentage";
+"error_stop_below_entry_long" = "For a long, the stop must be below the entry price";
+"error_stop_above_entry_short" = "For a short, the stop must be above the entry price";
+"error_deposit_balance_positive" = "Deposit balance must be positive";
+"error_invalid_contract_params" = "Invalid contract parameters";
+"error_calculation_failed" = "Calculation failed";
 
 /* PositionSizingViewModel errors */
-"error_stop_loss_side" = "Stop-loss must be on the loss side of the entry price";
+"error_stop_loss_side" = "The stop-loss must be below the entry when buying and above it when selling";
 
 /* AveragingCalcViewModel / AveragingViewModel errors */
-"error_stop_below_entry_new_long" = "For a long, the stop must be below the new position's entry price.";
-"error_stop_above_entry_new_short" = "For a short, the stop must be above the new position's entry price.";
+"error_stop_below_entry_new_long" = "For a long, the stop must be below the new position's entry price";
+"error_stop_above_entry_new_short" = "For a short, the stop must be above the new position's entry price";
 "error_check_numbers" = "Check the entered numbers";
 "error_check_contract_params" = "Check the contract parameters";
-"error_common_stop_side" = "The common stop must be on the loss side for the new position";
+"error_common_stop_side" = "The common stop must be below the new entry when buying and above it when selling";
 "error_deposit_positive" = "Deposit must be positive";
 "error_contract_params_zero" = "Price step, step value, and initial margin must be greater than zero";
 "error_calculation" = "Calculation error";
@@ -253,7 +252,7 @@
 
 /* InstrumentArtwork names — Crypto (CME) */
 "instrument_bitcoin" = "Bitcoin";
-"instrument_ethereum" = "Ethereum";
+"instrument_ethereum" = "Ether";
 
 /* InstrumentArtwork names — MOEX */
 "instrument_brent_oil" = "Brent Crude";
@@ -334,7 +333,7 @@
 
 /* DepositPicker */
 "section_deposit" = "Deposit";
-"deposit_currency_note" = "Deposit currency is set by the exchange — %@.";
+"deposit_currency_note" = "The deposit currency matches the exchange's (%@).";
 
 /* SettingsView */
 "action_share_app" = "Share App";
@@ -354,13 +353,13 @@
 "onboarding_next" = "Next";
 "onboarding_start" = "Get Started";
 "onboarding_welcome_title" = "Trade Futures Without Mistakes";
-"onboarding_welcome_desc" = "TraderSuite helps traders with futures trades: it calculates the number of lots for opening a position and for averaging.";
+"onboarding_welcome_desc" = "TraderSuite works out how many lots to open and how many to add when averaging — for your deposit and risk.";
 "onboarding_calc_title" = "Position Sizing";
-"onboarding_calc_desc" = "The calculator picks the number of lots to open a position — based on your deposit size and acceptable risk.";
+"onboarding_calc_desc" = "The calculator works out the number of lots to open a position — based on your deposit size and acceptable risk.";
 "onboarding_averaging_title" = "Averaging a Position";
 "onboarding_averaging_desc" = "The averaging calculator works out how many lots to add to an already open position under a common stop-loss.";
 "onboarding_promo_question" = "Are You an Experienced Trader?";
-"onboarding_promo_subtitle" = "Then you can remove the limits on the app's features by subscribing to the PRO plan.";
+"onboarding_promo_subtitle" = "The subscription lifts the limits — every tool, unrestricted.";
 "onboarding_promo_subscribe" = "Subscribe";
 "onboarding_promo_continue" = "Continue for Free";
 
@@ -377,14 +376,14 @@
 "options_placeholder_desc" = "An option board, a pricer and a strategy builder with a payoff chart are on the way.";
 
 /* Bonds tab */
-"bonds_search_prompt" = "Name, Ticker or ISIN";
+"bonds_search_prompt" = "Name, ticker or ISIN";
 "bonds_search_empty_prompt" = "Type a bond name or ISIN";
 "bonds_empty_title" = "No Bonds";
 "bonds_empty_description" = "Search for a bond and add it to compute its yield and duration.";
-"error_load_bonds" = "Failed to load the bond list.";
-"error_bonds_unavailable" = "Bonds are not available on this exchange.";
-"error_add_bond" = "Failed to add the bond.";
-"error_load_schedule" = "Failed to load the payment schedule.";
+"error_load_bonds" = "Failed to load the bond list";
+"error_bonds_unavailable" = "Bonds are not available on this exchange";
+"error_add_bond" = "Failed to add the bond";
+"error_load_schedule" = "Failed to load the payment schedule";
 
 /* Bond card */
 "bond_section_reference" = "Issue Parameters";
@@ -394,11 +393,11 @@
 "bond_days_format" = "%d days";
 "bond_next_coupon" = "Next Coupon";
 "bond_maturity" = "Maturity";
-"bond_offer" = "Put Option Date";
+"bond_offer" = "Put Date";
 "bond_section_inputs" = "Calculation";
-"bond_price_percent" = "Price, % of Face";
-"bond_commission_percent" = "Commission, % of Trade";
-"bond_tax_percent" = "Tax, %";
+"bond_price_percent" = "Price (% of Face)";
+"bond_commission_percent" = "Commission (% of Trade)";
+"bond_tax_percent" = "Tax (%)";
 "bond_section_yield" = "Yield";
 "bond_schedule_loading" = "Loading the payment schedule…";
 "bond_enter_price_hint" = "Type the price from your broker's terminal — the yield is computed from the payment schedule.";
@@ -410,9 +409,9 @@
 "bond_current_yield" = "Current Yield";
 "bond_duration" = "Duration";
 "bond_years_format" = "%@ years";
-"bond_price_change" = "Price Change at +1 pp";
+"bond_price_change" = "Price Change at +1 pp of Yield";
 "bond_section_deposit" = "Versus a Bank Deposit";
-"bond_deposit_rate" = "Deposit Rate, %";
+"bond_deposit_rate" = "Deposit Rate (%)";
 "bond_tax_amount" = "Tax over the Term";
 "bond_net_yield" = "After-Tax Yield";
 "bond_advantage" = "Bond Advantage";
@@ -421,7 +420,7 @@
 "bond_price_mode" = "Price Input";
 "bond_price_mode_money" = "In Currency";
 "bond_price_mode_percent" = "% of Face";
-"bond_price_money" = "Price, %@";
+"bond_price_money" = "Price (%@)";
 "bond_track" = "Add to Favorites";
 "bond_untrack" = "Remove from Favorites";
 "bonds_sort_title" = "Sort";
@@ -432,12 +431,12 @@
 /* Bonds: reliability stars + maturity prefix */
 "bond_reliability" = "Reliability";
 "bond_reliability_accessibility" = "Reliability: %d of %d";
-"bond_maturity_until" = "until %@";
+"bond_maturity_until" = "due %@";
 
 /* Bonds: honesty of the math */
 "bond_floater_warning" = "Some coupons of this issue are not set yet (floating rate). The yield is an estimate and may be understated.";
 "bond_tax_disclaimer" = "Tax is simplified: a flat rate on coupons and on the gain at maturity. Long-term holding relief is not applied.";
-"error_refresh_bond" = "Failed to refresh the bond data.";
+"error_refresh_bond" = "Failed to refresh the bond data";
 
 
 /* Bond card: coupon reinvestment into the same bond */
@@ -461,13 +460,13 @@
 /* Bond portfolio */
 "portfolio_section_holdings" = "Holdings";
 "portfolio_quantity_placeholder" = "0";
-"portfolio_pieces_suffix" = "pcs";
+"portfolio_pieces_suffix" = "bonds";
 "portfolio_section_summary" = "Summary";
 "portfolio_next_payment" = "Next Payment";
 "portfolio_total_income" = "Total to Receive";
 "portfolio_loading" = "Loading payment schedules…";
 "portfolio_calendar_hint" = "The calendar appears once the payment schedules are loaded.";
-"portfolio_empty_title" = "The Portfolio Is Empty";
+"portfolio_empty_title" = "Portfolio Is Empty";
 "portfolio_empty_description" = "Tap “+” to find and add a bond, or enter a quantity on its card.";
 "portfolio_view_mode" = "View";
 "portfolio_view_list" = "List";
@@ -476,8 +475,8 @@
 
 /* Bond card: portfolio position */
 "bond_section_portfolio" = "Portfolio";
-"bond_portfolio_quantity" = "Held, pcs";
-"bond_portfolio_footer" = "Bonds with a quantity appear in the Portfolio and its payment calendar. Favorites and the portfolio are independent.";
+"bond_portfolio_quantity" = "Held (bonds)";
+"bond_portfolio_footer" = "Set a quantity and the bond appears in the portfolio and its payment calendar. Favorites and the portfolio are independent.";
 
 "portfolio_remove_position" = "Remove from Portfolio";
 
@@ -489,20 +488,20 @@
 /* Portfolio: tools row + add popup */
 "portfolio_add_alert_title" = "Add to Portfolio";
 "portfolio_alert_quantity" = "Quantity";
-"portfolio_alert_price" = "Price, %@ (optional)";
+"portfolio_alert_price" = "Price (%@, optional)";
 "portfolio_alert_add" = "Add";
 "portfolio_alert_cancel" = "Cancel";
 
 /* Ladder builder */
 "ladder_section_budget" = "Budget";
-"ladder_budget_field" = "Budget, %@";
+"ladder_budget_field" = "Budget (%@)";
 "ladder_section_rungs" = "Rungs";
 "ladder_section_result" = "Allocation";
 "ladder_result_hint" = "Enter a budget and pick at least one rung.";
 "ladder_per_rung" = "Budget per Rung";
 "ladder_total_cost" = "Total Cost";
-"ladder_remainder" = "Left Over";
-"ladder_quantity_format" = "%d pcs";
+"ladder_remainder" = "Remaining";
+"ladder_quantity_format" = "%d bonds";
 
 /* Ladder: saved list + creation */
 "ladder_create_title" = "New Ladder";
@@ -514,7 +513,7 @@
 "ladder_step_12" = "12 Months";
 "ladder_setup_rungs" = "Rungs";
 "ladder_setup_create" = "Create";
-"error_save_ladder" = "Failed to save the ladder.";
+"error_save_ladder" = "Failed to save the ladder";
 
 /* Ladder: editor rungs + picker + chart */
 "ladder_rungs_footer" = "Each rung has a target maturity date. Pick bonds maturing near it; the price is per bond incl. accrued interest.";
@@ -531,18 +530,18 @@
 "ladder_info_title" = "The Ladder Strategy";
 "ladder_info_intro" = "A bond ladder returns parts of your capital regularly instead of one lump sum at the end. The budget is split into equal rungs with staggered maturities.";
 "ladder_info_steps" = "How to build one:\n\n1. Set the budget — how much you are ready to invest.\n\n2. Choose the term and rung spacing — e.g. 5 years every 6 months makes 10 rungs.\n\n3. Pick bonds for each rung — issues maturing near the rung's target date. The picker shows matching issues right away.";
-"ladder_info_benefit" = "Every step one rung matures: spend the money or reinvest it into a new far rung. The ladder reduces dependence on rates at any single moment and provides regular liquidity.";
+"ladder_info_benefit" = "At each step one rung matures: spend the money or reinvest it into a new rung at the far end. The ladder reduces dependence on rates at any single moment and provides regular liquidity.";
 
 /* Multiple portfolios */
 "portfolios_title" = "Portfolios";
 "portfolios_empty_title" = "No Portfolios";
-"portfolios_empty_description" = "The portfolio is the core tool here. Add the bonds you bought from your broker to see the payment calendar and cost; assemble a portfolio in advance and buy by the list; or build it with a strategy — a ladder, for example.";
+"portfolios_empty_description" = "The portfolio is the core tool here. Add the bonds you own to see the payment calendar and cost. Or assemble a future portfolio in advance — by hand or with a strategy.";
 "portfolios_create_title" = "New Portfolio";
 "portfolios_name_placeholder" = "Name";
 "portfolios_positions_format" = "Positions: %d";
 "portfolio_default_name" = "My Portfolio";
 "bond_portfolio_picker" = "Portfolio";
-"error_save_portfolio" = "Failed to save the portfolio.";
+"error_save_portfolio" = "Failed to save the portfolio";
 
 /* Portfolio calendar: payment composition */
 "portfolio_payment_coupons" = "Coupons: %@";
@@ -560,7 +559,7 @@
 "strategies_footer" = "A strategy is built from this portfolio's bonds and does not change it until you apply the result.";
 "strategy_ladder_title" = "Bond Ladder";
 "strategy_ladder_subtitle" = "The budget is split across rungs with staggered maturities";
-"strategy_ladder_exists" = "Already built — open";
+"strategy_ladder_exists" = "Already in the portfolio — open";
 
 /* Ladder draft actions */
 "ladder_reset" = "Reset to Portfolio";
@@ -596,19 +595,19 @@
 "strategy_income_subtitle" = "Coupons every month, like a paycheck";
 "strategy_income_info" = "The strategy picks bonds so coupons arrive every month. The month grid shows the coverage: add bonds manually or tap \"Auto-pick\" — the open months get covered by bonds with a matching coupon schedule. The budget splits evenly between the bonds. Future coupon months are an estimate from the current schedule.";
 "strategy_row_bonds_format" = "Bonds: %d";
-"strategy_bullet_target" = "Target date";
+"strategy_bullet_target" = "Target Date";
 "strategy_bullet_window_format" = "Tolerance: ±%d mo.";
 "strategy_bullet_params_footer" = "The bucket accepts bonds maturing within the tolerance of the target date.";
 "strategy_barbell_share_format" = "Short %d %% · Long %d %%";
 "strategy_barbell_short_format" = "Short: up to %d years";
 "strategy_barbell_long_format" = "Long: from %d years";
 "strategy_barbell_params_footer" = "The budget splits between the buckets in the chosen proportion; the terms bound the buckets.";
-"strategy_bucket_bullet" = "Bonds at the target";
+"strategy_bucket_bullet" = "Bonds at the Target";
 "strategy_bucket_short_format" = "Short · up to %d years";
 "strategy_bucket_long_format" = "Long · from %d years";
 "strategy_bucket_income" = "Bonds";
 "strategy_add_bond" = "Add Bond";
-"strategy_price_field" = "Purchase price, %@";
+"strategy_price_field" = "Purchase Price (%@)";
 "strategy_picker_empty" = "No matching bonds — adjust the strategy parameters";
 "strategy_income_coverage" = "Month Coverage";
 "strategy_income_coverage_footer" = "Highlighted months receive coupons from the selected bonds. Future coupon months are an estimate.";
@@ -620,7 +619,7 @@
 "strategy_allocation_section" = "Allocation";
 "strategy_allocation_footer" = "Each bucket's budget splits evenly between its bonds; quantities round down to whole pieces.";
 "strategy_apply_confirm_message" = "The portfolio's positions will match the strategy: quantities follow the budget allocation.";
-"strategy_apply_empty_format" = "Note: empty buckets — %d. Their budget share stays uninvested.";
+"strategy_apply_empty_format" = "Note: %d empty buckets. Their budget share stays uninvested.";
 "strategy_delete_confirm_message" = "The strategy will be deleted. The portfolio stays unchanged.";
 "strategy_replace_title" = "Replace the Strategy?";
 "strategy_replace_message" = "A portfolio follows one strategy. The current one will be deleted — the portfolio itself stays unchanged.";
@@ -632,7 +631,7 @@
 "pro_feature_portfolios_title" = "Unlimited Bond Portfolios";
 "pro_feature_portfolios_desc" = "Compare and experiment";
 "pro_feature_strategies_title" = "Bond Strategies";
-"pro_feature_strategies_desc" = "The ladder — with more to come";
+"pro_feature_strategies_desc" = "Build long-term capital to a plan";
 
 /* Options tab — board */
 "options_search_prompt" = "Name or asset code";
@@ -641,8 +640,8 @@
 "options_error_load" = "Couldn't load the options board. Check your connection and retry.";
 "options_error_unsupported" = "This exchange lists no options.";
 "options_empty_title" = "No Options";
-"options_empty_description" = "The exchange returned no listed options.";
-"options_board_footer" = "Options on FORTS futures. Data — Moscow Exchange (ISS).";
+"options_empty_description" = "The exchange lists no tradable options right now.";
+"options_board_footer" = "Options on FORTS futures. Data: Moscow Exchange (ISS).";
 "option_family_subtitle" = "%@ · series: %d";
 "option_family_nearest" = "nearest series";
 "action_retry" = "Retry";
@@ -650,7 +649,7 @@
 /* Options tab — chain */
 "option_chain_series" = "Series";
 "option_chain_underlying_format" = "Underlying futures: %@";
-"option_chain_futures_price" = "Futures price";
+"option_chain_futures_price" = "Futures Price";
 "option_chain_futures_footer" = "The price highlights the central strike and carries over to the option card.";
 "option_chain_call" = "Call";
 "option_chain_put" = "Put";
@@ -663,39 +662,39 @@
 "option_type_call" = "Call";
 "option_type_put" = "Put";
 "field_strike" = "Strike";
-"field_underlying_futures" = "Underlying futures";
-"option_days_left" = "Days to expiry";
+"field_underlying_futures" = "Underlying Futures";
+"option_days_left" = "Days to Expiry";
 "option_error_expired" = "The option has expired — calculations are unavailable";
-"field_margin_buy" = "Buyer margin";
-"field_margin_sell" = "Seller margin";
+"field_margin_buy" = "Buyer Margin";
+"field_margin_sell" = "Seller Margin";
 "section_option_inputs" = "Inputs";
 "field_premium_points" = "Premium (points)";
-"option_premium_money_format" = "Premium in money: %@";
-"option_inputs_footer" = "Price and premium are in points, as quoted. Money is computed via the price step value.";
+"option_premium_money_format" = "Premium value: %@";
+"option_inputs_footer" = "Price and premium are in points, as quoted. Cash values come from the price step value.";
 "section_option_model" = "Model Estimate (Black-76)";
-"field_implied_vol" = "Implied volatility";
+"field_implied_vol" = "Implied Volatility";
 "field_delta" = "Delta";
-"field_theta_day" = "Theta per day";
-"field_vega_point" = "Vega per 1 vol pt";
-"field_breakeven" = "Breakeven at expiry";
+"field_theta_day" = "Theta per Day";
+"field_vega_point" = "Vega per Vol Point";
+"field_breakeven" = "Breakeven at Expiry";
 "option_model_footer" = "Black-76 estimates from the entered premium — guidance, not a guarantee. These options are margined: the premium is not paid upfront, both sides post margin.";
 "option_error_premium_bounds" = "The premium is outside no-arbitrage bounds — check the futures price and premium";
 "section_what_if" = "What If";
-"field_whatif_futures" = "Futures moves to";
-"field_whatif_vol" = "Volatility, %";
-"field_whatif_days" = "Days pass";
+"field_whatif_futures" = "Futures Moves To";
+"field_whatif_vol" = "Volatility (%)";
+"field_whatif_days" = "Days Pass";
 "option_error_whatif_vol" = "Enter a volatility above 0";
 "option_error_whatif_days" = "Enter a non-negative number of days";
-"option_whatif_result_expiry" = "P/L at expiry, per contract";
-"option_whatif_result_days" = "P/L per contract (%d days left)";
+"option_whatif_result_expiry" = "P&L at expiry, per contract";
+"option_whatif_result_days" = "P&L per contract (%d days left)";
 "option_whatif_footer" = "Volatility defaults to the solved IV, one value for the whole term. A model estimate, not a guarantee.";
 "section_position_sizing" = "Position Sizing";
-"field_stop_premium" = "Premium stop (points)";
+"field_stop_premium" = "Premium Stop (points)";
 "option_error_enter_stop" = "Enter the premium stop";
 "option_error_stop_above" = "The premium stop must be above the received premium";
-"option_error_no_sell_margin" = "The exchange returned no seller margin — short sizing is unavailable";
+"option_error_no_sell_margin" = "The exchange publishes no seller margin for this option — short sizing is unavailable";
 "field_total_risk" = "Risk";
-"option_limited_by_margin" = "The count is capped by margin, not by risk";
+"option_limited_by_margin" = "The size is capped by margin, not by risk";
 "option_sizing_footer" = "Buy: the whole premium plus round-trip fees is at risk. Sell: risk runs to the premium stop; seller margin is required. The exercise fee is not included.";
 "option_placeholder_points" = "0 pts";
 
@@ -714,7 +713,7 @@
 "options_segment_board" = "Board";
 "options_segment_strategies" = "Strategies";
 "option_strategies_empty_title" = "No Strategies Yet";
-"option_strategies_empty_description" = "Build a construction from options — a spread, a straddle or your own — and see the payoff before trading.";
+"option_strategies_empty_description" = "Build a spread, a straddle or your own construction — and see the payoff chart before trading.";
 "option_strategy_create" = "New Strategy";
 "option_strategy_name_placeholder" = "Name (optional)";
 "option_strategy_name_footer" = "A blank name falls back to the underlying's name.";
@@ -727,29 +726,29 @@
 "option_template_strangle" = "Strangle";
 "option_template_iron_condor" = "Iron Condor";
 "option_template_covered_call" = "Covered Call";
-"option_template_needs_price" = "A template needs the futures price — fill the field above";
+"option_template_needs_price" = "A template needs the futures price — fill in the field above";
 "option_template_replace_title" = "Replace Legs?";
 "option_template_replace_message" = "The template will replace the strategy's current legs.";
 "option_template_replace_confirm" = "Replace";
 "option_legs_title" = "Legs";
 "option_leg_add" = "Add Leg";
-"option_leg_add_option" = "Option from the chain";
-"option_leg_add_futures_long" = "Futures — buy";
-"option_leg_add_futures_short" = "Futures — sell";
+"option_leg_add_option" = "Option from the Chain";
+"option_leg_add_futures_long" = "Buy Futures";
+"option_leg_add_futures_short" = "Sell Futures";
 "option_leg_futures" = "Futures";
-"option_leg_entry_price" = "Entry price (points)";
+"option_leg_entry_price" = "Entry Price (points)";
 "option_leg_side_long" = "BUY";
 "option_leg_side_short" = "SELL";
 "option_legs_empty_hint" = "Add legs manually or start from a template in the top menu.";
-"option_legs_unpriced_format" = "Legs without a premium: %d — fill them in to see the payoff.";
+"option_legs_unpriced_format" = "Set the premiums of the remaining legs (%d) to see the payoff.";
 "option_strategy_payoff" = "Payoff at Expiry";
 "option_strategy_payoff_footer" = "Exact math for the expiration date: fees are not included, all legs share one series.";
 "option_strategy_breakevens" = "Breakevens";
-"option_strategy_max_profit" = "Max profit";
-"option_strategy_max_loss" = "Max loss";
+"option_strategy_max_profit" = "Max Profit";
+"option_strategy_max_loss" = "Max Loss";
 "option_strategy_unlimited" = "Unlimited";
 "option_points_suffix" = "pts";
-"option_strategy_whatif_expiry" = "P/L at expiry";
+"option_strategy_whatif_expiry" = "P&L at expiry";
 "option_strategy_whatif_footer" = "One volatility for every leg — a simplification. A model estimate (Black-76), not a guarantee.";
 "error_load_strategies" = "Couldn't load the strategies";
 "error_save_strategy" = "Couldn't save the strategy";

@@ -1,5 +1,4 @@
 /* Inline words */
-"inline_lot" = "лот.";
 
 /* HomeView */
 "watchlist_title" = "Фьючерсы";
@@ -7,9 +6,9 @@
 "futures_segment_journal" = "Журнал сделок";
 "settings_title" = "Настройки";
 "search_futures_prompt" = "Название или код контракта";
-"empty_watchlist_title" = "Список пуст";
-"empty_watchlist_description" = "Чтобы добавить фьючерс в список, воспользуйтесь полем поиска.";
-"search_empty_prompt" = "Введите название фьючерса или его идентификатор";
+"empty_watchlist_title" = "В избранном пусто";
+"empty_watchlist_description" = "Найдите фьючерс через поиск и добавьте его в избранное.";
+"search_empty_prompt" = "Введите название или код контракта";
 "action_add" = "Добавить";
 "action_roll_over" = "Роллировать";
 
@@ -24,14 +23,14 @@
 "loading_exchange_data" = "Загрузка данных биржи…";
 "field_price_step" = "Шаг цены";
 "field_step_value" = "Стоимость шага";
-"field_initial_margin" = "Гар. обеспечение (ГО)";
+"field_initial_margin" = "ГО";
 "field_exchange_fee" = "Биржевой сбор";
-"error_load_contract_spec" = "Не удалось загрузить данные контракта от биржи.";
+"error_load_contract_spec" = "Не удалось загрузить данные контракта от биржи";
 "action_averaging" = "Усреднение позиции";
 "action_position_sizing" = "Расчёт лотов";
 "action_clear_fields" = "Очистить поля";
-"action_add_to_watchlist" = "Добавить в список";
-"action_remove_from_watchlist" = "Удалить из списка наблюдения";
+"action_add_to_watchlist" = "Добавить в избранное";
+"action_remove_from_watchlist" = "Убрать из избранного";
 "instrument_summary_fallback" = "Фьючерсный контракт %@.";
 
 /* ExpirationNotificationSetupView */
@@ -55,7 +54,7 @@
 "notification_open_settings" = "Открыть настройки";
 
 /* LotCalcView */
-"lot_calc_title" = "Расчёт";
+"lot_calc_title" = "Расчёт лотов";
 "section_trade" = "Сделка";
 "field_trade_type" = "Тип сделки";
 "trade_direction_buy" = "Покупка";
@@ -66,7 +65,7 @@
 "field_lots_count" = "Количество лотов для сделки";
 "field_loss_at_stop" = "Убыток при стоп-лоссе";
 "field_margin_short" = "ГО";
-"warning_margin_limited" = "Размер ограничен маржой";
+"warning_margin_limited" = "Количество ограничено ГО";
 "empty_calc_prompt" = "Заполните параметры сделки для расчёта";
 
 /* AveragingCalcView */
@@ -81,7 +80,7 @@
 "field_common_stop" = "Общий стоп на все позиции";
 "field_risk_per_position" = "Риск на позицию";
 "field_total_lots" = "Всего лотов";
-"field_add_lots" = "Добавить лотов";
+"field_add_lots" = "Сколько докупить";
 "field_average_price" = "Средняя цена";
 "warning_risk_budget_exhausted" = "Бюджет риска уже исчерпан открытыми позициями";
 "empty_averaging_prompt" = "Заполните позиции, стоп и риск для расчёта";
@@ -91,7 +90,7 @@
 /* Deposits */
 "deposits_title" = "Депозиты";
 "empty_deposits_title" = "Нет депозитов";
-"empty_deposits_description" = "Добавьте депозит, чтобы рассчитывать позиции по нему.";
+"empty_deposits_description" = "Добавьте депозит — калькуляторы считают позиции от его размера и риска.";
 "action_add_deposit" = "Добавить депозит";
 "deposits_hint" = "Нажмите на депозит, чтобы выбрать его для расчётов.";
 "action_edit" = "Изменить";
@@ -101,9 +100,9 @@
 "field_balance_currency" = "Баланс (%@)";
 "field_risk_per_trade" = "Риск на сделку, %";
 "action_done" = "Готово";
-"error_deposit_invalid" = "Проверьте размер и риск депозита.";
-"error_deposit_balance_invalid" = "Введите корректный размер депозита.";
-"error_save_deposit_inline" = "Не удалось сохранить депозит.";
+"error_deposit_invalid" = "Проверьте размер и риск депозита";
+"error_deposit_balance_invalid" = "Введите корректный размер депозита";
+"error_save_deposit_inline" = "Не удалось сохранить депозит";
 "select_deposit_prompt" = "Выберите депозит";
 
 /* RiskSelector */
@@ -127,8 +126,8 @@
 /* SpecInputSection */
 "section_contract" = "Контракт";
 "field_symbol" = "Символ";
-"field_step_price" = "Цена шага";
-"field_margin" = "ГО (маржа)";
+"field_step_price" = "Стоимость шага";
+"field_margin" = "ГО";
 
 /* CalcResultCard */
 "loading_data" = "Загрузка данных…";
@@ -136,7 +135,7 @@
 /* SettingsView */
 "section_about" = "О приложении";
 "field_version" = "Версия";
-"premium_description" = "Расширенная функциональность для опытных трейдеров";
+"premium_description" = "Инструменты для опытных трейдеров";
 "section_subscription" = "Подписка";
 "action_subscribe" = "Подписаться";
 "pro_subscription_title" = "TraderSuite PRO";
@@ -144,7 +143,7 @@
 "no_subscribtion_title" = "Бесплатная";
 
 /* Paywall feature list */
-"pro_feature_deposits_title" = "Безлимит депозитов для фьючерсов";
+"pro_feature_deposits_title" = "Депозиты для фьючерсов без ограничений";
 "pro_feature_deposits_desc" = "Сколько угодно счетов на каждой бирже";
 
 /* Trade journal */
@@ -165,7 +164,7 @@
 "field_exit_price" = "Цена выхода";
 "field_result" = "Результат";
 "journal_commission_note" = "Результат учитывает биржевой сбор за вход и выход.";
-"error_enter_exit_price" = "Введите цену выхода.";
+"error_enter_exit_price" = "Введите цену выхода";
 "error_close_trade" = "Не удалось закрыть сделку";
 "error_delete_trade" = "Не удалось удалить сделку";
 "error_load_journal" = "Не удалось загрузить журнал";
@@ -210,23 +209,23 @@
 "error_risk_range" = "Риск должен быть от 0 до 100 %";
 
 /* LotCalcViewModel errors */
-"error_select_deposit" = "Выберите депозит для расчёта.";
-"error_enter_risk" = "Укажите риск в процентах.";
-"error_stop_below_entry_long" = "Для покупки стоп-лосс должен быть ниже цены входа.";
-"error_stop_above_entry_short" = "Для продажи стоп-лосс должен быть выше цены входа.";
-"error_deposit_balance_positive" = "Баланс депозита должен быть положительным.";
-"error_invalid_contract_params" = "Некорректные параметры контракта.";
-"error_calculation_failed" = "Не удалось выполнить расчёт.";
+"error_select_deposit" = "Выберите депозит для расчёта";
+"error_enter_risk" = "Укажите риск в процентах";
+"error_stop_below_entry_long" = "Для покупки стоп-лосс должен быть ниже цены входа";
+"error_stop_above_entry_short" = "Для продажи стоп-лосс должен быть выше цены входа";
+"error_deposit_balance_positive" = "Баланс депозита должен быть положительным";
+"error_invalid_contract_params" = "Некорректные параметры контракта";
+"error_calculation_failed" = "Не удалось выполнить расчёт";
 
 /* PositionSizingViewModel errors */
-"error_stop_loss_side" = "Стоп-лосс должен быть на стороне убытка от цены входа";
+"error_stop_loss_side" = "Стоп-лосс должен быть ниже входа для покупки и выше — для продажи";
 
 /* AveragingCalcViewModel / AveragingViewModel errors */
-"error_stop_below_entry_new_long" = "Для покупки стоп-лосс должен быть ниже цены входа новой позиции.";
-"error_stop_above_entry_new_short" = "Для продажи стоп-лосс должен быть выше цены входа новой позиции.";
+"error_stop_below_entry_new_long" = "Для покупки стоп-лосс должен быть ниже цены входа новой позиции";
+"error_stop_above_entry_new_short" = "Для продажи стоп-лосс должен быть выше цены входа новой позиции";
 "error_check_numbers" = "Проверьте введённые числа";
 "error_check_contract_params" = "Проверьте параметры контракта";
-"error_common_stop_side" = "Общий стоп должен быть на стороне убытка для новой позиции";
+"error_common_stop_side" = "Общий стоп должен быть ниже входа новой позиции для покупки и выше — для продажи";
 "error_deposit_positive" = "Депозит должен быть положительным";
 "error_contract_params_zero" = "Шаг цены, цена шага и ГО должны быть больше нуля";
 "error_calculation" = "Ошибка расчёта";
@@ -334,7 +333,7 @@
 
 /* DepositPicker */
 "section_deposit" = "Депозит";
-"deposit_currency_note" = "Валюта депозита определяется биржей — %@.";
+"deposit_currency_note" = "Валюта депозита совпадает с валютой биржи (%@).";
 
 /* SettingsView */
 "action_share_app" = "Поделиться приложением";
@@ -354,13 +353,13 @@
 "onboarding_next" = "Далее";
 "onboarding_start" = "Начать";
 "onboarding_welcome_title" = "Сделки по фьючерсам без ошибок";
-"onboarding_welcome_desc" = "TraderSuite помогает трейдерам со сделками по фьючерсам: рассчитывает количество лотов для открытия позиции и для усреднения.";
+"onboarding_welcome_desc" = "TraderSuite считает, сколько лотов открыть и сколько добавить при усреднении — под ваш депозит и допустимый риск.";
 "onboarding_calc_title" = "Расчёт позиции";
 "onboarding_calc_desc" = "Калькулятор подбирает количество лотов для открытия позиции — в зависимости от размера депозита и допустимого риска.";
 "onboarding_averaging_title" = "Усреднение позиции";
 "onboarding_averaging_desc" = "Калькулятор усреднения считает, сколько лотов добавить к уже открытой позиции при общем стоп-лоссе.";
 "onboarding_promo_question" = "Вы опытный трейдер?";
-"onboarding_promo_subtitle" = "Тогда вы можете убрать лимиты на функции приложения, оформив подписку.";
+"onboarding_promo_subtitle" = "Подписка снимает ограничения — все инструменты без лимитов.";
 "onboarding_promo_subscribe" = "Оформить подписку";
 "onboarding_promo_continue" = "Продолжить бесплатно";
 
@@ -381,10 +380,10 @@
 "bonds_search_empty_prompt" = "Введите название облигации или ISIN";
 "bonds_empty_title" = "Нет облигаций";
 "bonds_empty_description" = "Найдите облигацию через поиск и добавьте её, чтобы считать доходность и дюрацию.";
-"error_load_bonds" = "Не удалось загрузить список облигаций.";
-"error_bonds_unavailable" = "Облигации недоступны на этой бирже.";
-"error_add_bond" = "Не удалось добавить облигацию.";
-"error_load_schedule" = "Не удалось загрузить график выплат.";
+"error_load_bonds" = "Не удалось загрузить список облигаций";
+"error_bonds_unavailable" = "Облигации недоступны на этой бирже";
+"error_add_bond" = "Не удалось добавить облигацию";
+"error_load_schedule" = "Не удалось загрузить график выплат";
 
 /* Bond card */
 "bond_section_reference" = "Параметры выпуска";
@@ -410,7 +409,7 @@
 "bond_current_yield" = "Текущая доходность";
 "bond_duration" = "Дюрация";
 "bond_years_format" = "%@ лет";
-"bond_price_change" = "Изменение цены при +1 п.п.";
+"bond_price_change" = "Изменение цены при +1 п.п. доходности";
 "bond_section_deposit" = "Сравнение со вкладом";
 "bond_deposit_rate" = "Ставка вклада, %";
 "bond_tax_amount" = "Налог за весь срок";
@@ -430,14 +429,14 @@
 "bonds_sort_maturity" = "По дате погашения";
 
 /* Bonds: reliability stars + maturity prefix */
-"bond_reliability" = "Надежность";
-"bond_reliability_accessibility" = "Надежность: %d из %d";
+"bond_reliability" = "Надёжность";
+"bond_reliability_accessibility" = "Надёжность: %d из %d";
 "bond_maturity_until" = "до %@";
 
 /* Bonds: honesty of the math */
 "bond_floater_warning" = "У выпуска есть купоны с ещё не определённой ставкой (флоатер). Доходность оценочная и может быть занижена.";
 "bond_tax_disclaimer" = "Налог рассчитан упрощённо: единая ставка на купоны и прирост к погашению. Льгота долгосрочного владения (ЛДВ) не учитывается.";
-"error_refresh_bond" = "Не удалось обновить данные облигации.";
+"error_refresh_bond" = "Не удалось обновить данные облигации";
 
 
 /* Bond card: coupon reinvestment into the same bond */
@@ -454,7 +453,7 @@
 
 
 /* Compact money suffixes (calendar cells) */
-"compact_thousands" = "К";
+"compact_thousands" = "к";
 "compact_millions" = "М";
 
 
@@ -477,7 +476,7 @@
 /* Bond card: portfolio position */
 "bond_section_portfolio" = "Портфель";
 "bond_portfolio_quantity" = "В портфеле, шт.";
-"bond_portfolio_footer" = "Бумаги с количеством попадают в Портфель и его календарь выплат. Избранное и портфель независимы.";
+"bond_portfolio_footer" = "Укажите количество — бумага появится в портфеле и его календаре выплат. Избранное и портфель независимы.";
 
 "portfolio_remove_position" = "Убрать из портфеля";
 
@@ -514,7 +513,7 @@
 "ladder_step_12" = "12 месяцев";
 "ladder_setup_rungs" = "Ступеней";
 "ladder_setup_create" = "Создать";
-"error_save_ladder" = "Не удалось сохранить лестницу.";
+"error_save_ladder" = "Не удалось сохранить лестницу";
 
 /* Ladder: editor rungs + picker + chart */
 "ladder_rungs_footer" = "У каждой ступени своя целевая дата погашения. Подбирайте бумаги с погашением рядом с ней; цена — за одну бумагу с учётом НКД.";
@@ -536,19 +535,19 @@
 /* Multiple portfolios */
 "portfolios_title" = "Портфели";
 "portfolios_empty_title" = "Нет портфелей";
-"portfolios_empty_description" = "Портфель — главный инструмент раздела. Добавьте купленные у брокера облигации, чтобы видеть календарь выплат и стоимость; соберите портфель заранее и купите по списку; или постройте его по стратегии — например, лестнице.";
+"portfolios_empty_description" = "Портфель — главный инструмент раздела. Добавьте купленные облигации, чтобы видеть календарь выплат и стоимость. Или соберите будущий портфель заранее — вручную или по стратегии.";
 "portfolios_create_title" = "Новый портфель";
 "portfolios_name_placeholder" = "Название";
 "portfolios_positions_format" = "Позиций: %d";
 "portfolio_default_name" = "Мой портфель";
 "bond_portfolio_picker" = "Портфель";
-"error_save_portfolio" = "Не удалось сохранить портфель.";
+"error_save_portfolio" = "Не удалось сохранить портфель";
 
 /* Portfolio calendar: payment composition */
 "portfolio_payment_coupons" = "Купоны: %@";
 "portfolio_payment_principal" = "Погашение: %@";
 "bond_reinvest_error_price" = "Сначала укажите цену облигации в секции «Расчёт».";
-"bond_reinvest_error_quantity" = "Введите целое количество бумаг — от 1 и больше.";
+"bond_reinvest_error_quantity" = "Введите целое число бумаг — минимум 1";
 
 /* Bonds tab segments */
 "bonds_segment_portfolios" = "Портфели";
@@ -560,14 +559,14 @@
 "strategies_footer" = "Стратегия строится из облигаций этого портфеля и не меняет его, пока вы не примените результат.";
 "strategy_ladder_title" = "Лестница облигаций";
 "strategy_ladder_subtitle" = "Бюджет делится по ступеням с разными сроками погашения";
-"strategy_ladder_exists" = "Уже создана — открыть";
+"strategy_ladder_exists" = "Уже в портфеле — открыть";
 
 /* Ladder draft actions */
-"ladder_reset" = "Сбросить состояние";
+"ladder_reset" = "Вернуть как в портфеле";
 "ladder_apply" = "Применить к портфелю";
 "ladder_apply_confirm_title" = "Заменить состав портфеля?";
 "ladder_apply_confirm_message" = "Позиции портфеля станут такими же, как в лестнице: количества — по распределению бюджета.";
-"ladder_actions_footer" = "Изменения в лестнице не влияют на портфель, пока вы их не применили. «Сбросить состояние» возвращает лестницу к текущему портфелю.";
+"ladder_actions_footer" = "Изменения в лестнице не влияют на портфель, пока вы их не применили. «Вернуть как в портфеле» заново собирает лестницу из текущего портфеля.";
 "ladder_unassigned_section" = "Вне ступеней";
 "ladder_unassigned_footer" = "Эти бумаги портфеля не попали ни в одну ступень и не участвуют в лестнице.";
 "strategies_intro" = "Стратегия — это правило, по которому бюджет распределяется между облигациями: с какими сроками покупать бумаги и в каких пропорциях. Выбранная стратегия строит план из бумаг этого портфеля; портфель меняется, только когда вы применяете результат.";
@@ -577,8 +576,8 @@
 "portfolios_duplicated_message" = "«%@» появился в списке портфелей.";
 "portfolios_rename" = "Переименовать";
 "portfolios_duplicate_message" = "Копия портфеля «%@» со всеми позициями.";
-"ladder_apply_keep" = "Применить, оставив прочие";
-"ladder_apply_remove" = "Применить и удалить прочие";
+"ladder_apply_keep" = "Применить и сохранить невошедшие";
+"ladder_apply_remove" = "Применить и удалить невошедшие";
 "ladder_apply_unassigned_format" = "Бумаг вне лестницы: %d. Выберите, оставить их в портфеле или удалить.";
 "ladder_apply_empty_format" = "Внимание: пустых ступеней — %d. Их доля бюджета останется невложенной.";
 "ladder_delete" = "Удалить стратегию";
@@ -629,10 +628,10 @@
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Аналитика сделок по фьючерсам";
 "pro_feature_analytics_desc" = "Кривая капитала, винрейт, средний R";
-"pro_feature_portfolios_title" = "Безлимит портфелей облигаций";
+"pro_feature_portfolios_title" = "Портфели облигаций без ограничений";
 "pro_feature_portfolios_desc" = "Сравнивайте и экспериментируйте";
 "pro_feature_strategies_title" = "Стратегии облигаций";
-"pro_feature_strategies_desc" = "Стройте долгострочный капитал правильно";
+"pro_feature_strategies_desc" = "Стройте долгосрочный капитал по плану";
 
 /* Options tab — board */
 "options_search_prompt" = "Название или код актива";
@@ -641,7 +640,7 @@
 "options_error_load" = "Не удалось загрузить доску опционов. Проверьте соединение и повторите.";
 "options_error_unsupported" = "Биржа не предоставляет опционы.";
 "options_empty_title" = "Опционов нет";
-"options_empty_description" = "Биржа не вернула ни одного опциона.";
+"options_empty_description" = "На бирже сейчас нет торгуемых опционов.";
 "options_board_footer" = "Опционы на фьючерсы FORTS. Данные — Московская биржа (ISS).";
 "option_family_subtitle" = "%@ · серий: %d";
 "option_family_nearest" = "ближайшая серия";
@@ -681,19 +680,19 @@
 "option_model_footer" = "Модельные оценки по Black-76 из введённой премии — ориентир, не гарантия. Опционы маржируемые: премия не списывается сразу, обе стороны вносят ГО.";
 "option_error_premium_bounds" = "Премия вне безарбитражных границ — проверьте цену фьючерса и премию";
 "section_what_if" = "Что если";
-"field_whatif_futures" = "Фьючерс станет";
+"field_whatif_futures" = "Цена фьючерса станет";
 "field_whatif_vol" = "Волатильность, %";
 "field_whatif_days" = "Дней пройдёт";
 "option_error_whatif_vol" = "Введите волатильность больше 0";
 "option_error_whatif_days" = "Введите неотрицательное число дней";
-"option_whatif_result_expiry" = "P/L на экспирацию, за контракт";
-"option_whatif_result_days" = "P/L за контракт (осталось дней: %d)";
+"option_whatif_result_expiry" = "P&L на экспирацию, за контракт";
+"option_whatif_result_days" = "P&L за контракт (осталось дней: %d)";
 "option_whatif_footer" = "Волатильность по умолчанию — рассчитанная IV, одна на весь срок. Модельная оценка, не гарантия.";
 "section_position_sizing" = "Расчёт позиции";
 "field_stop_premium" = "Стоп по премии (пункты)";
 "option_error_enter_stop" = "Введите стоп по премии";
 "option_error_stop_above" = "Стоп по премии должен быть выше полученной премии";
-"option_error_no_sell_margin" = "Биржа не отдала ГО продавца — расчёт продажи недоступен";
+"option_error_no_sell_margin" = "Биржа не публикует ГО продавца для этого опциона — расчёт продажи недоступен";
 "field_total_risk" = "Риск";
 "option_limited_by_margin" = "Количество ограничено ГО, а не риском";
 "option_sizing_footer" = "Покупка: под риском вся премия плюс комиссия за круг. Продажа: риск до стопа по премии, требуется ГО продавца. Комиссия исполнения не учтена.";
@@ -714,10 +713,10 @@
 "options_segment_board" = "Доска";
 "options_segment_strategies" = "Стратегии";
 "option_strategies_empty_title" = "Стратегий пока нет";
-"option_strategies_empty_description" = "Соберите конструкцию из опционов — спред, стрэддл или свою — и оцените выплату до сделки.";
+"option_strategies_empty_description" = "Соберите спред, стрэддл или собственную конструкцию — и посмотрите график выплаты до сделки.";
 "option_strategy_create" = "Новая стратегия";
 "option_strategy_name_placeholder" = "Название (необязательно)";
-"option_strategy_name_footer" = "Пустое название заменится именем базового актива.";
+"option_strategy_name_footer" = "Если оставить поле пустым, стратегия получит имя базового актива.";
 "option_strategy_pick_family" = "Базовый актив";
 "option_strategy_row_subtitle" = "%1$@ · ног: %2$d";
 "option_strategy_rename" = "Переименовать";
@@ -741,7 +740,7 @@
 "option_leg_side_long" = "КУПИТЬ";
 "option_leg_side_short" = "ПРОДАТЬ";
 "option_legs_empty_hint" = "Добавьте ноги вручную или начните с шаблона в меню сверху.";
-"option_legs_unpriced_format" = "Без премии ног: %d — заполните, чтобы увидеть расчёт.";
+"option_legs_unpriced_format" = "Укажите премии оставшихся ног (%d) — появится расчёт выплаты.";
 "option_strategy_payoff" = "Выплата на экспирацию";
 "option_strategy_payoff_footer" = "Точный расчёт на дату экспирации: комиссии не учтены, все ноги — одной серии.";
 "option_strategy_breakevens" = "Безубытки";
@@ -749,7 +748,7 @@
 "option_strategy_max_loss" = "Макс. убыток";
 "option_strategy_unlimited" = "Не ограничен";
 "option_points_suffix" = "пт";
-"option_strategy_whatif_expiry" = "P/L на экспирацию";
+"option_strategy_whatif_expiry" = "P&L на экспирацию";
 "option_strategy_whatif_footer" = "Одна волатильность на все ноги — упрощение. Модельная оценка (Black-76), не гарантия.";
 "error_load_strategies" = "Не удалось загрузить стратегии";
 "error_save_strategy" = "Не удалось сохранить стратегию";

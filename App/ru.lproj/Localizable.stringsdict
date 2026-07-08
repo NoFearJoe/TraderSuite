@@ -4,6 +4,27 @@
 <dict>
 	<!-- Ladder name: both numbers pluralize (1 год / 2 года / 5 лет; месяц / месяца / месяцев).
 	     Format via String.localizedStringWithFormat — plain String(format:) ignores %#@…@. -->
+	<!-- "5 лотов" in journal rows and averaging results. -->
+	<key>lots_count_format</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@lots@</string>
+		<key>lots</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d лот</string>
+			<key>few</key>
+			<string>%d лота</string>
+			<key>many</key>
+			<string>%d лотов</string>
+			<key>other</key>
+			<string>%d лота</string>
+		</dict>
+	</dict>
 	<key>ladder_name_format</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

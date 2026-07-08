@@ -275,7 +275,9 @@ private struct TradePricesLine: View {
                 PriceTag(kind: .exit, price: exit)
             }
             Spacer()
-            Text("\(trade.lots) \(String(localized: "inline_lot"))")
+            Text(String.localizedStringWithFormat(
+                NSLocalizedString("lots_count_format", comment: ""), trade.lots
+            ))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }

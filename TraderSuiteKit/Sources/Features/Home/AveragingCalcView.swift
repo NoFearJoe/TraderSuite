@@ -177,7 +177,12 @@ struct AveragingCalcView: View {
                     CalcResultRow(L("field_add_lots"), "\(result.newLots)", prominent: true)
                     Divider()
                     ForEach(Array(result.perPositionLots.enumerated()), id: \.offset) { index, lots in
-                        CalcResultRow(positionLabel(index, count: result.perPositionLots.count), "\(lots) \(L("inline_lot"))")
+                        CalcResultRow(
+                            positionLabel(index, count: result.perPositionLots.count),
+                            String.localizedStringWithFormat(
+                                NSLocalizedString("lots_count_format", comment: ""), lots
+                            )
+                        )
                     }
                     Divider()
                     CalcResultRow(L("field_total_lots"), "\(result.totalLots)")

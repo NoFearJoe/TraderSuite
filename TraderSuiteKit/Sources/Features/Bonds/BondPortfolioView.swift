@@ -304,7 +304,7 @@ private struct PortfolioContent: View {
                     identifier: "portfolio.strategies",
                     showsProBadge: !env.subscriptions.isSubscribed
                 ) {
-//                    guard requireStrategiesSubscription() else { return }
+                    guard requireStrategiesSubscription() else { return }
                     showStrategies = true
                 }
             }
