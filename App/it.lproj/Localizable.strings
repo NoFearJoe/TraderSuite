@@ -694,6 +694,9 @@
 "option_limited_by_margin" = "La dimensione è limitata dal margine, non dal rischio";
 "option_sizing_footer" = "Acquisto: è a rischio l'intero premio più le commissioni di andata e ritorno. Vendita: il rischio arriva fino allo stop sul premio; è richiesto il margine del venditore. La commissione di esercizio non è inclusa.";
 "option_placeholder_points" = "0 pt";
+"options_board_footer_cboe" = "Opzioni su indici e azioni USA. Dati Cboe in ritardo di ~15 minuti; le opzioni su azioni sono americane, quindi le stime Black-76 per esse sono approssimative.";
+"option_chain_premium_footer" = "Le celle mostrano un premio di riferimento (media bid/ask, ritardo ~15 min). Il premio sulla scheda si inserisce manualmente.";
+"option_model_footer_premium" = "Stime Black-76 dal premio inserito — un riferimento, non una garanzia. Queste opzioni sono premium-style: il premio si paga per intero all'acquisto.";
 
 /* Options tab — card info sheet */
 "option_info_title" = "Come funziona";

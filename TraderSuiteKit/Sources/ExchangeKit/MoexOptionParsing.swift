@@ -91,4 +91,23 @@ enum MoexOptionParsing {
         default:  return nil
         }
     }
+
+    /// The board grouped by underlying family, most-traded first (the busiest
+    /// underlyings list the most strikes), then by code for a stable order.
+    static func underlyings(from board: [OptionSummary], now: Date) -> [OptionUnderlying] {
+        Dictionary(grouping: board, by: \.underlyingFamily)
+            .map { family, options in
+                let expirations = Set(options.compactMap(\.expiration))
+                return OptionUnderlying(
+                    family: family,
+                    displayName: family,
+                    optionCount: options.count,
+                    expirationCount: expirations.count,
+                    nearestExpiration: expirations.filter { $0 >= now }.min()
+                )
+            }
+            .sorted {
+                ($0.optionCount ?? 0, $1.family) > ($1.optionCount ?? 0, $0.family)
+            }
+    }
 }

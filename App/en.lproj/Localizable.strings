@@ -694,6 +694,9 @@
 "option_limited_by_margin" = "The size is capped by margin, not by risk";
 "option_sizing_footer" = "Buy: the whole premium plus round-trip fees is at risk. Sell: risk runs to the premium stop; seller margin is required. The exercise fee is not included.";
 "option_placeholder_points" = "0 pts";
+"options_board_footer_cboe" = "US index and equity options. Cboe data delayed ~15 minutes; equity options are American-style, so Black-76 estimates are approximate for them.";
+"option_chain_premium_footer" = "Cells show a reference premium (bid/ask mid, ~15 min delayed). The premium on the card is typed manually.";
+"option_model_footer_premium" = "Black-76 estimates from the entered premium — guidance, not a guarantee. These options are premium-style: the premium is paid in full when buying.";
 
 /* Options tab — card info sheet */
 "option_info_title" = "How It Works";

@@ -8,10 +8,12 @@ private func d(_ s: String) -> Decimal { Decimal(string: s)! }
 
 /// Test double: a MOEX-like adapter with a fixed options board.
 struct FakeOptionAdapter: ExchangeAdapter, OptionChainProviding {
-    let exchangeID: ExchangeID = .moex
+    var exchangeID: ExchangeID = .moex
     var board: [OptionSummary] = []
     var underlyingPrices: [String: Decimal] = [:]
     var shouldThrow = false
+    /// Simulates a slow feed (race-condition tests).
+    var underlyingsDelayNanoseconds: UInt64 = 0
 
     func fetchInstruments() async throws -> [InstrumentSummary] { [] }
     func fetchSpec(symbol: String) async throws -> ContractSpec {
@@ -20,9 +22,30 @@ struct FakeOptionAdapter: ExchangeAdapter, OptionChainProviding {
     func resolveFrontContract(family: String) async throws -> ContractSpec {
         throw ExchangeError.instrumentNotFound(family)
     }
-    func fetchOptionBoard() async throws -> [OptionSummary] {
+    func fetchOptionUnderlyings() async throws -> [OptionUnderlying] {
+        if underlyingsDelayNanoseconds > 0 {
+            try await Task.sleep(nanoseconds: underlyingsDelayNanoseconds)
+        }
         if shouldThrow { throw ExchangeError.decoding("boom") }
-        return board
+        // Mirrors the MOEX adapter's grouping (that logic is unit-tested in
+        // ExchangeKitTests; the fixed clock keeps "nearest" deterministic).
+        let now = Date(timeIntervalSince1970: 1_780_000_000)
+        return Dictionary(grouping: board, by: \.underlyingFamily)
+            .map { family, options in
+                let expirations = Set(options.compactMap(\.expiration))
+                return OptionUnderlying(
+                    family: family,
+                    displayName: family,
+                    optionCount: options.count,
+                    expirationCount: expirations.count,
+                    nearestExpiration: expirations.filter { $0 >= now }.min()
+                )
+            }
+            .sorted { ($0.optionCount ?? 0, $1.family) > (($1.optionCount ?? 0), $0.family) }
+    }
+    func fetchOptionChain(underlyingAsset: String) async throws -> [OptionSummary] {
+        if shouldThrow { throw ExchangeError.decoding("boom") }
+        return board.filter { $0.underlyingFamily == underlyingAsset }
     }
     func fetchUnderlyingPrice(symbol: String) async throws -> Decimal? {
         if shouldThrow { throw ExchangeError.decoding("boom") }
@@ -71,7 +94,7 @@ struct OptionsViewModelTests {
 
     func makeModel(board: [OptionSummary]) -> OptionsViewModel {
         let registry = ExchangeRegistry(adapters: [FakeOptionAdapter(board: board)])
-        return OptionsViewModel(registry: registry, now: { now })
+        return OptionsViewModel(registry: registry)
     }
 
     @Test("Board groups by family: counts, series and nearest expiration")
@@ -85,8 +108,8 @@ struct OptionsViewModelTests {
         ])
         await model.load(exchange: .moex)
 
-        #expect(model.families.map(\.family) == ["Si", "RTS"])   // more options first
-        let si = model.families[0]
+        #expect(model.underlyings.map(\.family) == ["Si", "RTS"])   // more options first
+        let si = model.underlyings[0]
         #expect(si.optionCount == 4)
         #expect(si.expirationCount == 3)
         #expect(si.nearestExpiration == exp2)                    // exp1 is in the past
@@ -114,30 +137,82 @@ struct OptionsViewModelTests {
         ])
         await model.load(exchange: .moex)
 
-        #expect(model.chain(family: "Si").map(\.symbol) == ["SI1"])
-        #expect(model.chain(family: "RTS").map(\.symbol) == ["RI1"])
+        #expect(model.cachedChain(family: "Si") == nil)   // lazy until requested
+        let si = await model.loadChain(family: "Si", exchange: .moex)
+        #expect(si.map(\.symbol) == ["SI1"])
+        #expect(model.cachedChain(family: "Si")?.map(\.symbol) == ["SI1"])
+        let rts = await model.loadChain(family: "RTS", exchange: .moex)
+        #expect(rts.map(\.symbol) == ["RI1"])
     }
 
     @Test("A failed load reports an error and a forced reload recovers")
     func errorAndRetry() async {
         let failing = FakeOptionAdapter(board: [], shouldThrow: true)
         let registry = ExchangeRegistry(adapters: [failing])
-        let model = OptionsViewModel(registry: registry, now: { now })
+        let model = OptionsViewModel(registry: registry)
 
         await model.load(exchange: .moex)
         #expect(model.errorMessage != nil)
-        #expect(model.board.isEmpty)
+        #expect(model.underlyings.isEmpty)
 
         await registry.register(FakeOptionAdapter(board: [sampleOption()]))
         await model.load(exchange: .moex, force: true)
         #expect(model.errorMessage == nil)
-        #expect(model.families.count == 1)
+        #expect(model.underlyings.count == 1)
+    }
+
+    @Test("A slow load for the previous exchange can't clobber the new one")
+    func staleLoadDiscarded() async throws {
+        let slowMoex = FakeOptionAdapter(
+            board: [sampleOption()],
+            underlyingsDelayNanoseconds: 100_000_000
+        )
+        let cme = FakeOptionAdapter(
+            exchangeID: .cme,
+            board: [sampleOption(symbol: "SPX1", underlyingSymbol: "_SPX", family: "_SPX")]
+        )
+        let registry = ExchangeRegistry(adapters: [slowMoex, cme])
+        let model = OptionsViewModel(registry: registry)
+
+        let moexLoad = Task { await model.load(exchange: .moex) }
+        try await Task.sleep(nanoseconds: 20_000_000)   // let the MOEX fetch start
+        await model.load(exchange: .cme)                // user switched away
+        #expect(model.underlyings.map(\.family) == ["_SPX"])
+
+        await moexLoad.value                            // the stale MOEX result lands…
+        #expect(model.underlyings.map(\.family) == ["_SPX"])   // …and is discarded
+        #expect(model.isLoading == false)
+        #expect(model.errorMessage == nil)
+    }
+
+    @Test("Switching exchanges clears the old board while the new one loads")
+    func switchClearsBoard() async throws {
+        let moex = FakeOptionAdapter(board: [sampleOption()])
+        let slowCME = FakeOptionAdapter(
+            exchangeID: .cme,
+            board: [sampleOption(symbol: "SPX1", underlyingSymbol: "_SPX", family: "_SPX")],
+            underlyingsDelayNanoseconds: 100_000_000
+        )
+        let registry = ExchangeRegistry(adapters: [moex, slowCME])
+        let model = OptionsViewModel(registry: registry)
+
+        await model.load(exchange: .moex)
+        #expect(model.underlyings.map(\.family) == ["Si"])
+
+        let cmeLoad = Task { await model.load(exchange: .cme, force: true) }
+        try await Task.sleep(nanoseconds: 20_000_000)   // mid-flight
+        #expect(model.underlyings.isEmpty)              // MOEX board is gone…
+        #expect(model.isLoading)                        // …and the loader shows
+
+        await cmeLoad.value
+        #expect(model.underlyings.map(\.family) == ["_SPX"])
+        #expect(model.isLoading == false)
     }
 
     @Test("An exchange without options reports the unsupported message")
     func unsupportedExchange() async {
         let registry = ExchangeRegistry(adapters: [])
-        let model = OptionsViewModel(registry: registry, now: { now })
+        let model = OptionsViewModel(registry: registry)
         await model.load(exchange: .moex)
         #expect(model.errorMessage != nil)
     }

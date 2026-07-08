@@ -221,12 +221,20 @@ App          -> Features      @main, injects ModelContainer
   the bonds tab's search bar ("Портфель" + "Лестница облигаций",
   `BondsToolRoute`); the ladder list has an info sheet describing the
   strategy.
-- Options tab UI (phase 1): DONE — board -> chain -> card, MOEX-pinned, free
-  tier (only strategy creation is paid — see phase 2). `OptionsView` lists all
-  underlying families (grouped from ONE heavy board fetch —
-  `OptionChainProviding.fetchOptionBoard`; per-family chain is a
-  protocol-default local filter), searched by code/`InstrumentArtwork` name,
-  sorted by option count; one stable List (see the searchable/nav-bar gotcha).
+- Options multi-exchange (2026-07-08): DONE — US index/equity options via
+  Cboe's delayed-quotes CDN on the CME context (`CMEAdapter+Options`), next
+  to MOEX. `OptionChainProviding` is UNDERLYING-first
+  (`fetchOptionUnderlyings` + `fetchOptionChain(underlyingAsset:)`) because
+  MOEX can only fetch its whole board (the ADAPTER caches it 5 min —
+  `OptionBoardCache`) while Cboe can only fetch per underlying (curated
+  board, chains lazy). `OptionsViewModel` caches chains per family; the
+  chain/strategy-editor screens load their chain async through it. The tab
+  has the same leading `ExchangeMenu` as bonds (`options.exchange`);
+  strategies rescope per exchange.
+- Options tab UI (phase 1): DONE — board -> chain -> card, free
+  tier (only strategy creation is paid — see phase 2). `OptionsView` lists
+  the market's underlyings, searched by code/name,
+  sorted by option count on MOEX; one stable List (see the searchable/nav-bar gotcha).
   `OptionChainView`: series Menu + manually typed futures price (highlights
   the ATM strike and carries to the card); rows are call | strike | put,
   cells show the buyer's ГО. `OptionCardView` (drafts via `CalcKind.option`):
@@ -408,6 +416,28 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
   (`BondLadder.calendar(shiftingToBusinessDays:)`; weekends only, no RU holiday
   calendar). `LadderPayment` splits coupon vs principal money — amortizing
   bonds pay both on one date and the merged sum reads as a "wrong coupon".
+
+## Verified Cboe mapping — US options (2026-07-08)
+
+`cdn.cboe.com/api/global/delayed_quotes/` (parsed in `CboeParsing`): Cboe's
+own CDN, free, no auth, ~15-min delayed; NOT a documented API — parse
+defensively. `options/{symbol}.json` = the whole chain (SPX ≈ 30k rows,
+13 MB — always per underlying) + the underlying's `current_price`;
+`quotes/{symbol}.json` = the tiny price-only document.
+```
+instrument <- OCC symbol, parsed FROM THE END (root length varies, SPX vs
+SPXW): …root + yymmdd + C|P + strike×1000 (8 digits)
+```
+- Index symbols carry a "_" prefix ("_SPX", "_XSP") — keep it in API calls,
+  strip it in UI (`displayCode`). No "list all underlyings" endpoint — the
+  board is `CboeParsing.curatedUnderlyings` (SPX/XSP + liquid ETFs/stocks).
+- Premium-style: NO margins (marginBuy/Sell nil → short sizing honestly
+  unavailable); premiums in USD/share with a 100× multiplier — minStep 0.01
+  / stepPrice 1 makes the app's point value exactly 100.
+- Delayed bid/ask mid lands in `OptionSummary.referencePremium` (chain cells
+  show it instead of MOEX's ГО); the card's premium stays typed manually.
+- Equity options are AMERICAN — the Black-76 card shows the premium-style
+  footer with an approximation caveat (`options_board_footer_cboe`).
 
 ## Verified FIRDS + Bundesbank mapping — German federal bonds (2026-07-07)
 

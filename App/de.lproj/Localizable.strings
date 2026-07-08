@@ -694,6 +694,9 @@
 "option_limited_by_margin" = "Die Größe ist durch Margin begrenzt, nicht durch Risiko";
 "option_sizing_footer" = "Kauf: Die gesamte Prämie plus Gebühren für Ein- und Ausstieg steht im Risiko. Verkauf: Das Risiko reicht bis zum Prämien-Stop; Verkäufer-Margin ist erforderlich. Die Ausübungsgebühr ist nicht enthalten.";
 "option_placeholder_points" = "0 Pkt.";
+"options_board_footer_cboe" = "US-Index- und Aktienoptionen. Cboe-Daten mit ~15 Min. Verzögerung; Aktienoptionen sind amerikanisch — Black-76-Schätzungen sind dafür nur Näherungen.";
+"option_chain_premium_footer" = "Die Zellen zeigen eine Referenzprämie (Bid/Ask-Mitte, ~15 Min. verzögert). Die Prämie auf der Karte gibst du manuell ein.";
+"option_model_footer_premium" = "Black-76-Schätzungen aus der eingegebenen Prämie — Orientierung, keine Garantie. Diese Optionen sind Premium-Style: Die Prämie wird beim Kauf vollständig gezahlt.";
 
 /* Options tab — card info sheet */
 "option_info_title" = "So funktioniert es";

@@ -20,6 +20,9 @@ public struct OptionSummary: Sendable, Hashable {
     public let marginSell: Decimal?
     public let exchangeFeePerSide: Decimal
     public let exerciseFee: Decimal
+    /// Reference premium in points, when the feed carries one (Cboe delayed
+    /// bid/ask mid). Informational — the card's premium stays typed manually.
+    public let referencePremium: Decimal?
 
     public init(
         symbol: String,
@@ -34,7 +37,8 @@ public struct OptionSummary: Sendable, Hashable {
         marginBuy: Decimal?,
         marginSell: Decimal?,
         exchangeFeePerSide: Decimal,
-        exerciseFee: Decimal
+        exerciseFee: Decimal,
+        referencePremium: Decimal? = nil
     ) {
         self.symbol = symbol
         self.displayName = displayName
@@ -49,33 +53,53 @@ public struct OptionSummary: Sendable, Hashable {
         self.marginSell = marginSell
         self.exchangeFeePerSide = exchangeFeePerSide
         self.exerciseFee = exerciseFee
+        self.referencePremium = referencePremium
+    }
+}
+
+/// One underlying that has listed options — a row of the options board.
+public struct OptionUnderlying: Sendable, Hashable {
+    /// The adapter's chain key (MOEX ASSETCODE "Si", Cboe symbol "_SPX").
+    public let family: String
+    public let displayName: String
+    /// Board metrics when the exchange can compute them cheaply; nil = the
+    /// row renders without counts and the chain loads on demand.
+    public let optionCount: Int?
+    public let expirationCount: Int?
+    public let nearestExpiration: Date?
+
+    public init(
+        family: String,
+        displayName: String,
+        optionCount: Int? = nil,
+        expirationCount: Int? = nil,
+        nearestExpiration: Date? = nil
+    ) {
+        self.family = family
+        self.displayName = displayName
+        self.optionCount = optionCount
+        self.expirationCount = expirationCount
+        self.nearestExpiration = nearestExpiration
     }
 }
 
 /// Optional adapter capability: exchanges that list options.
 /// Check with `adapter as? any OptionChainProviding`.
+///
+/// The board is UNDERLYING-first (list the underlyings, then fetch one
+/// chain on demand): MOEX can only fetch its whole board at once (the
+/// adapter caches it), while Cboe can only fetch per underlying — this
+/// shape serves both.
 public protocol OptionChainProviding: Sendable {
-    /// Every listed option on the exchange, across underlyings, strikes,
-    /// types and expirations. The options board screen groups this by
-    /// `underlyingFamily`; callers should cache the result — on MOEX this is
-    /// one heavy request (~36k rows, the endpoint cannot filter server-side).
-    func fetchOptionBoard() async throws -> [OptionSummary]
+    /// Underlyings with listed options — the board's rows.
+    func fetchOptionUnderlyings() async throws -> [OptionUnderlying]
 
-    /// All listed options on one underlying asset family (e.g. "Si"),
-    /// across strikes, types and expirations.
+    /// All listed options on one underlying (strikes × types × expirations).
     func fetchOptionChain(underlyingAsset: String) async throws -> [OptionSummary]
 
-    /// The current price of an option's underlying futures contract (the live
-    /// last trade, else the settlement price), in price points. Nil when the
-    /// exchange has no quote. Used to prefill — never overwrite — the
-    /// manually-editable futures price on the option card.
+    /// The current price of an option's underlying (live trade, else the
+    /// settlement/close), in price points. Nil when the exchange has no
+    /// quote. Used to prefill — never overwrite — the manually-editable
+    /// price field on the option card.
     func fetchUnderlyingPrice(symbol: String) async throws -> Decimal?
-}
-
-public extension OptionChainProviding {
-    /// Default: slice the full board locally. Exchanges whose API can filter
-    /// by underlying should override to avoid fetching everything.
-    func fetchOptionChain(underlyingAsset: String) async throws -> [OptionSummary] {
-        try await fetchOptionBoard().filter { $0.underlyingFamily == underlyingAsset }
-    }
 }

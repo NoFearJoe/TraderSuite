@@ -694,6 +694,9 @@
 "option_limited_by_margin" = "La taille est limitée par la marge, pas par le risque";
 "option_sizing_footer" = "Achat : toute la prime plus les frais aller-retour est en risque. Vente : le risque court jusqu'au stop sur la prime ; la marge vendeur est requise. Les frais d'exercice ne sont pas inclus.";
 "option_placeholder_points" = "0 pt";
+"options_board_footer_cboe" = "Options sur indices et actions US. Données Cboe différées d'environ 15 minutes ; les options sur actions sont américaines, les estimations Black-76 restent approximatives pour elles.";
+"option_chain_premium_footer" = "Les cellules affichent une prime de référence (milieu bid/ask, différé ~15 min). La prime de la fiche se saisit manuellement.";
+"option_model_footer_premium" = "Estimations Black-76 à partir de la prime saisie — un repère, pas une garantie. Ces options sont à prime : la prime se paie intégralement à l'achat.";
 
 /* Options tab — card info sheet */
 "option_info_title" = "Comment ça marche";

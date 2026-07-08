@@ -2,51 +2,80 @@ import SwiftUI
 import Core
 import ExchangeKit
 
-/// One family's option chain: a series (expiration) picker, an optional
-/// futures price to center the chain, and the strike table — call | strike |
-/// put. Tapping a side opens that option's card with the futures price
-/// carried over.
+/// One underlying's option chain: a series (expiration) picker, an optional
+/// underlying price to center the chain, and the strike table — call |
+/// strike | put. The chain loads on demand (Cboe serves one heavy document
+/// per underlying; MOEX slices its cached board). Tapping a side opens that
+/// option's card with the price carried over.
 struct OptionChainView: View {
     @Environment(AppEnvironment.self) private var env
-    let family: String
+    let underlying: OptionUnderlying
     let exchange: ExchangeID
+    let optionsModel: OptionsViewModel
     @Binding var path: NavigationPath
 
-    @State private var model: OptionChainViewModel
+    @State private var model: OptionChainViewModel?
 
-    init(family: String, exchange: ExchangeID, chain: [OptionSummary], path: Binding<NavigationPath>) {
-        self.family = family
-        self.exchange = exchange
-        self._path = path
-        self._model = State(initialValue: OptionChainViewModel(
-            family: family, exchange: exchange, chain: chain
-        ))
+    var body: some View {
+        Group {
+            if let model {
+                ChainContent(model: model, exchange: exchange, path: $path)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(Text(chainTitle))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .trackScreen(.optionChain)
+        .task {
+            if model == nil {
+                let chain = await optionsModel.loadChain(
+                    family: underlying.family, exchange: exchange
+                )
+                let created = OptionChainViewModel(
+                    family: underlying.family, exchange: exchange, chain: chain
+                )
+                model = created
+                if let provider = await env.registry.optionChainProvider(for: exchange) {
+                    await created.autoFillFuturesPrice(using: provider)
+                }
+            }
+        }
     }
+
+    private var chainTitle: String {
+        let artwork = InstrumentArtwork.forFamily(underlying.family)
+        return artwork.isFallback ? underlying.displayName : (artwork.title ?? underlying.displayName)
+    }
+}
+
+// MARK: - Content
+
+private struct ChainContent: View {
+    @Environment(AppEnvironment.self) private var env
+    @Bindable var model: OptionChainViewModel
+    let exchange: ExchangeID
+    @Binding var path: NavigationPath
 
     var body: some View {
         List {
             controlsSection
             strikesSection
         }
-        .navigationTitle(Text(InstrumentArtwork.displayName(forFamily: family)))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .dismissKeyboardOnTap()
-        .trackScreen(.optionChain)
-        .task { await autoFillFuturesPrice() }
         // Another series may sit on another contract — refill (if still empty).
         .onChange(of: model.selectedExpiration) {
-            Task { await autoFillFuturesPrice() }
+            Task {
+                if let provider = await env.registry.optionChainProvider(for: exchange) {
+                    await model.autoFillFuturesPrice(using: provider)
+                }
+            }
         }
     }
 
-    private func autoFillFuturesPrice() async {
-        guard let provider = await env.registry.optionChainProvider(for: exchange) else { return }
-        await model.autoFillFuturesPrice(using: provider)
-    }
-
-    // MARK: Series & futures price
+    // MARK: Series & underlying price
 
     private var controlsSection: some View {
         Section {
@@ -78,7 +107,7 @@ struct OptionChainView: View {
             }
             DecimalField(
                 String(localized: "option_chain_futures_price"),
-                text: Bindable(model).futuresPriceText,
+                text: $model.futuresPriceText,
                 prompt: String(localized: "option_placeholder_points"),
                 accessibilityID: "optionChain.futuresPrice"
             )
@@ -121,14 +150,17 @@ struct OptionChainView: View {
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             } footer: {
-                Text("option_chain_margin_footer")
+                // MOEX cells show the buyer's margin; Cboe cells show the
+                // delayed reference premium — say which.
+                Text(exchange == .moex
+                    ? "option_chain_margin_footer"
+                    : "option_chain_premium_footer")
             }
         }
     }
 
-    /// call | strike | put. The side cells show the buyer's margin (ГО) — the
-    /// cash the exchange takes to hold that option; premiums are not quoted
-    /// here (the app works from manually-entered prices on the card).
+    /// call | strike | put. MOEX cells show the buyer's margin (ГО), Cboe
+    /// cells the delayed premium; premiums on the card stay typed manually.
     private func strikeRow(_ row: OptionChainViewModel.StrikeRow) -> some View {
         let isATM = row.strike == model.atmStrike
         return HStack(spacing: 8) {
@@ -143,8 +175,8 @@ struct OptionChainView: View {
     }
 
     /// A tappable chip: tinted background + colored text so it reads as a
-    /// button, not as plain table data (user feedback: the cells did not look
-    /// pressable). Trader-conventional tints: calls green, puts red.
+    /// button, not as plain table data. Trader-conventional tints: calls
+    /// green, puts red.
     @ViewBuilder
     private func sideCell(_ option: OptionSummary?, tint: Color) -> some View {
         if let option {
@@ -154,20 +186,18 @@ struct OptionChainView: View {
                     futuresPriceText: model.futuresPriceText
                 ))
             } label: {
-                Text(option.marginBuy.map {
-                    formatMoney($0, currencyCode: exchange.currencyCode)
-                } ?? "—")
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(tint)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 7)
-                .background(
-                    tint.opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                )
-                .contentShape(Rectangle())
+                Text(cellText(option))
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(tint)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(
+                        tint.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    )
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("optionCell.\(option.symbol)")
@@ -177,5 +207,15 @@ struct OptionChainView: View {
                 .foregroundStyle(.tertiary)
                 .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    private func cellText(_ option: OptionSummary) -> String {
+        if let margin = option.marginBuy {
+            return formatMoney(margin, currencyCode: exchange.currencyCode)
+        }
+        if let premium = option.referencePremium {
+            return formatDecimal(premium)
+        }
+        return "—"
     }
 }

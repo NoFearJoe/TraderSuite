@@ -173,7 +173,11 @@ struct OptionCardView: View {
             } header: {
                 Text("section_option_model")
             } footer: {
-                Text("option_model_footer")
+                // Margined (MOEX) vs premium-style (Cboe) options settle
+                // differently — the disclaimer must match.
+                Text(option.marginBuy == nil
+                    ? "option_model_footer_premium"
+                    : "option_model_footer")
             }
         }
     }
@@ -270,7 +274,10 @@ struct OptionCardView: View {
                 showCreateDeposit = true
             } label: {
                 Label(String(localized: "action_add_deposit"), systemImage: "plus")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.borderless)
             .accessibilityIdentifier("optionCard.addDeposit")
         } else {
             HStack {

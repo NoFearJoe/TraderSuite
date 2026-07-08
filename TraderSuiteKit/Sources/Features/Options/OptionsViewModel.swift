@@ -3,99 +3,105 @@ import Observation
 import Core
 import ExchangeKit
 
-/// One underlying family on the options board (e.g. "Si"): how many options
-/// are listed and when the nearest series expires. `Hashable` so it can be a
-/// navigation value pushing the family's chain.
-public struct OptionFamilySummary: Identifiable, Hashable, Sendable {
-    /// The underlying family code (MOEX ASSETCODE).
-    public let family: String
-    public let optionCount: Int
-    /// Distinct expiration dates (series) listed for the family.
-    public let expirationCount: Int
-    /// The soonest expiration that is not in the past, if any.
-    public let nearestExpiration: Date?
-
-    public var id: String { family }
-}
-
-/// Drives the options board (root of the Options tab): loads the exchange's
-/// full option board once per session and groups it by underlying family.
+/// Drives the options board (root of the Options tab): the exchange's
+/// underlyings plus per-underlying chains, loaded on demand and cached for
+/// the session.
 ///
-/// GOTCHA: the MOEX endpoint cannot filter by underlying (see
-/// `MoexAdapter.fetchOptionBoard`), so the board (~36k rows) is fetched whole,
-/// kept in memory and sliced locally — both for the family list and for
-/// per-family chains.
+/// The shape serves both providers: MOEX can only fetch its whole board at
+/// once (the ADAPTER caches it, so underlyings and chain slices stay cheap),
+/// while Cboe lists a curated set of underlyings and serves one heavy chain
+/// per fetch — hence chains load lazily, keyed by family.
 @MainActor
 @Observable
 public final class OptionsViewModel {
     private let registry: ExchangeRegistry
-    /// Injectable clock so "nearest expiration" is testable.
-    private let now: () -> Date
 
-    public private(set) var board: [OptionSummary] = []
-    /// Families sorted by listed option count (the most traded underlyings
-    /// have the most strikes), then by code for a stable order.
-    public private(set) var families: [OptionFamilySummary] = []
+    public private(set) var underlyings: [OptionUnderlying] = []
+    private var chains: [String: [OptionSummary]] = [:]
     public private(set) var isLoading = false
     public private(set) var errorMessage: String?
     private var loadedExchange: ExchangeID?
+    /// Bumped on every `load` so a slow fetch for a previously selected
+    /// exchange can't overwrite the board after the user switched away.
+    private var loadGeneration = 0
 
-    public init(registry: ExchangeRegistry, now: @escaping () -> Date = { .now }) {
+    public init(registry: ExchangeRegistry) {
         self.registry = registry
-        self.now = now
     }
 
-    /// Fetch the board if it is not cached yet (or `force` a refresh).
+    /// Fetch the board's underlyings if not loaded yet (or `force` a refresh).
+    /// Switching exchanges drops the cached chains.
     public func load(exchange: ExchangeID, force: Bool = false) async {
-        if loadedExchange == exchange, !board.isEmpty, !force { return }
+        if loadedExchange == exchange, !underlyings.isEmpty, !force { return }
+        loadGeneration += 1
+        let generation = loadGeneration
+        // A different market: the old board is meaningless there — drop it
+        // right away so the screen shows the loader, not another exchange's
+        // underlyings. A same-exchange refresh keeps the list on screen.
+        if loadedExchange != exchange {
+            underlyings = []
+            chains = [:]
+            loadedExchange = nil
+        }
+        // The loader turns on before the first suspension point, so the
+        // screen never shows an empty board without it.
+        isLoading = true
+        errorMessage = nil
+        defer {
+            if generation == loadGeneration { isLoading = false }
+        }
         guard let provider = await registry.optionChainProvider(for: exchange) else {
             errorMessage = L("options_error_unsupported")
             return
         }
-        isLoading = true
-        errorMessage = nil
-        defer { isLoading = false }
         do {
-            let fetched = try await provider.fetchOptionBoard()
-            board = fetched
-            families = Self.group(fetched, now: now())
+            let fetched = try await provider.fetchOptionUnderlyings()
+            guard generation == loadGeneration else { return }
+            underlyings = fetched
+            chains = [:]
             loadedExchange = exchange
         } catch {
+            guard generation == loadGeneration else { return }
             errorMessage = L("options_error_load")
         }
     }
 
-    /// Families matching a search query — by family code or by the
-    /// human-readable name the app shows for it (`InstrumentArtwork`).
-    public func families(matching query: String) -> [OptionFamilySummary] {
+    /// Underlyings matching a search query — by code, feed name, or the
+    /// human-readable name the app shows (`InstrumentArtwork`).
+    public func families(matching query: String) -> [OptionUnderlying] {
         let trimmed = query.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty else { return families }
-        return families.filter { summary in
-            summary.family.localizedCaseInsensitiveContains(trimmed)
-                || InstrumentArtwork.displayName(forFamily: summary.family)
+        guard !trimmed.isEmpty else { return underlyings }
+        return underlyings.filter { underlying in
+            underlying.family.localizedCaseInsensitiveContains(trimmed)
+                || underlying.displayName.localizedCaseInsensitiveContains(trimmed)
+                || InstrumentArtwork.displayName(forFamily: underlying.family)
                     .localizedCaseInsensitiveContains(trimmed)
         }
     }
 
-    /// Every option of one family, sliced from the cached board.
-    public func chain(family: String) -> [OptionSummary] {
-        board.filter { $0.underlyingFamily == family }
+    /// The already-loaded chain of one underlying, if any.
+    public func cachedChain(family: String) -> [OptionSummary]? {
+        chains[family]
     }
 
-    private static func group(_ board: [OptionSummary], now: Date) -> [OptionFamilySummary] {
-        let byFamily = Dictionary(grouping: board, by: \.underlyingFamily)
-        return byFamily
-            .map { family, options in
-                let expirations = Set(options.compactMap(\.expiration))
-                return OptionFamilySummary(
-                    family: family,
-                    optionCount: options.count,
-                    expirationCount: expirations.count,
-                    nearestExpiration: expirations.filter { $0 >= now }.min()
-                )
+    /// Cache-first chain load for one underlying.
+    public func loadChain(family: String, exchange: ExchangeID) async -> [OptionSummary] {
+        if let cached = chains[family] { return cached }
+        guard let provider = await registry.optionChainProvider(for: exchange) else {
+            errorMessage = L("options_error_unsupported")
+            return []
+        }
+        do {
+            let chain = try await provider.fetchOptionChain(underlyingAsset: family)
+            // Cache only if the board still belongs to this exchange —
+            // a slow chain must not leak into another exchange's session.
+            if loadedExchange == exchange {
+                chains[family] = chain
             }
-            .sorted {
-                ($0.optionCount, $1.family) > ($1.optionCount, $0.family)
-            }
+            return chain
+        } catch {
+            errorMessage = L("options_error_load")
+            return []
+        }
     }
 }

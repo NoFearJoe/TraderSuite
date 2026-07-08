@@ -11,10 +11,11 @@ enum OptionsSegment: String {
 }
 
 /// Root screen of the options tab, split into two segments:
-/// - "Доска" — every underlying family with listed options -> chain -> card;
+/// - "Доска" — the market's underlyings -> chain -> card;
 /// - "Стратегии" — saved multi-leg constructions with payoff analytics.
 ///
-/// Options are pinned to the exchange whose adapter provides them (MOEX today).
+/// Markets: MOEX (FORTS futures options) and the US (Cboe index/equity
+/// options on the CME context) — the leading menu switches, like bonds.
 public struct OptionsView: View {
     @Environment(AppEnvironment.self) private var env
     @State private var model: OptionsViewModel?
@@ -24,9 +25,14 @@ public struct OptionsView: View {
     @State private var showCreateStrategy = false
     @State private var showPaywall = false
     @AppStorage("options.segment") private var segmentRaw = OptionsSegment.board.rawValue
+    /// Persisted: which option market the tab shows.
+    @AppStorage("options.exchange") private var exchangeRaw = ExchangeID.moex.rawValue
+    /// Exchanges whose adapters expose the option capability, resolved on appear.
+    @State private var optionExchanges: [ExchangeID] = []
 
-    /// The single option-capable exchange for now.
-    private let exchange: ExchangeID = .moex
+    private var exchange: ExchangeID {
+        ExchangeID(rawValue: exchangeRaw) ?? .moex
+    }
 
     private var segment: OptionsSegment {
         OptionsSegment(rawValue: segmentRaw) ?? .board
@@ -48,7 +54,7 @@ public struct OptionsView: View {
                         onCreateStrategy: requestCreateStrategy
                     )
                     // Refresh on return from pushed screens.
-                    .onAppear { strategiesModel.reload() }
+                    .onAppear { strategiesModel.reload(exchange: exchange) }
                 } else {
                     ProgressView()
                 }
@@ -63,6 +69,17 @@ public struct OptionsView: View {
                 prompt: Text("options_search_prompt")
             )
             .toolbar {
+                if optionExchanges.count > 1 {
+                    ToolbarItem(placement: leadingPlacement) {
+                        ExchangeMenu(
+                            selected: Binding(
+                                get: { exchange },
+                                set: { exchangeRaw = $0.rawValue }
+                            ),
+                            options: optionExchanges
+                        )
+                    }
+                }
                 if segment == .strategies {
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: requestCreateStrategy) {
@@ -74,24 +91,32 @@ public struct OptionsView: View {
                     }
                 }
             }
-            .navigationDestination(for: OptionFamilySummary.self) { family in
-                OptionChainView(
-                    family: family.family,
-                    exchange: exchange,
-                    chain: model?.chain(family: family.family) ?? [],
-                    path: $path
-                )
+            .navigationDestination(for: OptionUnderlying.self) { underlying in
+                if let model {
+                    OptionChainView(
+                        underlying: underlying,
+                        exchange: exchange,
+                        optionsModel: model,
+                        path: $path
+                    )
+                }
             }
             .navigationDestination(for: OptionCardInput.self) { input in
                 OptionCardView(input: input, exchange: exchange)
             }
             .navigationDestination(for: OptionStrategyEntity.self) { strategy in
-                OptionStrategyEditorView(
-                    entity: strategy,
-                    exchange: exchange,
-                    chain: model?.chain(family: strategy.underlyingFamily) ?? [],
-                    store: env.optionStrategies
-                )
+                if let model {
+                    OptionStrategyEditorView(
+                        entity: strategy,
+                        exchange: exchange,
+                        optionsModel: model
+                    )
+                }
+            }
+            .onChange(of: exchangeRaw) { _, _ in
+                // A new market: underlyings re-query, strategies rescope.
+                Task { await model?.load(exchange: exchange, force: true) }
+                strategiesModel?.reload(exchange: exchange)
             }
         }
         .trackScreen(.options)
@@ -103,7 +128,7 @@ public struct OptionsView: View {
         }
         .sheet(isPresented: $showCreateStrategy) {
             StrategyCreateView(
-                families: model?.families ?? [],
+                families: model?.underlyings ?? [],
                 isLoading: model?.isLoading ?? false
             ) { name, family in
                 if let created = strategiesModel?.create(name: name, family: family, exchange: exchange) {
@@ -117,9 +142,27 @@ public struct OptionsView: View {
             }
             if strategiesModel == nil {
                 strategiesModel = OptionStrategyListViewModel(store: env.optionStrategies)
+                strategiesModel?.reload(exchange: exchange)
+            }
+            if optionExchanges.isEmpty {
+                var capable: [ExchangeID] = []
+                for id in ExchangeID.allCases {
+                    if await env.registry.optionChainProvider(for: id) != nil {
+                        capable.append(id)
+                    }
+                }
+                optionExchanges = capable
             }
             await model?.load(exchange: exchange)
         }
+    }
+
+    private var leadingPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .navigation
+        #endif
     }
 
     /// Strategy creation is subscription-only. Toolbar buttons can't host the
@@ -172,7 +215,7 @@ private struct OptionsContent: View {
         }
         .refreshable {
             await model.load(exchange: exchange, force: true)
-            strategiesModel.reload()
+            strategiesModel.reload(exchange: exchange)
         }
     }
 
@@ -193,7 +236,7 @@ private struct OptionsContent: View {
 
     @ViewBuilder
     private var boardSections: some View {
-        if model.isLoading && model.board.isEmpty {
+        if model.isLoading && model.underlyings.isEmpty {
             emptyStateSection {
                 VStack(spacing: 12) {
                     ProgressView()
@@ -202,7 +245,7 @@ private struct OptionsContent: View {
                         .foregroundStyle(.secondary)
                 }
             }
-        } else if let error = model.errorMessage, model.board.isEmpty {
+        } else if let error = model.errorMessage, model.underlyings.isEmpty {
             emptyStateSection {
                 ContentUnavailableView {
                     Label(String(localized: "options_error_title"), systemImage: "wifi.exclamationmark")
@@ -239,14 +282,16 @@ private struct OptionsContent: View {
             }
         } else {
             Section {
-                ForEach(families) { family in
-                    NavigationLink(value: family) {
-                        OptionFamilyRow(family: family)
+                ForEach(families, id: \.family) { underlying in
+                    NavigationLink(value: underlying) {
+                        OptionUnderlyingRow(underlying: underlying)
                     }
-                    .accessibilityIdentifier("optionFamily.\(family.family)")
+                    .accessibilityIdentifier("optionFamily.\(underlying.family)")
                 }
             } footer: {
-                Text("options_board_footer")
+                Text(exchange == .moex
+                    ? "options_board_footer"
+                    : "options_board_footer_cboe")
             }
         }
     }
@@ -301,12 +346,12 @@ private struct OptionsContent: View {
 
     private func strategyRow(_ strategy: OptionStrategyEntity) -> some View {
         HStack(spacing: 12) {
-            InstrumentIcon(iconURLString: nil, family: strategy.underlyingFamily, size: 40)
+            InstrumentIcon(iconURLString: nil, family: displayCode(strategy.underlyingFamily), size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(strategy.name).font(.headline)
                 Text(String(
                     format: String(localized: "option_strategy_row_subtitle"),
-                    InstrumentArtwork.displayName(forFamily: strategy.underlyingFamily),
+                    displayCode(strategy.underlyingFamily),
                     strategiesModel.legCount(strategy)
                 ))
                 .font(.footnote)
@@ -328,29 +373,31 @@ private struct OptionsContent: View {
     }
 }
 
-// MARK: - Family row
+/// The feed's index symbols carry a "_" prefix ("_SPX") — strip it wherever
+/// the code is user-visible.
+func displayCode(_ family: String) -> String {
+    family.hasPrefix("_") ? String(family.dropFirst()) : family
+}
 
-/// One underlying on the board: the family's icon and name, its code with the
-/// series count, and the nearest expiration on the right.
-private struct OptionFamilyRow: View {
-    let family: OptionFamilySummary
+// MARK: - Underlying row
+
+/// One underlying on the board: icon and name, the code (plus series count
+/// when the exchange knows it), and the nearest expiration on the right.
+private struct OptionUnderlyingRow: View {
+    let underlying: OptionUnderlying
 
     var body: some View {
         HStack(spacing: 12) {
-            InstrumentIcon(iconURLString: nil, family: family.family, size: 40)
+            InstrumentIcon(iconURLString: nil, family: displayCode(underlying.family), size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(InstrumentArtwork.displayName(forFamily: family.family))
+                Text(title)
                     .font(.headline)
-                Text(String(
-                    format: String(localized: "option_family_subtitle"),
-                    family.family,
-                    family.expirationCount
-                ))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
             Spacer()
-            if let nearest = family.nearestExpiration {
+            if let nearest = underlying.nearestExpiration {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(formatDate(nearest))
                         .font(.subheadline)
@@ -361,26 +408,40 @@ private struct OptionFamilyRow: View {
             }
         }
     }
+
+    private var title: String {
+        let artwork = InstrumentArtwork.forFamily(underlying.family)
+        return artwork.isFallback ? underlying.displayName : (artwork.title ?? underlying.displayName)
+    }
+
+    private var subtitle: String {
+        let code = displayCode(underlying.family)
+        if let series = underlying.expirationCount {
+            return String(format: String(localized: "option_family_subtitle"), code, series)
+        }
+        return code
+    }
 }
 
 // MARK: - Strategy creation
 
-/// New strategy sheet: an optional name plus the underlying family picked
-/// from the board (searchable). Creating opens the editor.
+/// New strategy sheet: an optional name plus the underlying picked from the
+/// board (searchable). Creating opens the editor.
 private struct StrategyCreateView: View {
     @Environment(\.dismiss) private var dismiss
-    let families: [OptionFamilySummary]
+    let families: [OptionUnderlying]
     let isLoading: Bool
     let onCreate: (String, String) -> Void
 
     @State private var name = ""
     @State private var filter = ""
 
-    private var filtered: [OptionFamilySummary] {
+    private var filtered: [OptionUnderlying] {
         let trimmed = filter.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else { return families }
         return families.filter {
             $0.family.localizedCaseInsensitiveContains(trimmed)
+                || $0.displayName.localizedCaseInsensitiveContains(trimmed)
                 || InstrumentArtwork.displayName(forFamily: $0.family)
                     .localizedCaseInsensitiveContains(trimmed)
         }
@@ -407,23 +468,23 @@ private struct StrategyCreateView: View {
                             Text("options_error_load").font(.footnote).foregroundStyle(.secondary)
                         }
                     } else {
-                        ForEach(filtered) { family in
+                        ForEach(filtered, id: \.family) { underlying in
                             Button {
-                                onCreate(name, family.family)
+                                onCreate(name, underlying.family)
                                 dismiss()
                             } label: {
                                 HStack(spacing: 12) {
-                                    InstrumentIcon(iconURLString: nil, family: family.family, size: 32)
-                                    Text(InstrumentArtwork.displayName(forFamily: family.family))
+                                    InstrumentIcon(iconURLString: nil, family: displayCode(underlying.family), size: 32)
+                                    Text(rowTitle(underlying))
                                     Spacer()
-                                    Text(family.family)
+                                    Text(displayCode(underlying.family))
                                         .font(.footnote)
                                         .foregroundStyle(.secondary)
                                 }
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .accessibilityIdentifier("strategyCreate.\(family.family)")
+                            .accessibilityIdentifier("strategyCreate.\(underlying.family)")
                         }
                     }
                 }
@@ -442,6 +503,11 @@ private struct StrategyCreateView: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 520)
         #endif
+    }
+
+    private func rowTitle(_ underlying: OptionUnderlying) -> String {
+        let artwork = InstrumentArtwork.forFamily(underlying.family)
+        return artwork.isFallback ? underlying.displayName : (artwork.title ?? underlying.displayName)
     }
 }
 

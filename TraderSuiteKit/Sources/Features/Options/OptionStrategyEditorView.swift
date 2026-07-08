@@ -4,26 +4,60 @@ import Core
 import ExchangeKit
 import Persistence
 
-/// The strategy editor: legs picked from the family's chain (one series per
-/// strategy), the exact expiration payoff — breakevens, extremes, a chart —
-/// and a what-if estimate before expiry. Every mutation persists into the
-/// entity's payload immediately (draft semantics like the bond ladder).
+/// The strategy editor: legs picked from the underlying's chain (one series
+/// per strategy), the exact expiration payoff — breakevens, extremes, a
+/// chart — and a what-if estimate before expiry. Every mutation persists
+/// into the entity's payload immediately (draft semantics like the bond
+/// ladder). The chain loads on demand through `OptionsViewModel` (Cboe
+/// serves one heavy document per underlying; MOEX slices its cached board).
 struct OptionStrategyEditorView: View {
+    @Environment(AppEnvironment.self) private var env
+    let entity: OptionStrategyEntity
+    let exchange: ExchangeID
+    let optionsModel: OptionsViewModel
+
+    @State private var model: OptionStrategyEditorViewModel?
+
+    var body: some View {
+        Group {
+            if let model {
+                OptionStrategyEditorContent(model: model, exchange: exchange)
+            } else {
+                ProgressView()
+            }
+        }
+        .trackScreen(.optionStrategyEditor)
+        .task {
+            if model == nil {
+                let chain = await optionsModel.loadChain(
+                    family: entity.underlyingFamily, exchange: exchange
+                )
+                let created = OptionStrategyEditorViewModel(
+                    entity: entity, store: env.optionStrategies, chain: chain
+                )
+                model = created
+                if let provider = await env.registry.optionChainProvider(for: exchange) {
+                    await created.autoFillFuturesPrice(using: provider)
+                }
+            }
+        }
+    }
+}
+
+private struct OptionStrategyEditorContent: View {
     @Environment(AppEnvironment.self) private var env
     let exchange: ExchangeID
 
-    @State private var model: OptionStrategyEditorViewModel
+    @Bindable var model: OptionStrategyEditorViewModel
     @State private var showLegPicker = false
     @State private var showRename = false
     @State private var renameText = ""
     @State private var pendingTemplate: StrategyTemplate?
     @State private var templateHint: String?
 
-    init(entity: OptionStrategyEntity, exchange: ExchangeID, chain: [OptionSummary], store: OptionStrategyStore) {
+    init(model: OptionStrategyEditorViewModel, exchange: ExchangeID) {
         self.exchange = exchange
-        self._model = State(initialValue: OptionStrategyEditorViewModel(
-            entity: entity, store: store, chain: chain
-        ))
+        self._model = Bindable(model)
     }
 
     var body: some View {
@@ -38,13 +72,7 @@ struct OptionStrategyEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .dismissKeyboardOnTap()
-        .trackScreen(.optionStrategyEditor)
         .toolbar { toolbarMenu }
-        .task {
-            if let provider = await env.registry.optionChainProvider(for: exchange) {
-                await model.autoFillFuturesPrice(using: provider)
-            }
-        }
         .onDisappear { model.persist() }
         .sheet(isPresented: $showLegPicker) {
             StrategyLegPickerView(model: model, exchange: exchange)
