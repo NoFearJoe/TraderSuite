@@ -255,8 +255,18 @@ private struct OptionStrategyEditorContent: View {
                 .foregroundStyle(.orange)
             }
         }
+        // Pin the X axis to the computed window — Charts' automatic numeric
+        // domain includes 0, which squeezes high-strike profiles (e.g. GOLD
+        // 3300/3400) into the right edge of the plot.
+        .chartXScale(domain: chartDomain(analysis.profile))
         .frame(height: 190)
         .padding(.vertical, 4)
+    }
+
+    private func chartDomain(_ profile: [PayoffPoint]) -> ClosedRange<Double> {
+        let xs = profile.map { double($0.underlying) }
+        guard let low = xs.min(), let high = xs.max(), high > low else { return 0...1 }
+        return low...high
     }
 
     private func bound(_ bound: PayoffBound) -> String {

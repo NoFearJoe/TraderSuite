@@ -168,10 +168,12 @@ private struct ChainContent: View {
             Text(formatDecimal(row.strike))
                 .font(.subheadline.weight(isATM ? .bold : .semibold))
                 .frame(maxWidth: .infinity, alignment: .center)
+                // On the strike text, NOT the row: a row-level identifier
+                // propagates to the cell buttons and hides their own.
+                .accessibilityIdentifier("optionStrike.\(NSDecimalNumber(decimal: row.strike).stringValue)")
             sideCell(row.put, tint: .red)
         }
         .listRowBackground(isATM ? Color.accentColor.opacity(0.12) : nil)
-        .accessibilityIdentifier("optionStrike.\(NSDecimalNumber(decimal: row.strike).stringValue)")
     }
 
     /// A tappable chip: tinted background + colored text so it reads as a

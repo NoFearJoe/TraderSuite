@@ -89,6 +89,9 @@
 
 /* Deposits */
 "deposits_title" = "Depots";
+"demo_deposit_main" = "Hauptkonto";
+"demo_deposit_secondary" = "Swing";
+"demo_portfolio_name" = "Mein Portfolio";
 "field_deposit_size" = "Betrag";
 "deposit_class_futures" = "Futures";
 "deposit_class_options" = "Optionen";
@@ -354,12 +357,30 @@
 "onboarding_skip" = "Überspringen";
 "onboarding_next" = "Weiter";
 "onboarding_start" = "Los geht's";
-"onboarding_welcome_title" = "Futures handeln ohne Fehler";
-"onboarding_welcome_desc" = "TraderSuite berechnet, wie viele Lots du eröffnen und wie viele du beim Aufstocken hinzufügen solltest — passend zu deinem Depot und Risiko.";
-"onboarding_calc_title" = "Positionsgröße";
-"onboarding_calc_desc" = "Der Rechner ermittelt die Anzahl der Lots für den Positionseinstieg — auf Basis deiner Depotgröße und deines akzeptablen Risikos.";
-"onboarding_averaging_title" = "Position aufstocken";
-"onboarding_averaging_desc" = "Der Aufstockungsrechner ermittelt, wie viele Lots du zu einer bereits offenen Position mit gemeinsamem Stop-Loss hinzufügen kannst.";
+"onboarding_futures_title" = "Futures";
+"onboarding_futures_subtitle" = "Bemiss dein Risiko vor dem Einstieg";
+"onboarding_futures_calc_title" = "Positionsgröße";
+"onboarding_futures_calc_desc" = "Wie viele Kontrakte für dein Risiko und Depot";
+"onboarding_futures_avg_title" = "Nachkauf";
+"onboarding_futures_avg_desc" = "Position nachkaufen mit einem Stop-Loss für alle Einstiege";
+"onboarding_futures_journal_title" = "Handelsjournal";
+"onboarding_futures_journal_desc" = "Ergebnis nach Gebühren, R-Vielfaches und Trefferquote";
+"onboarding_bonds_title" = "Anleihen";
+"onboarding_bonds_subtitle" = "Baue dein Portfolio überlegt auf";
+"onboarding_bonds_portfolio_title" = "Portfolios und Strategien";
+"onboarding_bonds_portfolio_desc" = "Leiter, Bullet, Barbell und monatliches Einkommen";
+"onboarding_bonds_yield_title" = "Rendite";
+"onboarding_bonds_yield_desc" = "Rendite bis Fälligkeit, Duration und Kupon-Reinvestition";
+"onboarding_bonds_calendar_title" = "Zahlungskalender";
+"onboarding_bonds_calendar_desc" = "Jeder Kupon und jede Tilgung an einem Ort";
+"onboarding_options_title" = "Optionen";
+"onboarding_options_subtitle" = "Bewerte einen Trade vor dem Einstieg";
+"onboarding_options_board_title" = "Optionsübersicht";
+"onboarding_options_board_desc" = "Alle Basiswerte und ihre Strike-Ketten";
+"onboarding_options_model_title" = "Modellschätzung";
+"onboarding_options_model_desc" = "Volatilität, Greeks und Break-even nach Black-76";
+"onboarding_options_strategy_title" = "Strategien";
+"onboarding_options_strategy_desc" = "Spread, Straddle, Condor — mit Auszahlungsdiagramm";
 "onboarding_promo_question" = "Bist du ein erfahrener Trader?";
 "onboarding_promo_subtitle" = "Das Abo hebt die Limits auf — alle Werkzeuge, ohne Einschränkungen.";
 "onboarding_promo_subscribe" = "Abonnieren";

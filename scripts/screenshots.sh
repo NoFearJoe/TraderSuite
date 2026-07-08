@@ -11,7 +11,9 @@
 #      and attaches one screenshot per screen to the test result.
 #   4. Exports the attachments from the .xcresult and lays them out under
 #      Screenshots/<lang>/<device>/NN_name.png — ready to upload to App Store
-#      Connect (RU shows MOEX data, EN shows CME data).
+#      Connect. Each language showcases its region's exchanges: RU = MOEX
+#      everywhere; DE/FR/IT = EUREX futures + German federal bonds, US options;
+#      EN = CME futures, US Treasuries, US options.
 #
 # Requires: Xcode 16+ (xcresulttool export attachments), python3 (manifest parse).
 # No Ruby / fastlane / third-party gems.
@@ -47,12 +49,15 @@ lang_spec() {
   case "$1" in
     en) echo "en|US" ;;
     ru) echo "ru|RU" ;;
+    de) echo "de|DE" ;;
+    fr) echo "fr|FR" ;;
+    it) echo "it|IT" ;;
     *)  echo "" ;;
   esac
 }
 
 WANT_DEVICES=(iphone ipad)
-WANT_LANGS=(en ru)
+WANT_LANGS=(en ru de fr it)
 
 # ---- args --------------------------------------------------------------------
 while [[ $# -gt 0 ]]; do

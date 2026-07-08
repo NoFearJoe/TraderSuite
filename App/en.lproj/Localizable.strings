@@ -89,6 +89,9 @@
 
 /* Deposits */
 "deposits_title" = "Deposits";
+"demo_deposit_main" = "Main Account";
+"demo_deposit_secondary" = "Swing";
+"demo_portfolio_name" = "My Portfolio";
 "field_deposit_size" = "Balance";
 "deposit_class_futures" = "Futures";
 "deposit_class_options" = "Options";
@@ -354,12 +357,30 @@
 "onboarding_skip" = "Skip";
 "onboarding_next" = "Next";
 "onboarding_start" = "Get Started";
-"onboarding_welcome_title" = "Trade Futures Without Mistakes";
-"onboarding_welcome_desc" = "TraderSuite works out how many lots to open and how many to add when averaging — for your deposit and risk.";
-"onboarding_calc_title" = "Position Sizing";
-"onboarding_calc_desc" = "The calculator works out the number of lots to open a position — based on your deposit size and acceptable risk.";
-"onboarding_averaging_title" = "Averaging a Position";
-"onboarding_averaging_desc" = "The averaging calculator works out how many lots to add to an already open position under a common stop-loss.";
+"onboarding_futures_title" = "Futures";
+"onboarding_futures_subtitle" = "Size your risk before you enter";
+"onboarding_futures_calc_title" = "Position Sizing";
+"onboarding_futures_calc_desc" = "How many lots to open for your risk and deposit";
+"onboarding_futures_avg_title" = "Averaging";
+"onboarding_futures_avg_desc" = "Add to a position with one stop-loss for every entry";
+"onboarding_futures_journal_title" = "Trade Journal";
+"onboarding_futures_journal_desc" = "Result net of commission, R-multiple, and win rate";
+"onboarding_bonds_title" = "Bonds";
+"onboarding_bonds_subtitle" = "Build your portfolio deliberately";
+"onboarding_bonds_portfolio_title" = "Portfolios and Strategies";
+"onboarding_bonds_portfolio_desc" = "Ladder, bullet, barbell, and monthly income";
+"onboarding_bonds_yield_title" = "Yield";
+"onboarding_bonds_yield_desc" = "Yield to maturity, duration, and coupon reinvestment";
+"onboarding_bonds_calendar_title" = "Payment Calendar";
+"onboarding_bonds_calendar_desc" = "Every coupon and redemption in one place";
+"onboarding_options_title" = "Options";
+"onboarding_options_subtitle" = "Assess a trade before you enter";
+"onboarding_options_board_title" = "Options Board";
+"onboarding_options_board_desc" = "Every underlying and its strike chain";
+"onboarding_options_model_title" = "Model Estimate";
+"onboarding_options_model_desc" = "Volatility, greeks, and breakeven via Black-76";
+"onboarding_options_strategy_title" = "Strategies";
+"onboarding_options_strategy_desc" = "Spread, straddle, condor — with a payoff chart";
 "onboarding_promo_question" = "Are You an Experienced Trader?";
 "onboarding_promo_subtitle" = "The subscription lifts the limits — every tool, unrestricted.";
 "onboarding_promo_subscribe" = "Subscribe";

@@ -89,6 +89,9 @@
 
 /* Deposits */
 "deposits_title" = "Depositi";
+"demo_deposit_main" = "Conto principale";
+"demo_deposit_secondary" = "Swing";
+"demo_portfolio_name" = "Il mio portafoglio";
 "field_deposit_size" = "Importo";
 "deposit_class_futures" = "Future";
 "deposit_class_options" = "Opzioni";
@@ -354,12 +357,30 @@
 "onboarding_skip" = "Salta";
 "onboarding_next" = "Avanti";
 "onboarding_start" = "Inizia";
-"onboarding_welcome_title" = "Fai trading sui future senza errori";
-"onboarding_welcome_desc" = "TraderSuite calcola quanti lotti aprire e quanti aggiungerne quando medi, in base al tuo deposito e al rischio.";
-"onboarding_calc_title" = "Dimensionamento posizione";
-"onboarding_calc_desc" = "Il calcolatore determina il numero di lotti per aprire una posizione, in base alla dimensione del deposito e al rischio accettabile.";
-"onboarding_averaging_title" = "Mediazione di una posizione";
-"onboarding_averaging_desc" = "Il calcolatore di mediazione determina quanti lotti aggiungere a una posizione già aperta con uno stop loss comune.";
+"onboarding_futures_title" = "Future";
+"onboarding_futures_subtitle" = "Misura il rischio prima di entrare";
+"onboarding_futures_calc_title" = "Dimensione posizione";
+"onboarding_futures_calc_desc" = "Quanti lotti aprire per il tuo rischio e deposito";
+"onboarding_futures_avg_title" = "Mediazione";
+"onboarding_futures_avg_desc" = "Rafforza una posizione con un unico stop-loss su tutti gli ingressi";
+"onboarding_futures_journal_title" = "Diario delle operazioni";
+"onboarding_futures_journal_desc" = "Risultato al netto delle commissioni, multiplo R e percentuale di successo";
+"onboarding_bonds_title" = "Obbligazioni";
+"onboarding_bonds_subtitle" = "Costruisci il portafoglio con metodo";
+"onboarding_bonds_portfolio_title" = "Portafogli e strategie";
+"onboarding_bonds_portfolio_desc" = "Scala, bullet, barbell e reddito mensile";
+"onboarding_bonds_yield_title" = "Rendimento";
+"onboarding_bonds_yield_desc" = "Rendimento a scadenza, duration e reinvestimento delle cedole";
+"onboarding_bonds_calendar_title" = "Calendario dei pagamenti";
+"onboarding_bonds_calendar_desc" = "Ogni cedola e rimborso in un unico posto";
+"onboarding_options_title" = "Opzioni";
+"onboarding_options_subtitle" = "Valuta un'operazione prima di entrare";
+"onboarding_options_board_title" = "Tabellone delle opzioni";
+"onboarding_options_board_desc" = "Ogni sottostante e la sua catena di strike";
+"onboarding_options_model_title" = "Stima del modello";
+"onboarding_options_model_desc" = "Volatilità, greche e pareggio con Black-76";
+"onboarding_options_strategy_title" = "Strategie";
+"onboarding_options_strategy_desc" = "Spread, straddle, condor — con grafico del payoff";
 "onboarding_promo_question" = "Sei un trader esperto?";
 "onboarding_promo_subtitle" = "L'abbonamento rimuove i limiti: ogni strumento, senza restrizioni.";
 "onboarding_promo_subscribe" = "Abbonati";

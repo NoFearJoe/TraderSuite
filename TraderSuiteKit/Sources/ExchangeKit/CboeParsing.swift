@@ -21,6 +21,7 @@ enum CboeParsing {
         OptionUnderlying(family: "SPY", displayName: "SPDR S&P 500 ETF"),
         OptionUnderlying(family: "QQQ", displayName: "Invesco Nasdaq-100 ETF"),
         OptionUnderlying(family: "IWM", displayName: "iShares Russell 2000 ETF"),
+        OptionUnderlying(family: "GLD", displayName: "SPDR Gold Shares"),
         OptionUnderlying(family: "AAPL", displayName: "Apple"),
         OptionUnderlying(family: "MSFT", displayName: "Microsoft"),
         OptionUnderlying(family: "NVDA", displayName: "NVIDIA"),

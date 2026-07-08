@@ -162,6 +162,8 @@ struct OptionCardView: View {
                     String(localized: "field_implied_vol"),
                     "\(formatDecimal(output.impliedVol * 100)) %"
                 )
+                // Scroll anchor for the screenshot automation.
+                .accessibilityIdentifier("optionCard.model")
                 ResultRow(String(localized: "field_delta"), formatDecimal(output.greeks.delta))
                 ResultRow(
                     String(localized: "field_theta_day"),

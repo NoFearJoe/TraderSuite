@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// First-launch tutorial. A short paged flow that explains why the app exists and
-/// its two core calculators, ending on a subscription promo screen. Presented over
-/// `RootView` once (gated by a persisted flag) and dismissed via `onFinish`.
+/// First-launch tutorial. A short paged flow: one page per asset class —
+/// Futures, Bonds, Options — each listing that class's functions, ending on a
+/// subscription promo screen. Presented over `RootView` once (gated by a
+/// persisted flag) and dismissed via `onFinish`.
 ///
 /// Native paged swiping via `TabView`'s page style on iOS; macOS — where that style
 /// is unavailable — falls back to button-driven paging with a fade.
@@ -20,25 +21,59 @@ public struct OnboardingView: View {
         self.onFinish = onFinish
     }
 
-    /// The informational pages, in order. The promo screen is appended after them.
+    /// One page per asset class, each listing that class's functions. The promo
+    /// screen is appended after them. Icons/tints mirror the app's tabs.
     private static let pages: [OnboardingPage] = [
         OnboardingPage(
             icon: "chart.line.uptrend.xyaxis",
             tint: .blue,
-            title: "onboarding_welcome_title",
-            description: "onboarding_welcome_desc"
+            title: "onboarding_futures_title",
+            subtitle: "onboarding_futures_subtitle",
+            features: [
+                OnboardingFeature(icon: "function",
+                                  title: "onboarding_futures_calc_title",
+                                  description: "onboarding_futures_calc_desc"),
+                OnboardingFeature(icon: "arrow.triangle.merge",
+                                  title: "onboarding_futures_avg_title",
+                                  description: "onboarding_futures_avg_desc"),
+                OnboardingFeature(icon: "list.bullet.clipboard",
+                                  title: "onboarding_futures_journal_title",
+                                  description: "onboarding_futures_journal_desc"),
+            ]
         ),
         OnboardingPage(
-            icon: "function",
+            icon: "banknote",
             tint: .green,
-            title: "onboarding_calc_title",
-            description: "onboarding_calc_desc"
+            title: "onboarding_bonds_title",
+            subtitle: "onboarding_bonds_subtitle",
+            features: [
+                OnboardingFeature(icon: "chart.pie",
+                                  title: "onboarding_bonds_portfolio_title",
+                                  description: "onboarding_bonds_portfolio_desc"),
+                OnboardingFeature(icon: "percent",
+                                  title: "onboarding_bonds_yield_title",
+                                  description: "onboarding_bonds_yield_desc"),
+                OnboardingFeature(icon: "calendar",
+                                  title: "onboarding_bonds_calendar_title",
+                                  description: "onboarding_bonds_calendar_desc"),
+            ]
         ),
         OnboardingPage(
-            icon: "arrow.triangle.merge",
+            icon: "chart.dots.scatter",
             tint: .orange,
-            title: "onboarding_averaging_title",
-            description: "onboarding_averaging_desc"
+            title: "onboarding_options_title",
+            subtitle: "onboarding_options_subtitle",
+            features: [
+                OnboardingFeature(icon: "tablecells",
+                                  title: "onboarding_options_board_title",
+                                  description: "onboarding_options_board_desc"),
+                OnboardingFeature(icon: "function",
+                                  title: "onboarding_options_model_title",
+                                  description: "onboarding_options_model_desc"),
+                OnboardingFeature(icon: "square.stack.3d.up",
+                                  title: "onboarding_options_strategy_title",
+                                  description: "onboarding_options_strategy_desc"),
+            ]
         ),
     ]
 
@@ -154,10 +189,19 @@ public struct OnboardingView: View {
 
 // MARK: - Info page
 
-/// One informational onboarding page: a tinted icon, a title and a short description.
+/// One onboarding page for an asset class: a tinted icon, a title, a one-line
+/// value subtitle, and a list of that class's functions.
 struct OnboardingPage {
     let icon: String
     let tint: Color
+    let title: LocalizedStringKey
+    let subtitle: LocalizedStringKey
+    let features: [OnboardingFeature]
+}
+
+/// One function listed on an asset-class page.
+struct OnboardingFeature {
+    let icon: String
     let title: LocalizedStringKey
     let description: LocalizedStringKey
 }
@@ -166,25 +210,39 @@ private struct OnboardingPageView: View {
     let page: OnboardingPage
 
     var body: some View {
-        VStack(spacing: 28) {
-            Image(systemName: page.icon)
-                .font(.system(size: 64, weight: .semibold))
-                .foregroundStyle(page.tint)
-                .frame(width: 132, height: 132)
-                .background(page.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        // Scrolls only if the content is taller than the page (small devices /
+        // large text); otherwise it sits static and top-weighted.
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName: page.icon)
+                    .font(.system(size: 44, weight: .semibold))
+                    .foregroundStyle(page.tint)
+                    .frame(width: 96, height: 96)
+                    .background(page.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
 
-            VStack(spacing: 14) {
-                Text(page.title)
-                    .font(.title.weight(.bold))
-                    .multilineTextAlignment(.center)
-                Text(page.description)
-                    .font(.body)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
+                    Text(page.title)
+                        .font(.title.weight(.bold))
+                        .multilineTextAlignment(.center)
+                    Text(page.subtitle)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                VStack(spacing: 16) {
+                    ForEach(page.features.indices, id: \.self) { index in
+                        OnboardingFeatureRow(feature: page.features[index], tint: page.tint)
+                    }
+                }
+                .padding(.top, 4)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
         }
-        .padding(.horizontal, 32)
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 
@@ -216,27 +274,25 @@ private struct PromoPage: View {
     }
 }
 
-/// One feature row on the promo screen: a tinted icon chip, a bold title and a
-/// short description of what the subscription unlocks.
+/// One function row on an asset-class page: a tinted icon chip, a title and a
+/// short one-line description.
 private struct OnboardingFeatureRow: View {
-    let icon: String
+    let feature: OnboardingFeature
     let tint: Color
-    let title: LocalizedStringKey
-    let description: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
+            Image(systemName: feature.icon)
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(tint)
-                .frame(width: 44, height: 44)
-                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .frame(width: 40, height: 40)
+                .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.headline)
-                Text(description)
-                    .font(.subheadline)
+                Text(feature.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(feature.description)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

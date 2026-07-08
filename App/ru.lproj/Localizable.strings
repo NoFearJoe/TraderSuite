@@ -89,6 +89,9 @@
 
 /* Deposits */
 "deposits_title" = "Депозиты";
+"demo_deposit_main" = "Основной счёт";
+"demo_deposit_secondary" = "Скальпинг";
+"demo_portfolio_name" = "Мой портфель";
 "field_deposit_size" = "Размер";
 "deposit_class_futures" = "Фьючерсы";
 "deposit_class_options" = "Опционы";
@@ -354,12 +357,30 @@
 "onboarding_skip" = "Пропустить";
 "onboarding_next" = "Далее";
 "onboarding_start" = "Начать";
-"onboarding_welcome_title" = "Сделки по фьючерсам без ошибок";
-"onboarding_welcome_desc" = "TraderSuite считает, сколько лотов открыть и сколько добавить при усреднении — под ваш депозит и допустимый риск.";
-"onboarding_calc_title" = "Расчёт позиции";
-"onboarding_calc_desc" = "Калькулятор подбирает количество лотов для открытия позиции — в зависимости от размера депозита и допустимого риска.";
-"onboarding_averaging_title" = "Усреднение позиции";
-"onboarding_averaging_desc" = "Калькулятор усреднения считает, сколько лотов добавить к уже открытой позиции при общем стоп-лоссе.";
+"onboarding_futures_title" = "Фьючерсы";
+"onboarding_futures_subtitle" = "Считайте риск до входа в сделку";
+"onboarding_futures_calc_title" = "Расчёт позиции";
+"onboarding_futures_calc_desc" = "Сколько лотов открыть под ваш риск и депозит";
+"onboarding_futures_avg_title" = "Усреднение";
+"onboarding_futures_avg_desc" = "Добор позиции с общим стоп-лоссом на все входы";
+"onboarding_futures_journal_title" = "Журнал сделок";
+"onboarding_futures_journal_desc" = "Результат с учётом комиссии, R-множитель и винрейт";
+"onboarding_bonds_title" = "Облигации";
+"onboarding_bonds_subtitle" = "Собирайте портфель осознанно";
+"onboarding_bonds_portfolio_title" = "Портфели и стратегии";
+"onboarding_bonds_portfolio_desc" = "Лестница, пуля, штанга и ежемесячный доход";
+"onboarding_bonds_yield_title" = "Доходность";
+"onboarding_bonds_yield_desc" = "Доходность к погашению, дюрация и реинвест купонов";
+"onboarding_bonds_calendar_title" = "Календарь выплат";
+"onboarding_bonds_calendar_desc" = "Все купоны и погашения в одном месте";
+"onboarding_options_title" = "Опционы";
+"onboarding_options_subtitle" = "Оценивайте сделку перед входом";
+"onboarding_options_board_title" = "Доска опционов";
+"onboarding_options_board_desc" = "Все базовые активы и цепочки страйков";
+"onboarding_options_model_title" = "Оценка по модели";
+"onboarding_options_model_desc" = "Волатильность, греки и безубыток по Black-76";
+"onboarding_options_strategy_title" = "Стратегии";
+"onboarding_options_strategy_desc" = "Спред, стрэддл, кондор — с графиком выплат";
 "onboarding_promo_question" = "Вы опытный трейдер?";
 "onboarding_promo_subtitle" = "Подписка снимает ограничения — все инструменты без лимитов.";
 "onboarding_promo_subscribe" = "Оформить подписку";

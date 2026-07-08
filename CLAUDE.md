@@ -137,6 +137,25 @@ App          -> Features      @main, injects ModelContainer
   signed with a Development Team via the `iCloud.com.mesterra.tradersuite`
   container in the entitlements.
 - Phase 8 (test coverage, TestFlight, App Store): NEXT.
+- App Store screenshots (updated 2026-07-08): `scripts/screenshots.sh` runs
+  `UITests/ScreenshotUITests` per device × language (all FIVE languages) and
+  exports 9 shots: watchlist, lot calc, averaging, journal, bond portfolio
+  (pinned bullet strategy), payment calendar, gold option chain, gold call
+  card (scrolled to "Оценка" via the `optionCard.model` anchor), option
+  strategy editor. Each language showcases its region's exchanges (RU=MOEX;
+  DE/FR/IT=EUREX futures/bonds + US options; EN=CME) —
+  `DemoCatalog`/`ScreenshotSeed` in `ScreenshotSupport.swift` seed
+  everything offline over `DemoStubAdapter` (now also `OptionChainProviding`;
+  bonds need NO provider — schedules are cached on `BondEntity`). The test
+  RELAUNCHES the app once per tab (`-UITestTab futures|bonds|options`, read
+  by `ScreenshotSeed` into `Router`) instead of tapping the tab bar (renders
+  differently on iPad). The seeded gold call keeps the uniform symbol
+  `DEMO-GOLD-HERO` so the test taps `optionCell.DEMO-GOLD-HERO` in any
+  language (symbols never render — `displayName` does). Demo strings that
+  show up on screenshots are localized keys (`demo_deposit_main`,
+  `demo_portfolio_name`, …; strategy names reuse `strategy_bullet_title` /
+  `option_template_bull_spread`). Seeding also writes the tabs' persisted
+  exchange/segment keys — this suppresses the first-visit region notices.
 - Bonds & options (logic layer): DONE — `Core/Bonds` (НКД, dirty price, YTM/yield
   to offer, simple/current yield, duration/convexity + price-change estimate,
   after-tax vs deposit, sizing, ladder calendar/allocation, reinvestment) and
