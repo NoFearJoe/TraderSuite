@@ -633,6 +633,9 @@
 /* Options tab — board */
 "options_search_prompt" = "Name or asset code";
 "options_loading" = "Loading the options board…";
+"options_region_notice_title" = "Options in Your Region";
+"options_region_notice_message" = "Your region's exchanges aren't supported yet, so we show the US options market. Support for more exchanges may come in the future.";
+"options_region_notice_ok" = "Got It";
 "options_error_title" = "Couldn't Load";
 "options_error_load" = "Couldn't load the options board. Check your connection and retry.";
 "options_error_unsupported" = "This exchange lists no options.";

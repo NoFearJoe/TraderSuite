@@ -218,6 +218,25 @@ struct OptionsViewModelTests {
     }
 }
 
+@Suite("OptionsRegionPolicy")
+struct OptionsRegionPolicyTests {
+    @Test("RU keeps MOEX, everyone else starts on the US board")
+    func defaults() {
+        #expect(OptionsRegionPolicy.defaultExchange(region: "RU") == .moex)
+        #expect(OptionsRegionPolicy.defaultExchange(region: "US") == .cme)
+        #expect(OptionsRegionPolicy.defaultExchange(region: "DE") == .cme)
+        #expect(OptionsRegionPolicy.defaultExchange(region: "") == .cme)
+    }
+
+    @Test("Only regions with no home options market get the notice")
+    func notice() {
+        #expect(!OptionsRegionPolicy.showsUnsupportedRegionNotice(region: "RU"))
+        #expect(!OptionsRegionPolicy.showsUnsupportedRegionNotice(region: "US"))
+        #expect(OptionsRegionPolicy.showsUnsupportedRegionNotice(region: "DE"))
+        #expect(OptionsRegionPolicy.showsUnsupportedRegionNotice(region: ""))
+    }
+}
+
 @MainActor
 @Suite("OptionChainViewModel")
 struct OptionChainViewModelTests {

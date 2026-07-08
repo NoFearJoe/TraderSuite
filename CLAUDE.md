@@ -230,7 +230,12 @@ App          -> Features      @main, injects ModelContainer
   board, chains lazy). `OptionsViewModel` caches chains per family; the
   chain/strategy-editor screens load their chain async through it. The tab
   has the same leading `ExchangeMenu` as bonds (`options.exchange`);
-  strategies rescope per exchange.
+  strategies rescope per exchange. First visit (no saved key):
+  `OptionsRegionPolicy` — RU opens MOEX, everyone else the US board; regions
+  with no home options market (neither RU nor US) also get a ONE-TIME alert
+  that their exchange may come later (`options_region_notice_*`). Exchange
+  switches drop the board and show the loader; a stale slow fetch is
+  discarded by generation (`loadGeneration`).
 - Options tab UI (phase 1): DONE — board -> chain -> card, free
   tier (only strategy creation is paid — see phase 2). `OptionsView` lists
   the market's underlyings, searched by code/name,

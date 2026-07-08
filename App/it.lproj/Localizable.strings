@@ -633,6 +633,9 @@
 /* Options tab — board */
 "options_search_prompt" = "Nome o codice dell'asset";
 "options_loading" = "Caricamento del board delle opzioni…";
+"options_region_notice_title" = "Opzioni nella tua regione";
+"options_region_notice_message" = "Le borse della tua regione non sono ancora supportate, quindi mostriamo il mercato statunitense delle opzioni. Il supporto per altre borse potrebbe arrivare in futuro.";
+"options_region_notice_ok" = "Ho capito";
 "options_error_title" = "Caricamento non riuscito";
 "options_error_load" = "Impossibile caricare il board delle opzioni. Controlla la connessione e riprova.";
 "options_error_unsupported" = "Questa borsa non quota opzioni.";

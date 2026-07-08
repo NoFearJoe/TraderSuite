@@ -10,6 +10,10 @@ enum OptionsSegment: String {
     case strategies
 }
 
+/// Persisted key of the tab's market — read directly (next to `@AppStorage`)
+/// to tell "never visited" (no value) from "chose MOEX".
+private let optionsExchangeKey = "options.exchange"
+
 /// Root screen of the options tab, split into two segments:
 /// - "Доска" — the market's underlyings -> chain -> card;
 /// - "Стратегии" — saved multi-leg constructions with payoff analytics.
@@ -26,9 +30,11 @@ public struct OptionsView: View {
     @State private var showPaywall = false
     @AppStorage("options.segment") private var segmentRaw = OptionsSegment.board.rawValue
     /// Persisted: which option market the tab shows.
-    @AppStorage("options.exchange") private var exchangeRaw = ExchangeID.moex.rawValue
+    @AppStorage(optionsExchangeKey) private var exchangeRaw = ExchangeID.moex.rawValue
     /// Exchanges whose adapters expose the option capability, resolved on appear.
     @State private var optionExchanges: [ExchangeID] = []
+    /// One-time notice for regions with no home options market.
+    @State private var showRegionNotice = false
 
     private var exchange: ExchangeID {
         ExchangeID(rawValue: exchangeRaw) ?? .moex
@@ -136,7 +142,13 @@ public struct OptionsView: View {
                 }
             }
         }
+        .alert(Text("options_region_notice_title"), isPresented: $showRegionNotice) {
+            Button(String(localized: "options_region_notice_ok"), role: .cancel) {}
+        } message: {
+            Text("options_region_notice_message")
+        }
         .task {
+            resolveFirstVisitMarket()
             if model == nil {
                 model = OptionsViewModel(registry: env.registry)
             }
@@ -154,6 +166,20 @@ public struct OptionsView: View {
                 optionExchanges = capable
             }
             await model?.load(exchange: exchange)
+        }
+    }
+
+    /// First visit to the tab (no market saved yet): RU keeps MOEX, every
+    /// other region starts on the US board (`OptionsRegionPolicy`). Regions
+    /// with no home options market also get a one-time notice that support
+    /// for theirs may come later. Assigning `exchangeRaw` persists the key,
+    /// so this never runs twice.
+    private func resolveFirstVisitMarket() {
+        guard UserDefaults.standard.string(forKey: optionsExchangeKey) == nil else { return }
+        let region = Locale.current.region?.identifier ?? ""
+        exchangeRaw = OptionsRegionPolicy.defaultExchange(region: region).rawValue
+        if OptionsRegionPolicy.showsUnsupportedRegionNotice(region: region) {
+            showRegionNotice = true
         }
     }
 

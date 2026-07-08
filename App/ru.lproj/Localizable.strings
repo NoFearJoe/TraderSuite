@@ -633,6 +633,9 @@
 /* Options tab — board */
 "options_search_prompt" = "Название или код актива";
 "options_loading" = "Загружаем доску опционов…";
+"options_region_notice_title" = "Опционы в вашем регионе";
+"options_region_notice_message" = "Биржи вашего региона пока не поддерживаются, поэтому мы показываем американский рынок опционов. Поддержка других бирж может появиться в будущем.";
+"options_region_notice_ok" = "Понятно";
 "options_error_title" = "Не удалось загрузить";
 "options_error_load" = "Не удалось загрузить доску опционов. Проверьте соединение и повторите.";
 "options_error_unsupported" = "Биржа не предоставляет опционы.";

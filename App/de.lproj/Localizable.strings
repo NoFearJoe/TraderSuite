@@ -633,6 +633,9 @@
 /* Options tab — board */
 "options_search_prompt" = "Name oder Asset-Code";
 "options_loading" = "Options-Board wird geladen…";
+"options_region_notice_title" = "Optionen in deiner Region";
+"options_region_notice_message" = "Die Börsen deiner Region werden noch nicht unterstützt, deshalb zeigen wir den US-Optionsmarkt. Weitere Börsen könnten in Zukunft dazukommen.";
+"options_region_notice_ok" = "Verstanden";
 "options_error_title" = "Laden fehlgeschlagen";
 "options_error_load" = "Das Options-Board konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.";
 "options_error_unsupported" = "Diese Börse listet keine Optionen.";

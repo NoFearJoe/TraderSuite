@@ -11,6 +11,20 @@ import ExchangeKit
 /// once (the ADAPTER caches it, so underlyings and chain slices stay cheap),
 /// while Cboe lists a curated set of underlyings and serves one heavy chain
 /// per fetch — hence chains load lazily, keyed by family.
+/// Which market the options tab opens on for a first-time visitor, by device
+/// region: Russia keeps MOEX, everyone else starts on the US board — the only
+/// other market with options in the app. Regions with no home options market
+/// (neither RU nor US) additionally get a one-time "not supported yet" notice.
+public enum OptionsRegionPolicy {
+    public static func defaultExchange(region: String) -> ExchangeID {
+        region == "RU" ? .moex : .cme
+    }
+
+    public static func showsUnsupportedRegionNotice(region: String) -> Bool {
+        region != "RU" && region != "US"
+    }
+}
+
 @MainActor
 @Observable
 public final class OptionsViewModel {

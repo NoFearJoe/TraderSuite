@@ -633,6 +633,9 @@
 /* Options tab — board */
 "options_search_prompt" = "Nom ou code de l'actif";
 "options_loading" = "Chargement du tableau des options…";
+"options_region_notice_title" = "Options dans votre région";
+"options_region_notice_message" = "Les Bourses de votre région ne sont pas encore prises en charge : nous affichons donc le marché américain des options. D'autres Bourses pourraient être ajoutées à l'avenir.";
+"options_region_notice_ok" = "Compris";
 "options_error_title" = "Chargement impossible";
 "options_error_load" = "Impossible de charger le tableau des options. Vérifiez votre connexion et réessayez.";
 "options_error_unsupported" = "Cette bourse ne cote aucune option.";
