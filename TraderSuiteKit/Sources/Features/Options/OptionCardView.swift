@@ -64,7 +64,9 @@ struct OptionCardView: View {
         .onDisappear { persistDraft() }
         .sheet(isPresented: $showCreateDeposit) {
             NavigationStack {
-                DepositCreateView(initialExchange: exchange) { name, exchange, balance in
+                // The card's market is fixed — a deposit for another exchange
+                // would not show up here, so the picker offers only this one.
+                DepositCreateView(initialExchange: exchange, exchanges: [exchange]) { name, exchange, balance in
                     createDeposit(name: name, exchange: exchange, balance: balance)
                 }
             }
@@ -357,7 +359,6 @@ struct OptionCardView: View {
 
     private func select(_ deposit: DepositEntity) {
         selectedDepositID = deposit.id
-        model.applyDepositRisk(deposit.riskPercent)
     }
 
     private func pointsToMoney(_ points: Decimal) -> Decimal {
@@ -374,8 +375,7 @@ struct OptionCardView: View {
               let created = depositsModel.addDeposit(
                 name: name,
                 exchange: exchange,
-                balanceText: balance,
-                riskPercentText: "2"
+                balanceText: balance
               )
         else { return false }
         env.analytics.log(.depositCreated, [.exchange: exchange.rawValue])
@@ -387,26 +387,21 @@ struct OptionCardView: View {
 
     private func setUp() {
         if depositsModel == nil {
-            depositsModel = DepositsViewModel(store: env.deposits, exchangeFilter: exchange)
+            depositsModel = DepositsViewModel(
+                store: env.deposits,
+                exchangeFilter: exchange,
+                assetClass: .options
+            )
         }
         depositsModel?.reload()
-        let hadDraft = restoreDraft()
+        restoreDraft()
         // A futures price typed on the chain wins over the drafted one.
         let prefill = input.futuresPriceText.trimmingCharacters(in: .whitespaces)
         if !prefill.isEmpty {
             model.futuresPriceText = prefill
         }
         if selectedDepositID == nil {
-            let deposits = depositsModel?.deposits ?? []
-            let restored = env.selectedDepositID.flatMap { id in
-                deposits.first { $0.id == id }
-            } ?? deposits.first
-            if let restored {
-                selectedDepositID = restored.id
-                // Seed the risk control from the deposit only on a fresh card —
-                // a restored draft already carries the user's choice.
-                if !hadDraft { model.applyDepositRisk(restored.riskPercent) }
-            }
+            selectedDepositID = depositsModel?.deposits.first?.id
         }
     }
 

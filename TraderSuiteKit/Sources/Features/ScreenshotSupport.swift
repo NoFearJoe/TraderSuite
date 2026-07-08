@@ -257,7 +257,7 @@ private func seedDeposits(_ env: AppEnvironment, _ ex: DemoExchange) -> UUID {
     for dep in ex.deposits {
         let entity = try! env.deposits.add(
             name: dep.name, exchangeIDRaw: ex.id.rawValue,
-            balance: dep.balance, currencyCode: ex.currency, riskPercent: dep.risk)
+            balance: dep.balance, currencyCode: ex.currency)
         if mainID == nil { mainID = entity.id }
     }
     return mainID!

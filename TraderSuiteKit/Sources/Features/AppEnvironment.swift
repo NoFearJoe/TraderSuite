@@ -140,7 +140,8 @@ public final class AppEnvironment {
     }
 
     /// Euro-area (and closely-tied) regions whose traders are nearest to Eurex.
-    private static let euroAreaRegions: Set<String> = [
+    /// Also the bond tab's "home market" test (`BondsRegionPolicy`).
+    nonisolated static let euroAreaRegions: Set<String> = [
         "DE", "FR", "IT", "ES", "NL", "BE", "AT", "PT", "IE", "FI",
         "GR", "SK", "SI", "LU", "LV", "LT", "EE", "CY", "MT", "CH",
     ]

@@ -3,6 +3,10 @@ import Core
 import ExchangeKit
 import Persistence
 
+/// Persisted key of the tab's market — read directly (next to `@AppStorage`)
+/// to tell "never visited" (no value) from "chose MOEX".
+private let bondsExchangeKey = "bonds.exchange"
+
 /// Root screen of the bonds tab, split into two segments:
 /// - "Портфели" — the primary tool: build/analyze bond portfolios;
 /// - "Избранное" — the watch list with live prices and search-to-add.
@@ -25,9 +29,11 @@ public struct BondsView: View {
     @AppStorage("bonds.segment") private var segmentRaw = BondsSegment.portfolios.rawValue
 
     /// Persisted: which bond market the tab shows (MOEX / US Treasuries…).
-    @AppStorage("bonds.exchange") private var exchangeRaw = ExchangeID.moex.rawValue
+    @AppStorage(bondsExchangeKey) private var exchangeRaw = ExchangeID.moex.rawValue
     /// Exchanges whose adapters expose the bond capability, resolved on appear.
     @State private var bondExchanges: [ExchangeID] = []
+    /// One-time notice for regions with no home bond market.
+    @State private var showRegionNotice = false
 
     private var exchange: ExchangeID {
         ExchangeID(rawValue: exchangeRaw) ?? .moex
@@ -163,7 +169,13 @@ public struct BondsView: View {
                 }
         }
         .trackScreen(.bonds)
+        .alert(Text("bonds_region_notice_title"), isPresented: $showRegionNotice) {
+            Button(String(localized: "options_region_notice_ok"), role: .cancel) {}
+        } message: {
+            Text("bonds_region_notice_message")
+        }
         .task {
+            resolveFirstVisitMarket()
             if model == nil {
                 model = BondsViewModel(
                     store: env.bonds,
@@ -184,6 +196,19 @@ public struct BondsView: View {
                 bondExchanges = capable
             }
             await model?.loadPrices(for: exchange)
+        }
+    }
+
+    /// First visit to the tab (no market saved yet): pick the region's home
+    /// bond market (`BondsRegionPolicy`); regions with none get a one-time
+    /// notice that support for theirs may come later. Assigning `exchangeRaw`
+    /// persists the key, so this never runs twice.
+    private func resolveFirstVisitMarket() {
+        guard UserDefaults.standard.string(forKey: bondsExchangeKey) == nil else { return }
+        let region = Locale.current.region?.identifier ?? ""
+        exchangeRaw = BondsRegionPolicy.defaultExchange(region: region).rawValue
+        if BondsRegionPolicy.showsUnsupportedRegionNotice(region: region) {
+            showRegionNotice = true
         }
     }
 

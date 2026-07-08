@@ -6,32 +6,45 @@ import SwiftData
 // must be optional. The models below already follow these rules so enabling
 // sync later is just a configuration + entitlement change.
 
-/// A trading deposit, tied to one exchange. The user may have several.
+/// The instrument class a deposit serves. Deposits are scoped per class
+/// (2026-07-08): futures and options each get their own money.
+public enum DepositAssetClass: String, Sendable, CaseIterable {
+    case futures
+    case options
+}
+
+/// A trading deposit, tied to one exchange and one instrument class.
+/// The user may have several.
 @Model
 public final class DepositEntity {
     public var id: UUID = UUID()
     public var name: String = ""
     public var exchangeIDRaw: String = ""      // ExchangeID.rawValue
+    /// `DepositAssetClass.rawValue`; the default migrates pre-split deposits
+    /// (they were all futures money).
+    public var assetClassRaw: String = "futures"
     public var balance: Decimal = 0
     public var currencyCode: String = ""
-    public var riskPercent: Decimal = 0.02     // default per-trade risk
+    /// LEGACY (removed from the product 2026-07-08): risk lives on the
+    /// calculators now. Kept so CloudKit records from older builds still sync.
+    public var riskPercent: Decimal = 0.02
     public var createdAt: Date = Date()
 
     public init(
         id: UUID = UUID(),
         name: String = "",
         exchangeIDRaw: String = "",
+        assetClassRaw: String = "futures",
         balance: Decimal = 0,
         currencyCode: String = "",
-        riskPercent: Decimal = 0.02,
         createdAt: Date = Date()
     ) {
         self.id = id
         self.name = name
         self.exchangeIDRaw = exchangeIDRaw
+        self.assetClassRaw = assetClassRaw
         self.balance = balance
         self.currencyCode = currencyCode
-        self.riskPercent = riskPercent
         self.createdAt = createdAt
     }
 }

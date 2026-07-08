@@ -6,50 +6,62 @@ import Persistence
 
 /// Drives the deposit-management screen over a `DepositStore`. Pure of SwiftUI
 /// so it can be unit-tested with an in-memory store.
+///
+/// Deposits are scoped per (exchange, instrument class): the futures screens
+/// see futures money, the options screens see options money.
 @MainActor
 @Observable
 public final class DepositsViewModel {
     private let store: DepositStore
-    private let exchangeFilter: ExchangeID?
+    public let assetClass: DepositAssetClass
+
+    /// The exchange whose deposits are shown; changing it reloads the list.
+    public var exchangeFilter: ExchangeID {
+        didSet { reload() }
+    }
 
     public private(set) var deposits: [DepositEntity] = []
     public var errorMessage: String?
 
-    /// - Parameter exchangeFilter: When set, only deposits for this exchange are loaded.
-    ///   Pass `nil` (default) to load all deposits — useful for management screens.
-    public init(store: DepositStore, exchangeFilter: ExchangeID? = nil) {
+    public init(
+        store: DepositStore,
+        exchangeFilter: ExchangeID,
+        assetClass: DepositAssetClass = .futures
+    ) {
         self.store = store
         self.exchangeFilter = exchangeFilter
+        self.assetClass = assetClass
         reload()
     }
 
     public func reload() {
         do {
-            deposits = try exchangeFilter.map { try store.deposits(forExchange: $0.rawValue) }
-                ?? store.all()
+            deposits = try store.deposits(
+                forExchange: exchangeFilter.rawValue,
+                assetClass: assetClass
+            )
         } catch {
             errorMessage = String(localized: "error_load_deposits")
         }
     }
 
-    /// Validate and create a deposit. Returns the new entity, or nil on invalid
-    /// input (with `errorMessage` set). `riskPercentText` is a whole percent.
+    /// Validate and create a deposit in the model's class. Returns the new
+    /// entity, or nil on invalid input (with `errorMessage` set).
     @discardableResult
     public func addDeposit(
         name: String,
         exchange: ExchangeID,
-        balanceText: String,
-        riskPercentText: String
+        balanceText: String
     ) -> DepositEntity? {
-        guard let (balance, risk) = validate(balanceText, riskPercentText) else { return nil }
+        guard let balance = validate(balanceText) else { return nil }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         do {
             let deposit = try store.add(
                 name: trimmedName.isEmpty ? exchange.displayName : trimmedName,
                 exchangeIDRaw: exchange.rawValue,
+                assetClass: assetClass,
                 balance: balance,
-                currencyCode: exchange.currencyCode,
-                riskPercent: risk
+                currencyCode: exchange.currencyCode
             )
             errorMessage = nil
             reload()
@@ -65,14 +77,12 @@ public final class DepositsViewModel {
     public func updateDeposit(
         _ deposit: DepositEntity,
         name: String,
-        balanceText: String,
-        riskPercentText: String
+        balanceText: String
     ) -> Bool {
-        guard let (balance, risk) = validate(balanceText, riskPercentText) else { return false }
+        guard let balance = validate(balanceText) else { return false }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         deposit.name = trimmedName.isEmpty ? deposit.name : trimmedName
         deposit.balance = balance
-        deposit.riskPercent = risk
         do {
             try store.save()
             errorMessage = nil
@@ -99,17 +109,11 @@ public final class DepositsViewModel {
         }
     }
 
-    /// Parse + range-check the numeric fields. `risk` is returned as a fraction
-    /// (e.g. 2% → 0.02) to match `DepositEntity.riskPercent` and the engine.
-    private func validate(_ balanceText: String, _ riskPercentText: String) -> (balance: Decimal, risk: Decimal)? {
+    private func validate(_ balanceText: String) -> Decimal? {
         guard let balance = parseDecimal(balanceText), balance > 0 else {
             errorMessage = String(localized: "error_balance_positive")
             return nil
         }
-        guard let riskWhole = parseDecimal(riskPercentText), riskWhole > 0, riskWhole <= 100 else {
-            errorMessage = String(localized: "error_risk_range")
-            return nil
-        }
-        return (balance, riskWhole / 100)
+        return balance
     }
 }

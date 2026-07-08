@@ -56,14 +56,4 @@ struct LotCalcViewModelTests {
         #expect(model.outcome(depositBalance: 100_000, spec: nil) == .empty)
     }
 
-    @Test("Custom risk snaps from a deposit fraction")
-    func customRisk() {
-        let model = LotCalcViewModel()
-        model.applyDepositRisk(0.025)      // 2.5% is not a preset
-        #expect(model.riskChoice == .custom)
-        #expect(model.riskWholePercent == 2.5)
-
-        model.applyDepositRisk(0.02)       // 2% is a preset
-        #expect(model.riskChoice == .preset(2))
-    }
 }

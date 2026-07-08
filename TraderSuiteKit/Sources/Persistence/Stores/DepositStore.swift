@@ -24,10 +24,14 @@ public struct DepositStore {
         )
     }
 
-    /// Deposits belonging to one exchange, newest first.
-    public func deposits(forExchange exchangeIDRaw: String) throws -> [DepositEntity] {
+    /// Deposits belonging to one exchange and one instrument class, newest first.
+    public func deposits(
+        forExchange exchangeIDRaw: String,
+        assetClass: DepositAssetClass = .futures
+    ) throws -> [DepositEntity] {
+        let classRaw = assetClass.rawValue
         let descriptor = FetchDescriptor<DepositEntity>(
-            predicate: #Predicate { $0.exchangeIDRaw == exchangeIDRaw },
+            predicate: #Predicate { $0.exchangeIDRaw == exchangeIDRaw && $0.assetClassRaw == classRaw },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
         return try context.fetch(descriptor)
@@ -38,17 +42,17 @@ public struct DepositStore {
     public func add(
         name: String,
         exchangeIDRaw: String,
+        assetClass: DepositAssetClass = .futures,
         balance: Decimal,
         currencyCode: String,
-        riskPercent: Decimal,
         now: Date = .now
     ) throws -> DepositEntity {
         let deposit = DepositEntity(
             name: name,
             exchangeIDRaw: exchangeIDRaw,
+            assetClassRaw: assetClass.rawValue,
             balance: balance,
             currencyCode: currencyCode,
-            riskPercent: riskPercent,
             createdAt: now
         )
         context.insert(deposit)

@@ -245,3 +245,27 @@ struct BondsViewModelTests {
         #expect(bare.errorMessage != nil)
     }
 }
+
+@Suite("BondsRegionPolicy")
+struct BondsRegionPolicyTests {
+    @Test("RU gets MOEX, the euro area Eurex, everyone else US Treasuries")
+    func defaults() {
+        #expect(BondsRegionPolicy.defaultExchange(region: "RU") == .moex)
+        #expect(BondsRegionPolicy.defaultExchange(region: "DE") == .eurex)
+        #expect(BondsRegionPolicy.defaultExchange(region: "FR") == .eurex)
+        #expect(BondsRegionPolicy.defaultExchange(region: "US") == .cme)
+        #expect(BondsRegionPolicy.defaultExchange(region: "BR") == .cme)
+        #expect(BondsRegionPolicy.defaultExchange(region: "") == .cme)
+    }
+
+    @Test("Only regions with no home bond market get the notice")
+    func notice() {
+        #expect(!BondsRegionPolicy.showsUnsupportedRegionNotice(region: "RU"))
+        #expect(!BondsRegionPolicy.showsUnsupportedRegionNotice(region: "US"))
+        #expect(!BondsRegionPolicy.showsUnsupportedRegionNotice(region: "DE"))
+        #expect(!BondsRegionPolicy.showsUnsupportedRegionNotice(region: "IT"))
+        #expect(BondsRegionPolicy.showsUnsupportedRegionNotice(region: "BR"))
+        #expect(BondsRegionPolicy.showsUnsupportedRegionNotice(region: "JP"))
+        #expect(BondsRegionPolicy.showsUnsupportedRegionNotice(region: ""))
+    }
+}

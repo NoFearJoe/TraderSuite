@@ -34,16 +34,6 @@ public final class AveragingCalcViewModel {
         }
     }
 
-    public func applyDepositRisk(_ fraction: Decimal) {
-        let whole = fraction * 100
-        if Self.presetRiskPercents.contains(whole) {
-            riskChoice = .preset(whole)
-        } else {
-            riskChoice = .custom
-            customRiskText = NSDecimalNumber(decimal: whole).stringValue
-        }
-    }
-
     // MARK: Draft persistence
 
     /// A snapshot of the current inputs, for saving between visits.

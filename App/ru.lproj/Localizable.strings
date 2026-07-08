@@ -89,6 +89,10 @@
 
 /* Deposits */
 "deposits_title" = "Депозиты";
+"field_deposit_size" = "Размер";
+"deposit_class_futures" = "Фьючерсы";
+"deposit_class_options" = "Опционы";
+"deposits_class_footer" = "Здесь только депозиты раздела «%@» для выбранной биржи. У каждого класса инструментов свои депозиты.";
 "empty_deposits_title" = "Нет депозитов";
 "empty_deposits_description" = "Добавьте депозит — калькуляторы считают позиции от его размера и риска.";
 "action_add_deposit" = "Добавить депозит";
@@ -98,7 +102,6 @@
 "new_deposit_title" = "Новый депозит";
 "field_name" = "Название";
 "field_balance_currency" = "Баланс (%@)";
-"field_risk_per_trade" = "Риск на сделку, %";
 "action_done" = "Готово";
 "error_deposit_invalid" = "Проверьте размер и риск депозита";
 "error_deposit_balance_invalid" = "Введите корректный размер депозита";
@@ -206,7 +209,6 @@
 "error_save_changes" = "Не удалось сохранить изменения";
 "error_delete_deposit" = "Не удалось удалить депозит";
 "error_balance_positive" = "Баланс должен быть положительным числом";
-"error_risk_range" = "Риск должен быть от 0 до 100 %";
 
 /* LotCalcViewModel errors */
 "error_select_deposit" = "Выберите депозит для расчёта";
@@ -636,6 +638,8 @@
 "options_region_notice_title" = "Опционы в вашем регионе";
 "options_region_notice_message" = "Биржи вашего региона пока не поддерживаются, поэтому мы показываем американский рынок опционов. Поддержка других бирж может появиться в будущем.";
 "options_region_notice_ok" = "Понятно";
+"bonds_region_notice_title" = "Облигации в вашем регионе";
+"bonds_region_notice_message" = "Биржи вашего региона пока не поддерживаются, поэтому мы показываем рынок гособлигаций США. Поддержка других бирж может появиться в будущем.";
 "options_error_title" = "Не удалось загрузить";
 "options_error_load" = "Не удалось загрузить доску опционов. Проверьте соединение и повторите.";
 "options_error_unsupported" = "Биржа не предоставляет опционы.";

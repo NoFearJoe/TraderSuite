@@ -84,7 +84,6 @@ struct LotCalcView: View {
             DepositPickerSheet(selectedID: selectedDepositID) { id in
                 selectedDepositID = id
                 env.selectedDepositID = id
-                applyDepositRisk()
             }
         }
         .task { await loadSpec() }
@@ -277,7 +276,7 @@ struct LotCalcView: View {
     // MARK: Deposits
 
     private var deposits: [DepositEntity] {
-        (try? env.deposits.deposits(forExchange: detail.exchange.rawValue)) ?? []
+        (try? env.deposits.deposits(forExchange: detail.exchange.rawValue, assetClass: .futures)) ?? []
     }
 
     private var selectedDeposit: DepositEntity? {
@@ -293,13 +292,6 @@ struct LotCalcView: View {
             selectedDepositID = env.selectedDepositID ?? deposits.first?.id
         }
         env.selectedDepositID = selectedDepositID
-        // A restored draft already carries the user's last risk choice; only seed
-        // from the deposit when there was nothing to restore.
-        if !draftLoaded { applyDepositRisk() }
-    }
-
-    private func applyDepositRisk() {
-        if let deposit = selectedDeposit { model.applyDepositRisk(deposit.riskPercent) }
     }
 
     // MARK: Draft persistence
@@ -329,7 +321,6 @@ struct LotCalcView: View {
 
     private func clearAll() {
         model.clear()
-        applyDepositRisk()
         draftLoaded = false
         try? env.calcDrafts.delete(
             exchangeIDRaw: detail.exchange.rawValue, symbol: detail.symbol, kindRaw: CalcKind.lot.rawValue)

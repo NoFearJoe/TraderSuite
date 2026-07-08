@@ -59,18 +59,6 @@ public final class LotCalcViewModel {
         customRiskText = ""
     }
 
-    /// Seed the risk control from a deposit's stored fraction: snap to a preset
-    /// when it matches one, otherwise switch to a custom value.
-    public func applyDepositRisk(_ fraction: Decimal) {
-        let whole = fraction * 100
-        if Self.presetRiskPercents.contains(whole) {
-            riskChoice = .preset(whole)
-        } else {
-            riskChoice = .custom
-            customRiskText = NSDecimalNumber(decimal: whole).stringValue
-        }
-    }
-
     public enum Outcome: Equatable {
         case empty                 // not enough input yet
         case invalid(String)       // a message to show

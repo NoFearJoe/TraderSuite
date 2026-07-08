@@ -103,7 +103,8 @@ App          -> Features      @main, injects ModelContainer
   appends its own plan/subscribe/restore chrome below, so keep the marketing
   content near ~350pt or it overflows small screens. FREE: watchlists, bond
   favorites, the journal, expiration notifications, and the options
-  board/chain/card. PAID (`SubscriptionLimit`: 1 deposit/exchange, 1 bond
+  board/chain/card. PAID (`SubscriptionLimit`: 1 deposit per exchange PER
+  INSTRUMENT CLASS, 1 bond
   portfolio): deposits, the PnL analytics gate, extra bond portfolios
   (creation AND duplication), bond strategies (fully sub-only, incl. the
   pinned ladder cell) and option strategy CREATION
@@ -158,10 +159,21 @@ App          -> Features      @main, injects ModelContainer
   live on `HomeView`). The P&L chart entry is a ROW right under the
   journal's stats section (gated inside the host's action + `ProBadge`),
   not a toolbar button; the period filter is a titled, carded section so it
-  doesn't read as a second page switcher. Deposits are pushed from the
-  futures navbar's LEADING labeled button ("Депозиты", `HomeRoute.deposits`)
-  — NOT from Settings (removed 2026-07-07: deposits are the calculators'
-  input, not a setting).
+  doesn't read as a second page switcher. Deposits are pushed from a
+  labeled navbar button ("Депозиты") on BOTH the futures tab
+  (`HomeRoute.deposits`) and the options tab (`OptionsRoute.deposits`) —
+  NOT from Settings (removed 2026-07-07: deposits are the calculators'
+  input, not a setting). Deposits are scoped per (exchange, instrument
+  class) since 2026-07-08: `DepositEntity.assetClassRaw`
+  (`DepositAssetClass`: futures | options; the stored default migrates old
+  rows to futures), `DepositStore.deposits(forExchange:assetClass:)`.
+  `DepositsListView(assetClass:exchanges:initialExchange:)` shows ONE
+  class + a principal-toolbar `ExchangeMenu` switching exchanges locally;
+  the futures calculators and `DepositPickerSheet` see futures money, the
+  option card options money. Deposits no longer carry risk:
+  `DepositEntity.riskPercent` is LEGACY (kept only so CloudKit records
+  from older builds sync) — risk lives on the calculators' `RiskSelector`,
+  `applyDepositRisk` seeding was removed everywhere.
 - Bonds tab UI: DONE — `BondsView` (tracked list; search rows OPEN the card,
   the trailing "+" adds (favorites are free-unlimited); sort menu:
   name/coupon/maturity) and `BondDetailView` (price typed in currency by
@@ -315,7 +327,14 @@ App          -> Features      @main, injects ModelContainer
   bond-capable exchange registers; the selection persists
   (`bonds.exchange`), portfolios/favorites/search all rescope (stores were
   exchange-keyed from day one; `PortfolioListViewModel` is bound to one
-  exchange — recreated on switch). YIELD CONVENTION: `Core.YieldCompounding`
+  exchange — recreated on switch). First visit (no saved key):
+  `BondsRegionPolicy` — RU opens MOEX, the euro area
+  (`AppEnvironment.euroAreaRegions`) Eurex/Bunds, everyone else US
+  Treasuries; regions with no home bond market also get a ONE-TIME alert
+  (`bonds_region_notice_*`; the OK button reuses
+  `options_region_notice_ok`) — same pattern as `OptionsRegionPolicy`.
+  Manual bond entry for unsupported markets was CONSIDERED and REJECTED for
+  this version (product owner, 2026-07-08). YIELD CONVENTION: `Core.YieldCompounding`
   (annual | semiannual) parametrizes YTM/duration/convexity discounting
   ((1+y/m)^(m·t); D_mod = D_mac/(1+y/m));
   `BondProviding.yieldCompounding` (default .annual) tells the card which

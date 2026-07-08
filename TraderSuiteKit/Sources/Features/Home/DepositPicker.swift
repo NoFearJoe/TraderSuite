@@ -43,7 +43,16 @@ struct DepositPickerSheet: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .task { if model == nil { model = DepositsViewModel(store: env.deposits, exchangeFilter: env.selectedExchange) } }
+        // The picker serves the futures calculators — futures money only.
+        .task {
+            if model == nil {
+                model = DepositsViewModel(
+                    store: env.deposits,
+                    exchangeFilter: env.selectedExchange,
+                    assetClass: .futures
+                )
+            }
+        }
     }
 
     private var isDepositLimitReached: Bool {
@@ -89,14 +98,13 @@ struct DepositPickerSheet: View {
         .contentShape(Rectangle())
     }
 
-    /// Persist a new deposit (default 2% risk) and select it. Returns success.
+    /// Persist a new deposit and select it. Returns success.
     private func create(name: String, exchange: ExchangeID, balance: String) -> Bool {
         guard let model,
               let created = model.addDeposit(
                 name: name,
                 exchange: exchange,
-                balanceText: balance,
-                riskPercentText: "2"
+                balanceText: balance
               )
         else { return false }
         env.analytics.log(.depositCreated, [.exchange: exchange.rawValue])
@@ -106,10 +114,13 @@ struct DepositPickerSheet: View {
 }
 
 /// Create a deposit: name, balance and the exchange it belongs to. The currency
-/// is derived from the exchange (not chosen separately). Risk defaults to 2%.
+/// is derived from the exchange (not chosen separately). The instrument class
+/// comes from the hosting screen's `DepositsViewModel`.
 struct DepositCreateView: View {
     /// Persist the deposit; returns true on success so the screen can dismiss.
     let onCreate: (_ name: String, _ exchange: ExchangeID, _ balance: String) -> Bool
+    /// Exchanges offered — the ones supporting the host screen's class.
+    let exchanges: [ExchangeID]
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -117,8 +128,13 @@ struct DepositCreateView: View {
     @State private var balance = ""
     @State private var error: String?
 
-    init(initialExchange: ExchangeID = .moex, onCreate: @escaping (String, ExchangeID, String) -> Bool) {
+    init(
+        initialExchange: ExchangeID = .moex,
+        exchanges: [ExchangeID] = ExchangeID.allCases,
+        onCreate: @escaping (String, ExchangeID, String) -> Bool
+    ) {
         self.onCreate = onCreate
+        self.exchanges = exchanges
         _exchange = State(initialValue: initialExchange)
     }
 
@@ -128,7 +144,7 @@ struct DepositCreateView: View {
                 TextField(String(localized: "field_name"), text: $name)
 
                 Picker(String(localized: "field_exchange"), selection: $exchange) {
-                    ForEach(ExchangeID.allCases, id: \.self) { exchange in
+                    ForEach(exchanges, id: \.self) { exchange in
                         Label {
                             Text(exchange.displayName)
                         } icon: {
@@ -139,7 +155,7 @@ struct DepositCreateView: View {
                 }
 
                 HStack {
-                    Text("Размер")
+                    Text("field_deposit_size")
                     Spacer()
                     TextField("0", text: $balance)
                         .multilineTextAlignment(.trailing)
@@ -180,25 +196,23 @@ struct DepositCreateView: View {
     }
 }
 
-/// Edit an existing deposit: name, balance and per-trade risk. The exchange (and
-/// thus the currency) is fixed once created and shown read-only.
+/// Edit an existing deposit: name and balance. The exchange (and thus the
+/// currency) is fixed once created and shown read-only.
 struct DepositEditView: View {
     let deposit: DepositEntity
     /// Persist the edits; returns true on success so the screen can dismiss.
-    let onSave: (_ name: String, _ balance: String, _ risk: String) -> Bool
+    let onSave: (_ name: String, _ balance: String) -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var balance: String
-    @State private var risk: String
     @State private var error: String?
 
-    init(deposit: DepositEntity, onSave: @escaping (String, String, String) -> Bool) {
+    init(deposit: DepositEntity, onSave: @escaping (String, String) -> Bool) {
         self.deposit = deposit
         self.onSave = onSave
         _name = State(initialValue: deposit.name)
         _balance = State(initialValue: NSDecimalNumber(decimal: deposit.balance).stringValue)
-        _risk = State(initialValue: formatPercent(deposit.riskPercent))
     }
 
     private var exchange: ExchangeID? { ExchangeID(rawValue: deposit.exchangeIDRaw) }
@@ -209,7 +223,7 @@ struct DepositEditView: View {
                 TextField(String(localized: "field_name"), text: $name)
 
                 HStack {
-                    Text("Размер")
+                    Text("field_deposit_size")
                     Spacer()
                     TextField("0", text: $balance)
                         .multilineTextAlignment(.trailing)
@@ -218,19 +232,9 @@ struct DepositEditView: View {
                         #endif
                     Text(deposit.currencyCode).foregroundStyle(.secondary)
                 }
-
-                HStack {
-                    Text(String(localized: "field_risk_per_trade"))
-                    Spacer()
-                    TextField("2", text: $risk)
-                        .multilineTextAlignment(.trailing)
-                        #if os(iOS)
-                        .keyboardType(.decimalPad)
-                        #endif
-                }
             } footer: {
                 if let exchange {
-                    Text("Биржа: \(exchange.flag) \(exchange.displayName)")
+                    Text("\(String(localized: "field_exchange")): \(exchange.flag) \(exchange.displayName)")
                 }
             }
 
@@ -250,7 +254,7 @@ struct DepositEditView: View {
     }
 
     private func save() {
-        if onSave(name, balance, risk) {
+        if onSave(name, balance) {
             dismiss()
         } else {
             error = L("error_deposit_invalid")

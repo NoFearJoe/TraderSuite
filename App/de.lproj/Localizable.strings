@@ -89,6 +89,10 @@
 
 /* Deposits */
 "deposits_title" = "Depots";
+"field_deposit_size" = "Betrag";
+"deposit_class_futures" = "Futures";
+"deposit_class_options" = "Optionen";
+"deposits_class_footer" = "Hier siehst du nur die Depots des Bereichs „%@“ für die gewählte Börse. Jede Instrumentenklasse hat eigene Depots.";
 "empty_deposits_title" = "Keine Depots";
 "empty_deposits_description" = "Füge ein Depot hinzu — die Rechner bestimmen Positionsgrößen aus dessen Guthaben und Risiko.";
 "action_add_deposit" = "Depot hinzufügen";
@@ -98,7 +102,6 @@
 "new_deposit_title" = "Neues Depot";
 "field_name" = "Name";
 "field_balance_currency" = "Guthaben (%@)";
-"field_risk_per_trade" = "Risiko pro Trade (%)";
 "action_done" = "Fertig";
 "error_deposit_invalid" = "Prüfe Depotbetrag und Risiko";
 "error_deposit_balance_invalid" = "Gib einen gültigen Depotbetrag ein";
@@ -206,7 +209,6 @@
 "error_save_changes" = "Änderungen konnten nicht gespeichert werden";
 "error_delete_deposit" = "Depot konnte nicht gelöscht werden";
 "error_balance_positive" = "Guthaben muss eine positive Zahl sein";
-"error_risk_range" = "Risiko muss zwischen 0 und 100 % liegen";
 
 /* LotCalcViewModel errors */
 "error_select_deposit" = "Wähle ein Depot für die Berechnung";
@@ -636,6 +638,8 @@
 "options_region_notice_title" = "Optionen in deiner Region";
 "options_region_notice_message" = "Die Börsen deiner Region werden noch nicht unterstützt, deshalb zeigen wir den US-Optionsmarkt. Weitere Börsen könnten in Zukunft dazukommen.";
 "options_region_notice_ok" = "Verstanden";
+"bonds_region_notice_title" = "Anleihen in deiner Region";
+"bonds_region_notice_message" = "Die Börsen deiner Region werden noch nicht unterstützt, deshalb zeigen wir den Markt für US-Staatsanleihen. Weitere Börsen könnten in Zukunft dazukommen.";
 "options_error_title" = "Laden fehlgeschlagen";
 "options_error_load" = "Das Options-Board konnte nicht geladen werden. Prüfe die Verbindung und versuche es erneut.";
 "options_error_unsupported" = "Diese Börse listet keine Optionen.";

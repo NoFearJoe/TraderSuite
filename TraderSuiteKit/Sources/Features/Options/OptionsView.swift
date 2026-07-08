@@ -10,6 +10,11 @@ enum OptionsSegment: String {
     case strategies
 }
 
+/// Pushed screens of the options tab that aren't value-driven by data models.
+enum OptionsRoute: Hashable {
+    case deposits
+}
+
 /// Persisted key of the tab's market — read directly (next to `@AppStorage`)
 /// to tell "never visited" (no value) from "chose MOEX".
 private let optionsExchangeKey = "options.exchange"
@@ -86,6 +91,16 @@ public struct OptionsView: View {
                         )
                     }
                 }
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink(value: OptionsRoute.deposits) {
+                        HStack(spacing: 5) {
+                            Image(systemName: "wallet.bifold.fill")
+                            Text("deposits_title")
+                        }
+                    }
+                    .accessibilityLabel(Text("deposits_title"))
+                    .accessibilityIdentifier("options.deposits")
+                }
                 if segment == .strategies {
                     ToolbarItem(placement: .primaryAction) {
                         Button(action: requestCreateStrategy) {
@@ -95,6 +110,16 @@ public struct OptionsView: View {
                         .accessibilityLabel(Text("option_strategy_create"))
                         .accessibilityIdentifier("strategies.add")
                     }
+                }
+            }
+            .navigationDestination(for: OptionsRoute.self) { route in
+                switch route {
+                case .deposits:
+                    DepositsListView(
+                        assetClass: .options,
+                        exchanges: optionExchanges.isEmpty ? [exchange] : optionExchanges,
+                        initialExchange: exchange
+                    )
                 }
             }
             .navigationDestination(for: OptionUnderlying.self) { underlying in

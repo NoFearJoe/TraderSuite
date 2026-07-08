@@ -89,6 +89,10 @@
 
 /* Deposits */
 "deposits_title" = "Deposits";
+"field_deposit_size" = "Balance";
+"deposit_class_futures" = "Futures";
+"deposit_class_options" = "Options";
+"deposits_class_footer" = "Only %@ deposits for the selected exchange are shown here. Each instrument class has its own deposits.";
 "empty_deposits_title" = "No Deposits";
 "empty_deposits_description" = "Add a deposit — the calculators size positions from its balance and risk.";
 "action_add_deposit" = "Add Deposit";
@@ -98,7 +102,6 @@
 "new_deposit_title" = "New Deposit";
 "field_name" = "Name";
 "field_balance_currency" = "Balance (%@)";
-"field_risk_per_trade" = "Risk per Trade (%)";
 "action_done" = "Done";
 "error_deposit_invalid" = "Check the deposit amount and risk";
 "error_deposit_balance_invalid" = "Enter a valid deposit amount";
@@ -206,7 +209,6 @@
 "error_save_changes" = "Failed to save changes";
 "error_delete_deposit" = "Failed to delete deposit";
 "error_balance_positive" = "Balance must be a positive number";
-"error_risk_range" = "Risk must be between 0 and 100%";
 
 /* LotCalcViewModel errors */
 "error_select_deposit" = "Select a deposit to calculate";
@@ -636,6 +638,8 @@
 "options_region_notice_title" = "Options in Your Region";
 "options_region_notice_message" = "Your region's exchanges aren't supported yet, so we show the US options market. Support for more exchanges may come in the future.";
 "options_region_notice_ok" = "Got It";
+"bonds_region_notice_title" = "Bonds in Your Region";
+"bonds_region_notice_message" = "Your region's exchanges aren't supported yet, so we show the US Treasury market. Support for more exchanges may come in the future.";
 "options_error_title" = "Couldn't Load";
 "options_error_load" = "Couldn't load the options board. Check your connection and retry.";
 "options_error_unsupported" = "This exchange lists no options.";

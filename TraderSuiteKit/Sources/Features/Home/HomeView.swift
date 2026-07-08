@@ -154,7 +154,11 @@ struct HomeView: View {
     private func destination(_ route: HomeRoute, model: WatchlistViewModel?) -> some View {
         switch route {
         case .deposits:
-            DepositsListView()
+            DepositsListView(
+                assetClass: .futures,
+                exchanges: ExchangeID.allCases,
+                initialExchange: env.selectedExchange
+            )
         case .pnlChart(let period):
             PnLChartView(initialPeriod: period)
         case .info(let detail):

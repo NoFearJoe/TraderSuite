@@ -89,6 +89,10 @@
 
 /* Deposits */
 "deposits_title" = "Dépôts";
+"field_deposit_size" = "Montant";
+"deposit_class_futures" = "Futures";
+"deposit_class_options" = "Options";
+"deposits_class_footer" = "Seuls les dépôts de la section « %@ » pour la Bourse sélectionnée sont affichés ici. Chaque classe d'instruments a ses propres dépôts.";
 "empty_deposits_title" = "Aucun dépôt";
 "empty_deposits_description" = "Ajoutez un dépôt — les calculateurs dimensionnent les positions selon son solde et son risque.";
 "action_add_deposit" = "Ajouter un dépôt";
@@ -98,7 +102,6 @@
 "new_deposit_title" = "Nouveau dépôt";
 "field_name" = "Nom";
 "field_balance_currency" = "Solde (%@)";
-"field_risk_per_trade" = "Risque par trade (%)";
 "action_done" = "OK";
 "error_deposit_invalid" = "Vérifiez le montant du dépôt et le risque";
 "error_deposit_balance_invalid" = "Saisissez un montant de dépôt valide";
@@ -206,7 +209,6 @@
 "error_save_changes" = "Impossible d'enregistrer les modifications";
 "error_delete_deposit" = "Impossible de supprimer le dépôt";
 "error_balance_positive" = "Le solde doit être un nombre positif";
-"error_risk_range" = "Le risque doit être compris entre 0 et 100 %";
 
 /* LotCalcViewModel errors */
 "error_select_deposit" = "Sélectionnez un dépôt pour calculer";
@@ -636,6 +638,8 @@
 "options_region_notice_title" = "Options dans votre région";
 "options_region_notice_message" = "Les Bourses de votre région ne sont pas encore prises en charge : nous affichons donc le marché américain des options. D'autres Bourses pourraient être ajoutées à l'avenir.";
 "options_region_notice_ok" = "Compris";
+"bonds_region_notice_title" = "Obligations dans votre région";
+"bonds_region_notice_message" = "Les Bourses de votre région ne sont pas encore prises en charge : nous affichons donc le marché des bons du Trésor américain. D'autres Bourses pourraient être ajoutées à l'avenir.";
 "options_error_title" = "Chargement impossible";
 "options_error_load" = "Impossible de charger le tableau des options. Vérifiez votre connexion et réessayez.";
 "options_error_unsupported" = "Cette bourse ne cote aucune option.";

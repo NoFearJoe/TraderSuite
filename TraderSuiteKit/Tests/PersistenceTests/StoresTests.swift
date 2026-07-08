@@ -21,36 +21,44 @@ struct DepositStoreTests {
         store = DepositStore(context: container.mainContext)
     }
 
-    @Test("Add, list, and scope deposits by exchange")
+    @Test("Add, list, and scope deposits by exchange and instrument class")
     func addAndList() throws {
         try store.add(
             name: "Основной", exchangeIDRaw: "moex", balance: 1_000_000,
-            currencyCode: "RUB", riskPercent: 0.02, now: Date(timeIntervalSince1970: 1)
+            currencyCode: "RUB", now: Date(timeIntervalSince1970: 1)
         )
         try store.add(
             name: "Демо", exchangeIDRaw: "moex", balance: 50_000,
-            currencyCode: "RUB", riskPercent: 0.01, now: Date(timeIntervalSince1970: 2)
+            currencyCode: "RUB", now: Date(timeIntervalSince1970: 2)
+        )
+        try store.add(
+            name: "Опционный", exchangeIDRaw: "moex", assetClass: .options, balance: 200_000,
+            currencyCode: "RUB", now: Date(timeIntervalSince1970: 3)
         )
         try store.add(
             name: "Other", exchangeIDRaw: "other", balance: 1,
-            currencyCode: "USD", riskPercent: 0.05, now: Date(timeIntervalSince1970: 3)
+            currencyCode: "USD", now: Date(timeIntervalSince1970: 4)
         )
 
         let all = try store.all()
-        #expect(all.count == 3)
+        #expect(all.count == 4)
         #expect(all.first?.name == "Other")  // newest first
 
-        let moex = try store.deposits(forExchange: "moex")
-        #expect(moex.count == 2)
-        #expect(moex.allSatisfy { $0.exchangeIDRaw == "moex" })
-        #expect(moex.first?.name == "Демо")  // newer of the two
+        // The default class is futures — options money stays out.
+        let moexFutures = try store.deposits(forExchange: "moex")
+        #expect(moexFutures.count == 2)
+        #expect(moexFutures.allSatisfy { $0.exchangeIDRaw == "moex" && $0.assetClassRaw == "futures" })
+        #expect(moexFutures.first?.name == "Демо")  // newer of the two
+
+        let moexOptions = try store.deposits(forExchange: "moex", assetClass: .options)
+        #expect(moexOptions.map(\.name) == ["Опционный"])
     }
 
     @Test("Edits persist through save()")
     func editPersists() throws {
         let deposit = try store.add(
             name: "A", exchangeIDRaw: "moex", balance: 100,
-            currencyCode: "RUB", riskPercent: 0.02
+            currencyCode: "RUB"
         )
 
         deposit.balance = 250
@@ -65,7 +73,7 @@ struct DepositStoreTests {
     func delete() throws {
         let deposit = try store.add(
             name: "A", exchangeIDRaw: "moex", balance: 100,
-            currencyCode: "RUB", riskPercent: 0.02
+            currencyCode: "RUB"
         )
 
         try store.delete(deposit)

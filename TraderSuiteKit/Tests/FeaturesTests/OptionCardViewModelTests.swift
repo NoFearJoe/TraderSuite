@@ -224,17 +224,6 @@ struct OptionCardViewModelTests {
         #expect(failing.futuresPriceText.isEmpty)    // errors stay silent
     }
 
-    @Test("Deposit risk seeds a preset when it matches, else a custom value")
-    func depositRisk() {
-        let model = makeModel()
-        model.applyDepositRisk(d("0.02"))
-        #expect(model.riskChoice == .preset(2))
-
-        model.applyDepositRisk(d("0.025"))
-        #expect(model.riskChoice == .custom)
-        #expect(model.customRiskText == "2.5")
-    }
-
     @Test("Drafts round-trip; a chain-typed futures price wins over the draft")
     func draftRoundTrip() {
         let model = makeModel()

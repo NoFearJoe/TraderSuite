@@ -95,18 +95,6 @@ public final class OptionCardViewModel {
         }
     }
 
-    /// Seed the risk control from a deposit's stored fraction: snap to a preset
-    /// when it matches one, otherwise switch to a custom value.
-    public func applyDepositRisk(_ fraction: Decimal) {
-        let whole = fraction * 100
-        if LotCalcViewModel.presetRiskPercents.contains(whole) {
-            riskChoice = .preset(whole)
-        } else {
-            riskChoice = .custom
-            customRiskText = NSDecimalNumber(decimal: whole).stringValue
-        }
-    }
-
     // MARK: Futures price autofill
 
     /// Fetch the underlying futures quote and fill the price field with it —

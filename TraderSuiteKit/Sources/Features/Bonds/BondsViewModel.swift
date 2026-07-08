@@ -4,6 +4,24 @@ import Core
 import ExchangeKit
 import Persistence
 
+/// Which bond market the tab opens on for a first-time visitor, by device
+/// region: Russia gets MOEX, the euro area German federal bonds (Eurex
+/// context), everyone else US Treasuries (CME context). Regions with no home
+/// bond market in the app (none of the three) additionally get a one-time
+/// "not supported yet" notice — the same pattern as `OptionsRegionPolicy`.
+public enum BondsRegionPolicy {
+    public static func defaultExchange(region: String) -> ExchangeID {
+        if region == "RU" { return .moex }
+        if AppEnvironment.euroAreaRegions.contains(region) { return .eurex }
+        return .cme
+    }
+
+    public static func showsUnsupportedRegionNotice(region: String) -> Bool {
+        region != "RU" && region != "US"
+            && !AppEnvironment.euroAreaRegions.contains(region)
+    }
+}
+
 /// Hashable snapshot of a bond, pushed as a navigation value (mirrors
 /// `InstrumentDetail` for futures). Built either from a tracked entity or
 /// straight from a search hit — the card opens the same way for both.
