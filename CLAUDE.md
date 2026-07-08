@@ -146,8 +146,12 @@ App          -> Features      @main, injects ModelContainer
   `bondProvider(for:)`/`optionChainProvider(for:)`) — MOEX implements both over
   ISS (`MoexBondParsing`/`MoexOptionParsing`).
 - Navigation: asset-class tabs (`AppTab` + persisted `Router` in `AppEnvironment`,
-  `RootView` = TabView). Home tab = future widget dashboard (placeholder, hosts
-  Settings); each asset class keeps its own journal. The futures tab is
+  `RootView` = TabView): Фьючерсы | Облигации | Опционы | Настройки. The
+  widget-dashboard "Главная" tab was CUT (2026-07-08); Settings is the LAST
+  tab (own NavigationStack; SF gearshape — the only tab without a custom
+  asset, `AppTab.image` is nil there). A persisted "home" tab selection
+  falls back to futures in `Router`. Each asset class keeps its own journal.
+  The futures tab is
   segmented "Отслеживаемые | Журнал сделок" (`FuturesSegment`,
   `futures.segment`; the journal renders as `TradeJournalSections` inside
   the tab's single stable List; its close sheet and the subscription gate

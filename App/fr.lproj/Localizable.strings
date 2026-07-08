@@ -364,14 +364,11 @@
 "onboarding_promo_continue" = "Continuer gratuitement";
 
 /* Tab bar */
-"tab_home" = "Accueil";
 "tab_futures" = "Futures";
 "tab_bonds" = "Obligations";
 "tab_options" = "Options";
 
 /* Tab placeholders (until the real screens ship) */
-"dashboard_placeholder_title" = "Widgets à venir";
-"dashboard_placeholder_desc" = "L'accès rapide aux calculateurs et aux synthèses de vos instruments arrivera dans une prochaine mise à jour.";
 "bonds_placeholder_desc" = "Rendement à l'échéance, duration, échelles d'obligations et calendrier des coupons arrivent bientôt.";
 "options_placeholder_desc" = "Un tableau des options, un pricer et un constructeur de stratégies avec graphique de payoff arrivent bientôt.";
 

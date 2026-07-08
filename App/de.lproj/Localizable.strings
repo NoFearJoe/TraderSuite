@@ -364,14 +364,11 @@
 "onboarding_promo_continue" = "Kostenlos fortfahren";
 
 /* Tab bar */
-"tab_home" = "Start";
 "tab_futures" = "Futures";
 "tab_bonds" = "Anleihen";
 "tab_options" = "Optionen";
 
 /* Tab placeholders (until the real screens ship) */
-"dashboard_placeholder_title" = "Widgets kommen bald";
-"dashboard_placeholder_desc" = "Schnellzugriff auf Rechner und Übersichten für deine Instrumente kommt in einem der nächsten Updates.";
 "bonds_placeholder_desc" = "Rendite bis Fälligkeit, Duration, Anleihen-Leitern und ein Kupon-Kalender sind in Arbeit.";
 "options_placeholder_desc" = "Ein Options-Board, ein Preisrechner und ein Strategie-Builder mit Payoff-Chart sind in Arbeit.";
 

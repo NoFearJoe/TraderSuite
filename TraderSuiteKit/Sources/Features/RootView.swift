@@ -22,12 +22,6 @@ public struct RootView: View {
     public var body: some View {
         @Bindable var router = env.router
         TabView(selection: $router.selectedTab) {
-            Tab(value: AppTab.home) {
-                DashboardTab()
-            } label: {
-                Label("tab_home", image: tabImage(.home))
-            }
-
             Tab(value: AppTab.futures) {
                 HomeView()
             } label: {
@@ -45,6 +39,14 @@ public struct RootView: View {
             } label: {
                 Label("tab_options", image: tabImage(.options))
             }
+
+            Tab(value: AppTab.settings) {
+                NavigationStack {
+                    SettingsView()
+                }
+            } label: {
+                Label("settings_title", image: tabImage(.settings))
+            }
         }
         // iPhone: bottom bar; iPad/macOS: adaptable sidebar.
         .tabViewStyle(.sidebarAdaptable)
@@ -60,35 +62,8 @@ public struct RootView: View {
     }
     
     private func tabImage(_ tab: AppTab) -> String {
-        env.router.selectedTab == tab ? tab.image + ".fill" : tab.image
-    }
-}
-
-// MARK: - Dashboard (placeholder)
-
-/// The future widget dashboard. Until widgets ship it hosts the app-wide
-/// entry point that used to live in the futures toolbar: Settings.
-private struct DashboardTab: View {
-    var body: some View {
-        NavigationStack {
-            ContentUnavailableView {
-                Label("dashboard_placeholder_title", systemImage: AppTab.home.systemImage)
-            } description: {
-                Text("dashboard_placeholder_desc")
-            }
-            .navigationTitle(Text("tab_home"))
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(Text("settings_title"))
-                    .accessibilityIdentifier("home.settings")
-                }
-            }
-        }
+        let base = tab.image
+        return env.router.selectedTab == tab ? base + ".fill" : base
     }
 }
 
