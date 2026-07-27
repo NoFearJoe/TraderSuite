@@ -35,7 +35,7 @@ struct BondStrategyEditorView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(entity.name)
+        .navigationTitle(Text("strategy_editor_title"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -340,6 +340,14 @@ private struct EditorContent: View {
             .accessibilityIdentifier("strategy.addBond.\(index)")
         } header: {
             Text(bucketTitle(index))
+        } footer: {
+            if model.hasFallbackPrices(inBucket: index) {
+                Label(
+                    String(localized: "strategy_price_fallback_warning"),
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .foregroundStyle(.orange)
+            }
         }
     }
 
@@ -354,16 +362,24 @@ private struct EditorContent: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            DecimalField(
-                String(format: String(localized: "strategy_price_field"),
-                       model.exchange.currencyCode),
-                text: Binding(
-                    get: { bond.priceString },
-                    set: { model.setPrice($0, bondIndex: bondIndex, bucketIndex: bucket) }
-                ),
-                accessibilityID: "strategy.price.\(bond.symbol)"
-            )
-            .font(.subheadline)
+            HStack(spacing: 8) {
+                if bond.isPriceFallback == true {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .font(.subheadline)
+                        .accessibilityLabel(Text("strategy_price_fallback_warning"))
+                }
+                DecimalField(
+                    String(format: String(localized: "strategy_price_field"),
+                           model.exchange.currencyCode),
+                    text: Binding(
+                        get: { bond.priceString },
+                        set: { model.setPrice($0, bondIndex: bondIndex, bucketIndex: bucket) }
+                    ),
+                    accessibilityID: "strategy.price.\(bond.symbol)"
+                )
+                .font(.subheadline)
+            }
         }
         .padding(.vertical, 2)
     }

@@ -54,6 +54,7 @@ public struct RootView: View {
             env.analytics.log(.tabSelected, [.tab: tab.rawValue])
         }
         .onAppear { showOnboarding = !onboardingCompleted }
+        .task { await env.subscriptions.start() }
         .onboardingCover(isPresented: $showOnboarding) {
             onboardingCompleted = true
             showOnboarding = false

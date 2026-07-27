@@ -240,11 +240,13 @@ public final class BondStrategyEditorViewModel {
     func addBond(_ summary: BondSummary, toBucket index: Int) {
         guard payload.buckets.indices.contains(index) else { return }
         guard !payload.buckets[index].contains(where: { $0.symbol == summary.symbol }) else { return }
+        let seed = summary.strategySeedBondPrice
         payload.buckets[index].append(RungBond(
             symbol: summary.symbol,
             displayName: summary.displayName,
             maturityDate: summary.maturityDate,
-            priceString: NSDecimalNumber(decimal: summary.faceValue).stringValue
+            priceString: seed.priceString,
+            isPriceFallback: seed.isFallback ? true : nil
         ))
         ensureCacheRow(summary)
         persist()
@@ -261,7 +263,16 @@ public final class BondStrategyEditorViewModel {
         guard payload.buckets.indices.contains(bucketIndex),
               payload.buckets[bucketIndex].indices.contains(bondIndex) else { return }
         payload.buckets[bucketIndex][bondIndex].priceString = text
+        // The user typed their own price — the fallback warning is stale.
+        payload.buckets[bucketIndex][bondIndex].isPriceFallback = nil
         persist()
+    }
+
+    /// True when the bucket holds a bond still carrying the face-value
+    /// fallback price (market price failed to load) — its section footer
+    /// shows a warning.
+    func hasFallbackPrices(inBucket index: Int) -> Bool {
+        bonds(inBucket: index).contains { $0.isPriceFallback == true }
     }
 
     /// The cache row makes the bond's schedule fetchable once the strategy is
@@ -468,11 +479,18 @@ public final class BondStrategyEditorViewModel {
         }
     }
 
-    /// Remove the strategy (the portfolio itself is untouched — a draft).
+    /// Remove the strategy. The positions stay; a strategy-managed portfolio
+    /// converts to manual — without its strategy it would have no way to
+    /// change its positions.
     @discardableResult
     public func deleteStrategy() -> Bool {
         do {
             try store.delete(entity)
+            if let portfolioID = entity.portfolioID,
+               let portfolio = try? portfolioStore.portfolio(id: portfolioID),
+               portfolio.isStrategyManaged {
+                try? portfolioStore.setStrategyManaged(portfolio, false)
+            }
             return true
         } catch {
             errorMessage = String(localized: "error_save_strategy")

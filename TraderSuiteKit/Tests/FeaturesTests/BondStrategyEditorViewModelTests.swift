@@ -169,6 +169,32 @@ struct BondStrategyEditorViewModelTests {
         #expect(restored.bonds(inBucket: 0).map(\.symbol) == ["NEAR"])
     }
 
+    @Test("Deleting the strategy converts a strategy-managed portfolio to manual")
+    func deleteStrategyConvertsManagedToManual() throws {
+        let managed = try portfolioStore.createPortfolio(
+            name: "По стратегии", exchangeIDRaw: "moex", isStrategyManaged: true
+        )
+        let entity = try #require(BondBucketStrategyFactory.create(
+            kind: .bullet,
+            for: managed,
+            strategyStore: strategyStore,
+            portfolioStore: portfolioStore,
+            bondStore: bondStore,
+            now: now
+        ))
+        let model = BondStrategyEditorViewModel(
+            entity: entity,
+            store: strategyStore,
+            portfolioStore: portfolioStore,
+            bondStore: bondStore,
+            registry: ExchangeRegistry(),
+            now: { now }
+        )
+        #expect(model.deleteStrategy())
+        #expect(try strategyStore.strategies(forPortfolio: managed.id).isEmpty)
+        #expect(managed.isStrategyManaged == false)
+    }
+
     @Test("Income auto-fill greedily covers the open months from the market")
     func incomeAutoFill() async throws {
         let far = Date(timeIntervalSince1970: 1_950_000_000)

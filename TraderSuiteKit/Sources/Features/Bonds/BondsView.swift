@@ -18,8 +18,14 @@ public struct BondsView: View {
     @State private var portfolioModel: PortfolioListViewModel?
     @State private var query = ""
     @State private var path = NavigationPath()
+    /// Step 1 of creation: "вручную или по стратегии".
+    @State private var showCreateChoice = false
     @State private var showCreatePortfolio = false
     @State private var newPortfolioName = ""
+    /// The "по стратегии" sheet; the portfolio it makes is pushed AFTER the
+    /// sheet closes (a push during dismissal gets dropped).
+    @State private var showStrategyCreate = false
+    @State private var pendingCreatedPortfolio: BondPortfolioEntity?
     /// The portfolio being duplicated (its copy is named BEFORE creation).
     @State private var duplicateSource: BondPortfolioEntity?
     @State private var duplicateName = ""
@@ -58,8 +64,7 @@ public struct BondsView: View {
                         path: $path,
                         onCreatePortfolio: {
                             guard passesPortfolioLimit() else { return }
-                            newPortfolioName = ""
-                            showCreatePortfolio = true
+                            showCreateChoice = true
                         },
                         onDuplicatePortfolio: { portfolio in
                             guard passesPortfolioLimit() else { return }
@@ -99,14 +104,44 @@ public struct BondsView: View {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
                             guard passesPortfolioLimit() else { return }
-                            newPortfolioName = ""
-                            showCreatePortfolio = true
+                            showCreateChoice = true
                         } label: {
                             Image(systemName: "plus")
                                 .proTinted(isPortfolioLimitLocked)
                         }
                         .accessibilityLabel(Text("portfolios_create_title"))
                         .accessibilityIdentifier("portfolios.add")
+                        // Anchored HERE so the popover points at the create
+                        // button (an unanchored dialog springs from the list).
+                        .confirmationDialog(
+                            Text("portfolios_create_title"),
+                            isPresented: $showCreateChoice,
+                            titleVisibility: .visible
+                        ) {
+                            Button(String(localized: "portfolios_create_manual")) {
+                                newPortfolioName = ""
+                                showCreatePortfolio = true
+                            }
+                            // Strategies are subscription-only — the gate runs
+                            // INSIDE the action (the Phase 6 rule).
+                            Button(String(localized: "portfolios_create_by_strategy")) {
+                                guard passesStrategiesGate() else { return }
+                                showStrategyCreate = true
+                            }
+                            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showStrategyCreate, onDismiss: {
+                if let created = pendingCreatedPortfolio {
+                    pendingCreatedPortfolio = nil
+                    path.append(created)
+                }
+            }) {
+                if let portfolioModel {
+                    StrategyPortfolioCreateView(listModel: portfolioModel) { created in
+                        pendingCreatedPortfolio = created
                     }
                 }
             }
@@ -154,7 +189,10 @@ public struct BondsView: View {
             .onChange(of: exchangeRaw) { _, _ in
                 // A new market: portfolios rescope (the list VM is bound to
                 // one exchange), the favorites/search re-query.
-                portfolioModel = PortfolioListViewModel(store: env.portfolios, exchange: exchange)
+                portfolioModel = PortfolioListViewModel(
+                    store: env.portfolios, exchange: exchange,
+                    ladderStore: env.ladders, strategyStore: env.bondStrategies
+                )
                 model?.reload()
                 Task {
                     await model?.search(query, exchange: exchange)
@@ -184,7 +222,10 @@ public struct BondsView: View {
                 )
             }
             if portfolioModel == nil {
-                portfolioModel = PortfolioListViewModel(store: env.portfolios, exchange: exchange)
+                portfolioModel = PortfolioListViewModel(
+                    store: env.portfolios, exchange: exchange,
+                    ladderStore: env.ladders, strategyStore: env.bondStrategies
+                )
             }
             if bondExchanges.isEmpty {
                 var capable: [ExchangeID] = []
@@ -224,6 +265,17 @@ public struct BondsView: View {
     private var isPortfolioLimitLocked: Bool {
         !env.subscriptions.isSubscribed
             && (portfolioModel?.portfolios.count ?? 0) >= SubscriptionLimit.bondPortfolios
+    }
+
+    /// Creating a portfolio "по стратегии" is subscription-only (bond
+    /// strategies are a paid feature) — same in-action gate as the limit.
+    private func passesStrategiesGate() -> Bool {
+        guard !env.subscriptions.isSubscribed else { return true }
+        env.analytics.log(.paywallBlocked, [
+            .feature: AnalyticsFeature.strategies.rawValue,
+        ])
+        showPaywall = true
+        return false
     }
 
     /// The free tier holds ONE portfolio — creation and duplication both
@@ -584,7 +636,21 @@ private struct BondsContent: View {
     private func portfolioRow(_ portfolio: BondPortfolioEntity) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text(portfolio.name).font(.headline)
+                HStack(spacing: 6) {
+                    // Strategy-created portfolios are marked — they behave
+                    // differently (managed only through the strategy).
+                    if portfolio.isStrategyManaged {
+                        Image(systemName: "square.stack.3d.up")
+                            .font(.subheadline)
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    Text(portfolio.name).font(.headline)
+                }
+                if let strategyName = portfolioModel.strategyName(portfolio) {
+                    Text(strategyName)
+                        .font(.footnote)
+                        .foregroundStyle(Color.accentColor)
+                }
                 Text(String(
                     format: String(localized: "portfolios_positions_format"),
                     portfolioModel.positionCount(portfolio)

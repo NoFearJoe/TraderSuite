@@ -213,8 +213,9 @@ App          -> Features      @main, injects ModelContainer
   (`BondSummary.lastPricePercent`/`priceChangePercent` from the ISS
   `marketdata` block: LAST ?? MARKETPRICE, % of face). STRATEGIES: the ladder
   is per-portfolio (one each, `BondLadderEntity.portfolioID`; cascade-deleted
-  with the portfolio), created from the "Стратегии" tool via
-  `LadderStrategy.createLadder` (seeded from THAT portfolio's positions),
+  with the portfolio), created WITH the portfolio via the "Создать по
+  стратегии" flow (see the 2026-07-25 bullet) through
+  `LadderStrategy.createLadder`,
   shown as a pinned cell on the portfolio; it is a DRAFT — edits never touch
   the portfolio until "Применить к портфелю" (replaces positions with the
   allocation; needs a valid budget), "Сбросить состояние" re-seeds from the
@@ -227,8 +228,8 @@ App          -> Features      @main, injects ModelContainer
   portfolio (`migrateLegacyHoldingsIfNeeded`, run by `PortfolioListViewModel`)
   and must not be read in new code. Orphan cache rows = !isFavorite && not in
   any position (`purgeOrphans(keepingSymbols:)`). The card's portfolio section
-  has a portfolio picker; the ladder's "from portfolio" seeds from positions
-  across all portfolios. Coupon reinvestment is PER-BOND, on
+  has a portfolio picker (MANUAL portfolios only — see the 2026-07-25
+  bullet). Coupon reinvestment is PER-BOND, on
   the card: `Core.BondReinvestment.simulate` walks the bond's real schedule
   (each payout buys more of the same bond at the entered dirty price —
   constant-price assumption disclosed in the section footer). ROLES: one
@@ -240,7 +241,16 @@ App          -> Features      @main, injects ModelContainer
   (`BondPortfolioView`, `BondsToolRoute.portfolio`) merges the positions'
   cached coupon schedules into a month-grouped payment calendar
   (`Core.BondLadder`; list or month-grid display); missing schedules are
-  fetched on open. LADDERS are saved entities (`BondLadderEntity` +
+  fetched on open AND on every re-appear (a strategy apply adds positions
+  whose bonds have no cached schedule yet), with pull-to-refresh as the
+  manual retry; the CALENDAR screen ensures them itself too (task +
+  refreshable) — the add-sheet's one-shot fetch can still be in flight or
+  failed when the calendar opens. GOTCHA (2026-07-27): "missing" includes DRY caches — bonds
+  with coupon RESETS (offers, floaters) get their ISS schedule truncated at
+  the reset date, so an old cache ends up all-past and the summary showed 0
+  ("Всего к получению") while the bond still pays; a dry cache refetches at
+  most once a day (`flowsUpdatedAt`) so truly matured bonds don't refetch
+  forever (`BondPortfolioViewModel.needsScheduleFetch`). LADDERS are saved entities (`BondLadderEntity` +
   `LadderStore`; rung payload is feature-owned JSON like CalcDraft):
   `BondLadderView` lists them, "+" offers portfolio-seeded or blank creation
   (term × step -> rung grid of target dates, `LadderGrid`); the editor
@@ -315,10 +325,10 @@ App          -> Features      @main, injects ModelContainer
   leg (money readouts work offline); money = points × that snapshot.
 - Bond bucket strategies (2026-07-07): DONE — bullet ("Пуля"), barbell
   ("Штанга") and monthly coupon income ("Ежемесячный доход") join the ladder
-  in the portfolio's "Стратегии" picker (sub-only, same gate). A portfolio
-  follows ONE strategy total (ladder OR one bucket kind): creating another
-  REPLACES the existing draft after a confirmation alert (positions
-  untouched). ONE generic frame: `BondStrategyEntity` (schema is now 11;
+  (sub-only, same gate; since 2026-07-25 the strategy is picked when the
+  portfolio is CREATED — see the next bullet). A portfolio
+  follows ONE strategy total (ladder OR one bucket
+  kind). ONE generic frame: `BondStrategyEntity` (schema is now 11;
   `kindRaw` discriminator, cascade-deleted with the portfolio) +
   `BondStrategyStore`;
   buckets + kind params live in feature-owned JSON (`BondStrategyPayload`,
@@ -335,6 +345,43 @@ App          -> Features      @main, injects ModelContainer
   (`BondIncome.greedyCover`). Pinned portfolio cells generalize to one per
   built strategy (`strategyCell`); the orphan purge keeps position ∪ ladder
   ∪ bucket-strategy symbols.
+- Manual vs strategy portfolios (2026-07-25): DONE — portfolio creation is a
+  two-step choice ("Создать вручную" | "Создать по стратегии",
+  confirmationDialog on the bonds tab's "+"). MANUAL =
+  `BondPortfolioEntity.isStrategyManaged == false` (the stored default; also
+  what every pre-split portfolio migrates to): positions edited directly
+  ("+" add screen, swipe-delete, quantity/price fields, the bond card's
+  portfolio picker) and NO strategy UI at all (the old per-portfolio
+  "Стратегии" picker/tool button is gone). STRATEGY-CREATED =
+  `isStrategyManaged == true`: made by `StrategyPortfolioCreateView`
+  (name + strategy list; ladder asks term × step first; sub-gated INSIDE the
+  dialog action, `AnalyticsFeature.strategies`), starts EMPTY, pins its
+  strategy cell(s) under a "Стратегия" section header (name-only cells; the
+  ladder cell keeps its rung count), and its positions change ONLY via the
+  strategy's
+  "Применить к портфелю" — the holdings render read-only, no add/delete, and
+  the bond card's picker excludes it. The creation dialog is ANCHORED to the
+  toolbar "+" (a content-attached confirmationDialog springs from the list
+  on iPad). The summary section shows a rough annual yield row (next-year
+  coupons / cost basis, always "≈";
+  `approximateAnnualYieldPercent`). Bonds picked into a strategy/ladder from
+  the market pre-fill the CURRENT price
+  (`BondSummary.strategySeedBondPrice` = face × lastPricePercent + НКД);
+  when the price didn't load it falls back to the FACE VALUE and the row is
+  marked (`RungBond.isPriceFallback`, optional for old payloads; cleared on
+  manual edit) — the editors show an orange warning icon + footer. Managed
+  rows in the portfolio list show the strategy's name
+  (`PortfolioListViewModel.strategyName`, needs the ladder/strategy stores
+  passed to the list VM). Both kinds keep summary + payment
+  calendar + holdings and both rename/duplicate;
+  `PortfolioStore.duplicatePortfolio` copies the strategy/ladder drafts
+  (managed source only) along with the flag. Deleting the strategy from its
+  editor CONVERTS the portfolio to manual
+  (`PortfolioStore.setStrategyManaged`) — positions stay. One-time repair:
+  `migrateStrategyManagedIfNeeded` (run by `PortfolioListViewModel.init`)
+  flips pre-split portfolios that already had a draft to strategy-managed.
+  The screenshot seed marks its bullet-strategy portfolio managed so the
+  pinned cell still renders.
 - Bonds multi-exchange (2026-07-07): DONE — US Treasuries via the official
   TreasuryDirect API, attached to the CME exchange context (USD deposits,
   non-RU region default; `CMEAdapter+Bonds` conforms `CMEAdapter` to

@@ -21,14 +21,28 @@ public struct PortfolioStore {
         return try context.fetch(descriptor)
     }
 
+    /// The portfolio behind an id — strategy editors resolve their owner
+    /// through this (they hold only `portfolioID`).
+    public func portfolio(id: UUID) throws -> BondPortfolioEntity? {
+        var descriptor = FetchDescriptor<BondPortfolioEntity>(
+            predicate: #Predicate { $0.id == id }
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first
+    }
+
     @discardableResult
     public func createPortfolio(
         name: String,
         exchangeIDRaw: String,
+        isStrategyManaged: Bool = false,
         now: Date = .now
     ) throws -> BondPortfolioEntity {
         let portfolio = BondPortfolioEntity(
-            exchangeIDRaw: exchangeIDRaw, name: name, createdAt: now
+            exchangeIDRaw: exchangeIDRaw,
+            name: name,
+            isStrategyManaged: isStrategyManaged,
+            createdAt: now
         )
         context.insert(portfolio)
         try context.save()
@@ -40,8 +54,17 @@ public struct PortfolioStore {
         try context.save()
     }
 
-    /// A copy of the portfolio with all its positions (the ladder stays with
-    /// the original — it is a draft tied to that portfolio).
+    /// Flip the portfolio type. Deleting a strategy from a strategy-managed
+    /// portfolio converts it to manual — otherwise it would be left with no
+    /// way to change its positions.
+    public func setStrategyManaged(_ portfolio: BondPortfolioEntity, _ managed: Bool) throws {
+        portfolio.isStrategyManaged = managed
+        try context.save()
+    }
+
+    /// A copy of the portfolio with all its positions. A strategy-managed
+    /// portfolio is copied together with its strategy draft (the copy's only
+    /// management surface); a manual one leaves the drafts behind.
     @discardableResult
     public func duplicatePortfolio(
         _ portfolio: BondPortfolioEntity,
@@ -49,7 +72,10 @@ public struct PortfolioStore {
         now: Date = .now
     ) throws -> BondPortfolioEntity {
         let copy = BondPortfolioEntity(
-            exchangeIDRaw: portfolio.exchangeIDRaw, name: name, createdAt: now
+            exchangeIDRaw: portfolio.exchangeIDRaw,
+            name: name,
+            isStrategyManaged: portfolio.isStrategyManaged,
+            createdAt: now
         )
         context.insert(copy)
         for position in try positions(in: portfolio.id) {
@@ -63,8 +89,71 @@ public struct PortfolioStore {
                 createdAt: now
             ))
         }
+        if portfolio.isStrategyManaged {
+            for ladder in try ladders(forPortfolio: portfolio.id) {
+                context.insert(BondLadderEntity(
+                    exchangeIDRaw: ladder.exchangeIDRaw,
+                    portfolioID: copy.id,
+                    name: ladder.name,
+                    budget: ladder.budget,
+                    startDate: ladder.startDate,
+                    stepMonths: ladder.stepMonths,
+                    rungCount: ladder.rungCount,
+                    rungsJSON: ladder.rungsJSON,
+                    createdAt: now
+                ))
+            }
+            for strategy in try strategies(forPortfolio: portfolio.id) {
+                context.insert(BondStrategyEntity(
+                    exchangeIDRaw: strategy.exchangeIDRaw,
+                    portfolioID: copy.id,
+                    kindRaw: strategy.kindRaw,
+                    name: strategy.name,
+                    budget: strategy.budget,
+                    payloadJSON: strategy.payloadJSON,
+                    createdAt: now,
+                    updatedAt: now
+                ))
+            }
+        }
         try context.save()
         return copy
+    }
+
+    private func ladders(forPortfolio portfolioID: UUID) throws -> [BondLadderEntity] {
+        let id: UUID? = portfolioID
+        return try context.fetch(FetchDescriptor<BondLadderEntity>(
+            predicate: #Predicate { $0.portfolioID == id }
+        ))
+    }
+
+    private func strategies(forPortfolio portfolioID: UUID) throws -> [BondStrategyEntity] {
+        let id: UUID? = portfolioID
+        return try context.fetch(FetchDescriptor<BondStrategyEntity>(
+            predicate: #Predicate { $0.portfolioID == id }
+        ))
+    }
+
+    /// One-time repair for the manual/strategy split (2026-07-25): portfolios
+    /// that already carry a strategy draft (a ladder or a bucket strategy)
+    /// become strategy-managed, so the draft stays reachable — before the
+    /// split any portfolio could hold one. Idempotent: portfolios without
+    /// drafts are never touched, and deleting a strategy later converts the
+    /// portfolio back to manual.
+    @discardableResult
+    public func migrateStrategyManagedIfNeeded(exchangeIDRaw: String) throws -> Bool {
+        var changed = false
+        for portfolio in try portfolios(forExchange: exchangeIDRaw)
+        where !portfolio.isStrategyManaged {
+            let hasDraft = try !ladders(forPortfolio: portfolio.id).isEmpty
+                || !strategies(forPortfolio: portfolio.id).isEmpty
+            if hasDraft {
+                portfolio.isStrategyManaged = true
+                changed = true
+            }
+        }
+        if changed { try context.save() }
+        return changed
     }
 
     /// Deletes the portfolio together with its positions and its strategies

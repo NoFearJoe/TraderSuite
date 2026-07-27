@@ -482,6 +482,8 @@
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "bonds";
 "portfolio_section_summary" = "Summary";
+"portfolio_section_strategy" = "Strategy";
+"portfolio_annual_yield" = "Annual Yield";
 "portfolio_next_payment" = "Next Payment";
 "portfolio_total_income" = "Total to Receive";
 "portfolio_loading" = "Loading payment schedules…";
@@ -557,6 +559,11 @@
 "portfolios_empty_title" = "No Portfolios";
 "portfolios_empty_description" = "The portfolio is the core tool here. Add the bonds you own to see the payment calendar and cost. Or assemble a future portfolio in advance — by hand or with a strategy.";
 "portfolios_create_title" = "New Portfolio";
+"portfolios_create_manual" = "Create Manually";
+"portfolios_create_by_strategy" = "Create from a Strategy";
+"portfolio_create_strategy_intro" = "A strategy is a rule for spreading the budget across bonds. A portfolio created from a strategy changes only through it: set the parameters and the budget, then apply the result.";
+"portfolio_managed_empty_hint" = "This portfolio is managed by its strategy. Open it, pick the bonds, set the budget and tap \"Apply to Portfolio\" — the positions will appear here.";
+"portfolio_managed_holdings_footer" = "The positions change only through the strategy.";
 "portfolios_name_placeholder" = "Name";
 "portfolios_positions_format" = "Positions: %d";
 "portfolio_default_name" = "My Portfolio";
@@ -574,12 +581,9 @@
 "bonds_segment_favorites" = "Favorites";
 
 /* Strategies */
-"portfolio_strategies_button" = "Strategies";
 "strategies_title" = "Strategies";
-"strategies_footer" = "A strategy is built from this portfolio's bonds and does not change it until you apply the result.";
 "strategy_ladder_title" = "Bond Ladder";
 "strategy_ladder_subtitle" = "The budget is split across rungs with staggered maturities";
-"strategy_ladder_exists" = "Already in the portfolio — open";
 
 /* Ladder draft actions */
 "ladder_reset" = "Reset to Portfolio";
@@ -589,12 +593,15 @@
 "ladder_actions_footer" = "Ladder edits do not touch the portfolio until you apply them. \"Reset to Portfolio\" rebuilds the ladder from the current portfolio.";
 "ladder_unassigned_section" = "Outside the Rungs";
 "ladder_unassigned_footer" = "These portfolio bonds landed on no rung and are not part of the ladder.";
-"strategies_intro" = "A strategy is a rule for spreading the budget across bonds: which maturities to buy and in what proportions. A chosen strategy builds a plan from this portfolio's bonds; the portfolio changes only when you apply the result.";
 "portfolios_duplicate" = "Duplicate";
 "portfolios_copy_name" = "%@ (copy)";
 "portfolios_duplicated_title" = "Copy Created";
 "portfolios_duplicated_message" = "“%@” is now in the portfolio list.";
 "portfolios_rename" = "Rename";
+"portfolio_delete" = "Delete Portfolio";
+"portfolio_delete_confirm_title" = "Delete the Portfolio?";
+"portfolio_delete_confirm_message" = "The portfolio will be deleted along with its positions and strategy.";
+"strategy_editor_title" = "Strategy Settings";
 "portfolios_duplicate_message" = "A copy of “%@” with all its positions.";
 "ladder_apply_keep" = "Apply, Keep the Rest";
 "ladder_apply_remove" = "Apply and Remove the Rest";
@@ -602,7 +609,7 @@
 "ladder_apply_empty_format" = "Warning: %d empty rungs. Their share of the budget stays uninvested.";
 "ladder_delete" = "Delete the Strategy";
 "ladder_delete_confirm_title" = "Delete the Strategy?";
-"ladder_delete_confirm_message" = "The ladder will be deleted. The portfolio stays unchanged.";
+"ladder_delete_confirm_message" = "The ladder will be deleted; the positions stay. The portfolio becomes a regular one you can manage manually.";
 
 /* Bucket strategies (bullet / barbell / income) */
 "strategy_bullet_title" = "Bullet";
@@ -614,7 +621,6 @@
 "strategy_income_title" = "Monthly Income";
 "strategy_income_subtitle" = "Coupons every month, like a paycheck";
 "strategy_income_info" = "The strategy picks bonds so coupons arrive every month. The month grid shows the coverage: add bonds manually or tap \"Auto-pick\" — the open months get covered by bonds with a matching coupon schedule. The budget splits evenly between the bonds. Future coupon months are an estimate from the current schedule.";
-"strategy_row_bonds_format" = "Bonds: %d";
 "strategy_bullet_target" = "Target Date";
 "strategy_bullet_window_format" = "Tolerance: ±%d mo.";
 "strategy_bullet_params_footer" = "The bucket accepts bonds maturing within the tolerance of the target date.";
@@ -628,6 +634,7 @@
 "strategy_bucket_income" = "Bonds";
 "strategy_add_bond" = "Add Bond";
 "strategy_price_field" = "Purchase Price (%@)";
+"strategy_price_fallback_warning" = "The market price failed to load — the face value is used instead. Check the price before relying on the plan.";
 "strategy_picker_empty" = "No matching bonds — adjust the strategy parameters";
 "strategy_income_coverage" = "Month Coverage";
 "strategy_income_coverage_footer" = "Highlighted months receive coupons from the selected bonds. Future coupon months are an estimate.";
@@ -640,10 +647,7 @@
 "strategy_allocation_footer" = "Each bucket's budget splits evenly between its bonds; quantities round down to whole pieces.";
 "strategy_apply_confirm_message" = "The portfolio's positions will match the strategy: quantities follow the budget allocation.";
 "strategy_apply_empty_format" = "Note: %d empty buckets. Their budget share stays uninvested.";
-"strategy_delete_confirm_message" = "The strategy will be deleted. The portfolio stays unchanged.";
-"strategy_replace_title" = "Replace the Strategy?";
-"strategy_replace_message" = "A portfolio follows one strategy. The current one will be deleted — the portfolio itself stays unchanged.";
-"strategy_replace_confirm" = "Replace";
+"strategy_delete_confirm_message" = "The strategy will be deleted; the positions stay. The portfolio becomes a regular one you can manage manually.";
 
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Futures Trade Analytics";

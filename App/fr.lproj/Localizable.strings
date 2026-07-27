@@ -482,6 +482,8 @@
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "obligations";
 "portfolio_section_summary" = "Synthèse";
+"portfolio_section_strategy" = "Stratégie";
+"portfolio_annual_yield" = "Rendement annuel";
 "portfolio_next_payment" = "Prochain paiement";
 "portfolio_total_income" = "Total à recevoir";
 "portfolio_loading" = "Chargement des échéanciers…";
@@ -557,6 +559,11 @@
 "portfolios_empty_title" = "Aucun portefeuille";
 "portfolios_empty_description" = "Le portefeuille est l'outil central ici. Ajoutez les obligations que vous détenez pour voir le calendrier des paiements et le coût. Ou assemblez à l'avance un futur portefeuille — à la main ou avec une stratégie.";
 "portfolios_create_title" = "Nouveau portefeuille";
+"portfolios_create_manual" = "Créer manuellement";
+"portfolios_create_by_strategy" = "Créer selon une stratégie";
+"portfolio_create_strategy_intro" = "Une stratégie est une règle de répartition du budget entre les obligations. Un portefeuille créé selon une stratégie ne se modifie qu'à travers elle : réglez les paramètres et le budget, puis appliquez le résultat.";
+"portfolio_managed_empty_hint" = "Ce portefeuille est géré par sa stratégie. Ouvrez-la, choisissez les obligations, indiquez le budget et touchez « Appliquer au portefeuille » — les positions apparaîtront ici.";
+"portfolio_managed_holdings_footer" = "La composition ne change qu'à travers la stratégie.";
 "portfolios_name_placeholder" = "Nom";
 "portfolios_positions_format" = "Positions : %d";
 "portfolio_default_name" = "Mon portefeuille";
@@ -574,12 +581,9 @@
 "bonds_segment_favorites" = "Favoris";
 
 /* Strategies */
-"portfolio_strategies_button" = "Stratégies";
 "strategies_title" = "Stratégies";
-"strategies_footer" = "Une stratégie se construit à partir des obligations de ce portefeuille et ne le modifie pas tant que vous n'appliquez pas le résultat.";
 "strategy_ladder_title" = "Échelle d'obligations";
 "strategy_ladder_subtitle" = "Le budget est réparti entre des échelons aux échéances étagées";
-"strategy_ladder_exists" = "Déjà dans le portefeuille — ouvrir";
 
 /* Ladder draft actions */
 "ladder_reset" = "Réinitialiser depuis le portefeuille";
@@ -589,12 +593,15 @@
 "ladder_actions_footer" = "Les modifications de l'échelle ne touchent pas le portefeuille tant que vous ne les appliquez pas. « Réinitialiser depuis le portefeuille » reconstruit l'échelle à partir du portefeuille actuel.";
 "ladder_unassigned_section" = "Hors des échelons";
 "ladder_unassigned_footer" = "Ces obligations du portefeuille ne correspondent à aucun échelon et ne font pas partie de l'échelle.";
-"strategies_intro" = "Une stratégie est une règle de répartition du budget entre les obligations : quelles échéances acheter et dans quelles proportions. La stratégie choisie construit un plan à partir des obligations de ce portefeuille ; le portefeuille ne change que lorsque vous appliquez le résultat.";
 "portfolios_duplicate" = "Dupliquer";
 "portfolios_copy_name" = "%@ (copie)";
 "portfolios_duplicated_title" = "Copie créée";
 "portfolios_duplicated_message" = "« %@ » figure désormais dans la liste des portefeuilles.";
 "portfolios_rename" = "Renommer";
+"portfolio_delete" = "Supprimer le portefeuille";
+"portfolio_delete_confirm_title" = "Supprimer le portefeuille ?";
+"portfolio_delete_confirm_message" = "Le portefeuille sera supprimé avec ses positions et sa stratégie.";
+"strategy_editor_title" = "Réglages de la stratégie";
 "portfolios_duplicate_message" = "Une copie de « %@ » avec toutes ses positions.";
 "ladder_apply_keep" = "Appliquer, garder le reste";
 "ladder_apply_remove" = "Appliquer et retirer le reste";
@@ -602,7 +609,7 @@
 "ladder_apply_empty_format" = "Attention : %d échelons vides. Leur part du budget reste non investie.";
 "ladder_delete" = "Supprimer la stratégie";
 "ladder_delete_confirm_title" = "Supprimer la stratégie ?";
-"ladder_delete_confirm_message" = "L'échelle sera supprimée. Le portefeuille reste inchangé.";
+"ladder_delete_confirm_message" = "L'échelle sera supprimée, les positions restent. Le portefeuille redevient un portefeuille classique, gérable manuellement.";
 
 /* Bucket strategies (bullet / barbell / income) */
 "strategy_bullet_title" = "Bullet";
@@ -614,7 +621,6 @@
 "strategy_income_title" = "Revenu mensuel";
 "strategy_income_subtitle" = "Des coupons chaque mois, comme un salaire";
 "strategy_income_info" = "La stratégie choisit les obligations pour que des coupons arrivent chaque mois. La grille des mois montre la couverture : ajoutez des obligations à la main ou touchez « Sélection auto » — les mois découverts sont couverts par des obligations à l'échéancier de coupons adapté. Le budget se répartit à parts égales entre les obligations. Les mois de coupons futurs sont une estimation d'après l'échéancier actuel.";
-"strategy_row_bonds_format" = "Obligations : %d";
 "strategy_bullet_target" = "Date cible";
 "strategy_bullet_window_format" = "Tolérance : ±%d mois";
 "strategy_bullet_params_footer" = "La poche accepte les obligations arrivant à échéance dans la tolérance autour de la date cible.";
@@ -628,6 +634,7 @@
 "strategy_bucket_income" = "Obligations";
 "strategy_add_bond" = "Ajouter une obligation";
 "strategy_price_field" = "Prix d'achat (%@)";
+"strategy_price_fallback_warning" = "Le prix de marché n'a pas pu être chargé — la valeur nominale est utilisée à la place. Vérifiez le prix avant de vous fier au plan.";
 "strategy_picker_empty" = "Aucune obligation correspondante — ajustez les paramètres de la stratégie";
 "strategy_income_coverage" = "Couverture des mois";
 "strategy_income_coverage_footer" = "Les mois en surbrillance reçoivent des coupons des obligations sélectionnées. Les mois de coupons futurs sont une estimation.";
@@ -640,10 +647,7 @@
 "strategy_allocation_footer" = "Le budget de chaque poche se répartit à parts égales entre ses obligations ; les quantités sont arrondies à l'unité inférieure.";
 "strategy_apply_confirm_message" = "Les positions du portefeuille suivront la stratégie : les quantités correspondront à la répartition du budget.";
 "strategy_apply_empty_format" = "Note : %d poches vides. Leur part du budget reste non investie.";
-"strategy_delete_confirm_message" = "La stratégie sera supprimée. Le portefeuille reste inchangé.";
-"strategy_replace_title" = "Remplacer la stratégie ?";
-"strategy_replace_message" = "Un portefeuille suit une seule stratégie. L'actuelle sera supprimée — le portefeuille lui-même reste inchangé.";
-"strategy_replace_confirm" = "Remplacer";
+"strategy_delete_confirm_message" = "La stratégie sera supprimée, les positions restent. Le portefeuille redevient un portefeuille classique, gérable manuellement.";
 
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Analyse des trades futures";

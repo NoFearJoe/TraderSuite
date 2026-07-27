@@ -13,13 +13,24 @@ import Persistence
 @Observable
 public final class PortfolioListViewModel {
     private let store: PortfolioStore
+    /// For the rows' strategy-name subtitle; nil-tolerant so tests that don't
+    /// care about strategies can skip them.
+    private let ladderStore: LadderStore?
+    private let strategyStore: BondStrategyStore?
     public let exchange: ExchangeID
 
     public private(set) var portfolios: [BondPortfolioEntity] = []
     public var errorMessage: String?
 
-    public init(store: PortfolioStore, exchange: ExchangeID = .moex) {
+    public init(
+        store: PortfolioStore,
+        exchange: ExchangeID = .moex,
+        ladderStore: LadderStore? = nil,
+        strategyStore: BondStrategyStore? = nil
+    ) {
         self.store = store
+        self.ladderStore = ladderStore
+        self.strategyStore = strategyStore
         self.exchange = exchange
         // Positions used to live on BondEntity — move them into a default
         // portfolio once.
@@ -27,6 +38,9 @@ public final class PortfolioListViewModel {
             exchangeIDRaw: exchange.rawValue,
             defaultName: String(localized: "portfolio_default_name")
         )
+        // Pre-split portfolios that carry a strategy draft become
+        // strategy-managed, so the draft stays reachable.
+        _ = try? store.migrateStrategyManagedIfNeeded(exchangeIDRaw: exchange.rawValue)
         reload()
     }
 
@@ -39,14 +53,21 @@ public final class PortfolioListViewModel {
     }
 
     @discardableResult
-    public func create(name: String, now: Date = Date()) -> BondPortfolioEntity? {
+    public func create(
+        name: String,
+        isStrategyManaged: Bool = false,
+        now: Date = Date()
+    ) -> BondPortfolioEntity? {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let finalName = trimmed.isEmpty
             ? String(localized: "portfolio_default_name")
             : trimmed
         do {
             let portfolio = try store.createPortfolio(
-                name: finalName, exchangeIDRaw: exchange.rawValue, now: now
+                name: finalName,
+                exchangeIDRaw: exchange.rawValue,
+                isStrategyManaged: isStrategyManaged,
+                now: now
             )
             reload()
             return portfolio
@@ -95,6 +116,16 @@ public final class PortfolioListViewModel {
         (try? store.positions(in: portfolio.id).count) ?? 0
     }
 
+    /// The managing strategy's name for the row subtitle; nil for manual
+    /// portfolios (they have no strategy by construction).
+    public func strategyName(_ portfolio: BondPortfolioEntity) -> String? {
+        guard portfolio.isStrategyManaged else { return nil }
+        if let ladder = try? ladderStore?.ladder(forPortfolio: portfolio.id) {
+            return ladder.name
+        }
+        return (try? strategyStore?.strategies(forPortfolio: portfolio.id))?.first?.name
+    }
+
     /// Total invested (positions with a known price), for the row.
     public func totalCost(_ portfolio: BondPortfolioEntity) -> Decimal {
         let positions = (try? store.positions(in: portfolio.id)) ?? []
@@ -116,6 +147,11 @@ public final class BondPortfolioViewModel {
     private let registry: ExchangeRegistry
     public let portfolio: BondPortfolioEntity
     public let exchange: ExchangeID
+
+    /// A strategy-created portfolio changes only through its strategy: no
+    /// manual add/remove, read-only position fields, the strategy widgets
+    /// pinned on top.
+    public var isManaged: Bool { portfolio.isStrategyManaged }
 
     /// The portfolio's ladder, if built (one per portfolio).
     public private(set) var ladder: BondLadderEntity?
@@ -226,6 +262,19 @@ public final class BondPortfolioViewModel {
             try store.rename(portfolio, to: trimmed)
         } catch {
             errorMessage = String(localized: "error_save_portfolio")
+        }
+    }
+
+    /// Delete THIS portfolio (cascades to its positions and strategy drafts —
+    /// see `PortfolioStore.deletePortfolio`). The host pops the screen.
+    @discardableResult
+    public func deletePortfolio() -> Bool {
+        do {
+            try store.deletePortfolio(portfolio)
+            return true
+        } catch {
+            errorMessage = String(localized: "error_save_portfolio")
+            return false
         }
     }
 
@@ -375,9 +424,27 @@ public final class BondPortfolioViewModel {
 
     // MARK: Schedules
 
-    /// The calendar needs every position's schedule; fetch the missing ones.
+    /// A position's schedule needs (re)fetching when it was never cached — or
+    /// when the cache ran DRY: every cached payment is already in the past.
+    /// That happens to living bonds whose coupons are set in batches (offer
+    /// resets, floaters): ISS lists future coupons without values, so the
+    /// cached schedule ends at the reset date and, once that date passes, the
+    /// summary shows 0 while the bond still pays. A dry cache refetches at
+    /// most once a day (`flowsUpdatedAt`) so genuinely matured bonds don't
+    /// refetch on every open.
+    private func needsScheduleFetch(_ position: BondPositionEntity, now: Date) -> Bool {
+        guard let bond = cachedBond(position.symbol) else { return true }
+        let flows = bond.cashFlows()
+        if flows.isEmpty { return true }
+        guard !flows.contains(where: { $0.date > now }) else { return false }
+        guard let fetchedAt = bond.flowsUpdatedAt else { return true }
+        return now.timeIntervalSince(fetchedAt) > 24 * 3_600
+    }
+
+    /// The calendar needs every position's schedule; fetch the missing ones
+    /// (never cached, or cached but dry — see `needsScheduleFetch`).
     public func loadMissingSchedules(now: Date = Date()) async {
-        let missing = positions.filter { cachedBond($0.symbol)?.cashFlows().isEmpty ?? true }
+        let missing = positions.filter { needsScheduleFetch($0, now: now) }
         guard !missing.isEmpty else { return }
         guard let provider = await registry.bondProvider(for: exchange) else {
             errorMessage = String(localized: "error_bonds_unavailable")
@@ -480,5 +547,34 @@ public final class BondPortfolioViewModel {
     /// The soonest upcoming payment, for the summary row.
     public func nextPayment(now: Date = Date()) -> LadderPayment? {
         payments(now: now).first
+    }
+
+    /// Rough annual yield in percent: coupon payouts of the next 365 days
+    /// over the positions' cost basis (purchase price, else the cached face
+    /// value). Positions without a cached schedule or a price basis are
+    /// skipped from BOTH sides so the ratio stays consistent; nil when
+    /// nothing remains. An estimate by construction (floaters, partial
+    /// years, price drift) — the UI shows it with "≈".
+    public func approximateAnnualYieldPercent(now: Date = Date()) -> Decimal? {
+        let horizon = now.addingTimeInterval(365 * 86_400)
+        var income: Decimal = 0
+        var cost: Decimal = 0
+        for position in positions where position.quantity > 0 {
+            guard let bond = cachedBond(position.symbol) else { continue }
+            let flows = bond.cashFlows()
+            guard !flows.isEmpty else { continue }
+            let basis = position.purchasePricePerBond > 0
+                ? position.purchasePricePerBond
+                : bond.faceValue
+            guard basis > 0 else { continue }
+            let quantity = Decimal(position.quantity)
+            for flow in flows
+            where flow.kind == .coupon && flow.date > now && flow.date <= horizon {
+                income += flow.amount * quantity
+            }
+            cost += basis * quantity
+        }
+        guard cost > 0, income > 0 else { return nil }
+        return income / cost * 100
     }
 }

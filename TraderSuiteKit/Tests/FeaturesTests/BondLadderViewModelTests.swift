@@ -223,6 +223,21 @@ struct BondLadderViewModelTests {
         #expect(try portfolioStore.positions(in: portfolio.id).count == 1)
     }
 
+    @Test("Deleting the strategy converts a strategy-managed portfolio to manual")
+    func deleteStrategyConvertsManagedToManual() throws {
+        let managed = try portfolioStore.createPortfolio(
+            name: "По стратегии", exchangeIDRaw: "moex", isStrategyManaged: true
+        )
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: managed, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
+        ))
+        let editor = makeEditor(ladder)
+        #expect(editor.deleteStrategy())
+        #expect(managed.isStrategyManaged == false)
+    }
+
     @Test("A rung bond added via the picker gets a cache row for later")
     func addBondCreatesCache() throws {
         let ladder = try #require(LadderStrategy.createLadder(
@@ -237,6 +252,39 @@ struct BondLadderViewModelTests {
         let cache = try #require(try bondStore.bond(symbol: "NEW", exchangeIDRaw: "moex"))
         #expect(!cache.isFavorite)
         #expect(ladder.rungSymbols.contains("NEW"))
+        // No market price on the summary — the price falls back to the face
+        // and the row is MARKED so the editor shows the warning.
+        #expect(editor.bonds(inRung: 0).last?.priceString == "1000")
+        #expect(editor.bonds(inRung: 0).last?.isPriceFallback == true)
+        #expect(editor.hasFallbackPrices)
+
+        // Typing a price clears the stale warning.
+        editor.setPrice("980", bondIndex: 0, rungIndex: 0)
+        #expect(editor.bonds(inRung: 0).last?.isPriceFallback == nil)
+        #expect(!editor.hasFallbackPrices)
+    }
+
+    @Test("A picked bond pre-fills the CURRENT market price (plus НКД), not the face")
+    func addBondSeedsMarketPrice() throws {
+        let ladder = try #require(LadderStrategy.createLadder(
+            for: portfolio, termYears: 1, stepMonths: 6,
+            ladderStore: ladderStore, portfolioStore: portfolioStore,
+            bondStore: bondStore, now: now
+        ))
+        let editor = makeEditor(ladder)
+        let traded = BondSummary(
+            symbol: "TRD", isin: "TRD", displayName: "Торгуемая",
+            faceValue: 1000, currencyCode: "RUB", couponValue: d("35"),
+            couponPercent: d("7"), couponPeriodDays: 182, nextCouponDate: nil,
+            maturityDate: mskDay(2027, 1, 7), offerDate: nil, buybackPrice: nil,
+            accruedInterest: d("12.5"), listingLevel: 1, category: .government,
+            lastPricePercent: d("95.5")
+        )
+        editor.addBond(traded, toRung: 0)
+        // 1000 × 95.5 % + 12.5 НКД = 967.5; a real market price — no warning.
+        #expect(editor.bonds(inRung: 0).first?.priceString == "967.5")
+        #expect(editor.bonds(inRung: 0).first?.isPriceFallback == nil)
+        #expect(!editor.hasFallbackPrices)
     }
 
     // MARK: Picker window

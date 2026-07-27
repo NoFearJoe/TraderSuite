@@ -229,6 +229,16 @@ struct BondDetailViewModelTests {
         )?.quantity == 5)
     }
 
+    @Test("The card's portfolio picker offers only MANUAL portfolios")
+    func pickerExcludesManagedPortfolios() throws {
+        let manual = try portfolioStore.createPortfolio(name: "Ручной", exchangeIDRaw: "moex")
+        try portfolioStore.createPortfolio(
+            name: "По стратегии", exchangeIDRaw: "moex", isStrategyManaged: true
+        )
+        let model = try makeModel()
+        #expect(model.portfolios.map(\.id) == [manual.id])
+    }
+
     @Test("НКД falls back to the coupon-elapsed computation")
     func accruedFallback() async throws {
         let model = try makeModel(

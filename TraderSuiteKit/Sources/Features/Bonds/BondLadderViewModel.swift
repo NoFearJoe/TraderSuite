@@ -14,12 +14,37 @@ struct RungBond: Codable, Hashable {
     /// Dirty price per bond as a canonical string (the stored-Decimal round
     /// trip is lossy; strings are exact).
     var priceString: String
+    /// True when the market price failed to load and `priceString` was seeded
+    /// with the FACE VALUE instead — the editors mark such rows with a
+    /// warning. Cleared once the user types a price. Optional so payloads
+    /// saved before the field existed keep decoding (missing key -> nil).
+    var isPriceFallback: Bool? = nil
 
     var price: Decimal? { Decimal(string: priceString) }
 }
 
 /// The feature-owned shape of `BondLadderEntity.rungsJSON`: bonds per rung.
 typealias LadderRungs = [[RungBond]]
+
+extension BondSummary {
+    /// The CURRENT market price a strategy pre-fills for a bond picked from
+    /// the market (percent of face -> money, plus the published НКД — what a
+    /// buyer actually pays); nil when the price didn't load / the bond
+    /// hasn't traded — the caller falls back to the face value and MARKS the
+    /// row (`RungBond.isPriceFallback`).
+    var strategyMarketPrice: Decimal? {
+        guard let percent = lastPricePercent, percent > 0 else { return nil }
+        return faceValue * percent / 100 + (accruedInterest ?? 0)
+    }
+
+    /// The rung/bucket seed for a picked bond, fallback-marked.
+    var strategySeedBondPrice: (priceString: String, isFallback: Bool) {
+        if let market = strategyMarketPrice {
+            return (NSDecimalNumber(decimal: market).stringValue, false)
+        }
+        return (NSDecimalNumber(decimal: faceValue).stringValue, true)
+    }
+}
 
 extension BondLadderEntity {
     /// Decoded rung payload, padded/trimmed to the grid size.
@@ -231,11 +256,13 @@ public final class LadderEditorViewModel {
     public func addBond(_ summary: BondSummary, toRung index: Int) {
         guard rungs.indices.contains(index) else { return }
         guard !rungs[index].contains(where: { $0.symbol == summary.symbol }) else { return }
+        let seed = summary.strategySeedBondPrice
         rungs[index].append(RungBond(
             symbol: summary.symbol,
             displayName: summary.displayName,
             maturityDate: summary.maturityDate,
-            priceString: NSDecimalNumber(decimal: summary.faceValue).stringValue
+            priceString: seed.priceString,
+            isPriceFallback: seed.isFallback ? true : nil
         ))
         // The cache row makes the bond's schedule fetchable once the ladder
         // is applied (holding-only: NOT a favorite).
@@ -276,7 +303,15 @@ public final class LadderEditorViewModel {
         guard rungs.indices.contains(rungIndex),
               rungs[rungIndex].indices.contains(bondIndex) else { return }
         rungs[rungIndex][bondIndex].priceString = text
+        // The user typed their own price — the fallback warning is stale.
+        rungs[rungIndex][bondIndex].isPriceFallback = nil
         persist()
+    }
+
+    /// True when any seated bond still carries the face-value fallback price
+    /// (market price failed to load) — the rungs section shows a warning.
+    public var hasFallbackPrices: Bool {
+        rungs.contains { $0.contains { $0.isPriceFallback == true } }
     }
 
     /// "Сбросить состояние": re-seed the rungs from the portfolio's CURRENT
@@ -344,12 +379,18 @@ public final class LadderEditorViewModel {
         }
     }
 
-    /// Remove the strategy from the portfolio (the portfolio itself is
-    /// untouched — the ladder is only a draft).
+    /// Remove the strategy. The positions stay; a strategy-managed portfolio
+    /// converts to manual — without its strategy it would have no way to
+    /// change its positions.
     @discardableResult
     public func deleteStrategy() -> Bool {
         do {
             try store.delete(ladder)
+            if let portfolioID = ladder.portfolioID,
+               let portfolio = try? portfolioStore.portfolio(id: portfolioID),
+               portfolio.isStrategyManaged {
+                try? portfolioStore.setStrategyManaged(portfolio, false)
+            }
             return true
         } catch {
             errorMessage = String(localized: "error_save_ladder")

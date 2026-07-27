@@ -670,8 +670,11 @@ enum ScreenshotSeed {
     /// renders offline from them) and a built bullet strategy pinned on top.
     private static func seedBonds(_ env: AppEnvironment, market: DemoBondMarket) {
         let exRaw = market.exchangeID.rawValue
+        // Strategy-managed: the seeded bullet strategy is the portfolio's
+        // management surface (the pinned cell the screenshot shows).
         let portfolio = try! env.portfolios.createPortfolio(
-            name: String(localized: "demo_portfolio_name"), exchangeIDRaw: exRaw
+            name: String(localized: "demo_portfolio_name"), exchangeIDRaw: exRaw,
+            isStrategyManaged: true
         )
         for bond in market.bonds {
             let entity = try! env.bonds.add(

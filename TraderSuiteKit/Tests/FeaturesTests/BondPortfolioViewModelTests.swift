@@ -68,6 +68,32 @@ struct PortfolioListViewModelTests {
         #expect(model.portfolios.count == 3)
     }
 
+    @Test("Rows surface the managing strategy's name; manual portfolios stay bare")
+    func strategyNameForRows() throws {
+        let ladderStore = LadderStore(context: container.mainContext)
+        let strategyStore = BondStrategyStore(context: container.mainContext)
+        let model = PortfolioListViewModel(
+            store: store, ladderStore: ladderStore, strategyStore: strategyStore
+        )
+
+        let manual = try #require(model.create(name: "Ручной"))
+        #expect(model.strategyName(manual) == nil)
+
+        let withBucket = try #require(model.create(name: "Пуля-портфель", isStrategyManaged: true))
+        try strategyStore.create(
+            exchangeIDRaw: "moex", portfolioID: withBucket.id,
+            kindRaw: "bullet", name: "Пуля"
+        )
+        #expect(model.strategyName(withBucket) == "Пуля")
+
+        let withLadder = try #require(model.create(name: "Лестничный", isStrategyManaged: true))
+        try ladderStore.create(
+            exchangeIDRaw: "moex", portfolioID: withLadder.id,
+            name: "Лестница: 5 лет", startDate: now, stepMonths: 6, rungCount: 10
+        )
+        #expect(model.strategyName(withLadder) == "Лестница: 5 лет")
+    }
+
     @Test("Init migrates legacy holdings into a default portfolio")
     func migrationOnInit() throws {
         let context = container.mainContext
@@ -255,6 +281,55 @@ struct BondPortfolioViewModelTests {
         #expect(next.amount == 100)
     }
 
+    @Test("Annual yield = next-year coupons over the cost basis; positions without data are skipped")
+    func annualYield() throws {
+        // 10 bonds @ 900: two coupons of 35 land within a year (the third is
+        // past the horizon, the principal is a capital return, not income).
+        try addCachedBond(symbol: "A", name: "А", flows: [
+            BondCashFlow(date: mskDay(2026, 10, 1), amount: d("35"), kind: .coupon),
+            BondCashFlow(date: mskDay(2027, 4, 1), amount: d("35"), kind: .coupon),
+            BondCashFlow(date: mskDay(2027, 10, 1), amount: d("35"), kind: .coupon),
+            BondCashFlow(date: mskDay(2028, 8, 10), amount: d("1000"), kind: .principal),
+        ])
+        try addPosition(symbol: "A", name: "А", quantity: 10, price: d("900"))
+        // No cached schedule — skipped from BOTH sides of the ratio.
+        try addCachedBond(symbol: "B", name: "Б")
+        try addPosition(symbol: "B", name: "Б", quantity: 100, price: d("500"))
+
+        let model = makeModel()
+        // (35 + 35) × 10 / (900 × 10) × 100 = 7.77…%
+        let yield = try #require(model.approximateAnnualYieldPercent(now: now))
+        #expect(yield > d("7.77") && yield < d("7.78"))
+    }
+
+    @Test("Annual yield falls back to the face value when no purchase price is set")
+    func annualYieldFaceFallback() throws {
+        try addCachedBond(symbol: "A", name: "А", flows: [
+            BondCashFlow(date: mskDay(2026, 10, 1), amount: d("40"), kind: .coupon),
+        ])
+        try addPosition(symbol: "A", name: "А", quantity: 5)   // face 1000
+        let model = makeModel()
+        // 40 × 5 / (1000 × 5) × 100 = 4 %
+        #expect(model.approximateAnnualYieldPercent(now: now) == d("4"))
+    }
+
+    @Test("The detail screen's delete removes the portfolio with its positions and strategy")
+    func deleteFromDetail() throws {
+        try addCachedBond(symbol: "A", name: "А")
+        try addPosition(symbol: "A", name: "А", quantity: 3)
+        let strategyStore = BondStrategyStore(context: container.mainContext)
+        try strategyStore.create(
+            exchangeIDRaw: "moex", portfolioID: portfolio.id,
+            kindRaw: "bullet", name: "Пуля"
+        )
+
+        let model = makeModel()
+        #expect(model.deletePortfolio())
+        #expect(try store.portfolios(forExchange: "moex").isEmpty)
+        #expect(try store.allPositions(forExchange: "moex").isEmpty)
+        #expect(try strategyStore.all(forExchange: "moex").isEmpty)
+    }
+
     @Test("Rename trims and ignores blank input")
     func rename() throws {
         let model = makeModel()
@@ -276,6 +351,48 @@ struct BondPortfolioViewModelTests {
 
         #expect(try bondStore.bond(symbol: "A", exchangeIDRaw: "moex")?.cashFlows() == flows)
         #expect(model.totalIncome(now: now) == 90)
+    }
+
+    @Test("A DRY cache (only past payments) refetches — coupon-reset bonds truncate at the offer")
+    func dryCacheRefetches() async throws {
+        // Cached long ago, ends before `now` — the coupon-reset truncation.
+        let bond = try addCachedBond(symbol: "A", name: "Бонд А")
+        try bondStore.saveCashFlows(
+            bond,
+            flows: [BondCashFlow(date: mskDay(2026, 6, 1), amount: 30, kind: .coupon)],
+            updatedAt: mskDay(2026, 2, 1)
+        )
+        try addPosition(symbol: "A", name: "Бонд А", quantity: 2)
+        // The exchange now knows the post-reset payments.
+        let fresh = [
+            BondCashFlow(date: mskDay(2026, 6, 1), amount: 30, kind: .coupon),
+            BondCashFlow(date: mskDay(2026, 12, 1), amount: 45, kind: .coupon),
+        ]
+        let registry = ExchangeRegistry(adapters: [FakeBondAdapter(flowsBySymbol: ["A": fresh])])
+
+        let model = makeModel(registry: registry)
+        #expect(model.totalIncome(now: now) == 0)          // the reported bug
+        await model.loadMissingSchedules(now: now)
+        #expect(model.totalIncome(now: now) == 90)         // 45 × 2, future only
+    }
+
+    @Test("A dry cache fetched within the last day is left alone (matured bonds)")
+    func dryCacheThrottled() async throws {
+        let bond = try addCachedBond(symbol: "A", name: "Бонд А")
+        try bondStore.saveCashFlows(
+            bond,
+            flows: [BondCashFlow(date: mskDay(2026, 6, 1), amount: 30, kind: .coupon)],
+            updatedAt: now                                  // just refetched
+        )
+        try addPosition(symbol: "A", name: "Бонд А", quantity: 2)
+        let registry = ExchangeRegistry(adapters: [FakeBondAdapter(flowsBySymbol: [
+            "A": [BondCashFlow(date: mskDay(2026, 12, 1), amount: 45, kind: .coupon)],
+        ])])
+
+        let model = makeModel(registry: registry)
+        await model.loadMissingSchedules(now: now)
+        // Not refetched: the fresh-but-dry cache means the bond has matured.
+        #expect(model.totalIncome(now: now) == 0)
     }
 
     // MARK: Month grid & compact amounts (presentation math)

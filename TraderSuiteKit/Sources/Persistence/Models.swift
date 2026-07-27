@@ -363,17 +363,25 @@ public final class BondPortfolioEntity {
     public var id: UUID = UUID()
     public var exchangeIDRaw: String = ""
     public var name: String = ""
+    /// True for a portfolio created "по стратегии" (2026-07-25): its positions
+    /// change ONLY through the strategy's apply — manual add/remove/edit is
+    /// off. The default keeps pre-split rows manual; portfolios that already
+    /// carried a strategy draft are flipped once by
+    /// `PortfolioStore.migrateStrategyManagedIfNeeded`.
+    public var isStrategyManaged: Bool = false
     public var createdAt: Date = Date()
 
     public init(
         id: UUID = UUID(),
         exchangeIDRaw: String = "",
         name: String = "",
+        isStrategyManaged: Bool = false,
         createdAt: Date = Date()
     ) {
         self.id = id
         self.exchangeIDRaw = exchangeIDRaw
         self.name = name
+        self.isStrategyManaged = isStrategyManaged
         self.createdAt = createdAt
     }
 }

@@ -10,10 +10,14 @@ private enum PortfolioTool: String, Hashable {
     case calendar
 }
 
-/// One portfolio: summary, the payment-calendar and strategies tools, the
-/// ladder cell (when built) and the positions (quantity + purchase price).
+/// One portfolio: summary, the payment-calendar tool and the positions.
+/// Two kinds (2026-07-25): a MANUAL portfolio edits its positions directly
+/// ("+", swipe-delete, quantity/price fields); a STRATEGY-CREATED one pins
+/// its strategy widgets on top and changes ONLY through the strategy's
+/// apply — the positions render read-only. Both kinds rename and duplicate.
 struct BondPortfolioDetailView: View {
     @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
     let portfolio: BondPortfolioEntity
     @State private var model: BondPortfolioViewModel?
     @State private var showAddBond = false
@@ -24,6 +28,7 @@ struct BondPortfolioDetailView: View {
     @State private var renameText = ""
     /// Name of the freshly made copy, for the confirmation alert.
     @State private var duplicatedName: String?
+    @State private var confirmDelete = false
     @State private var showPaywall = false
 
     var body: some View {
@@ -68,15 +73,37 @@ struct BondPortfolioDetailView: View {
                 }
                 .accessibilityIdentifier("portfolio.duplicate")
             }
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    showAddBond = true
+            ToolbarItem(placement: .secondaryAction) {
+                Button(role: .destructive) {
+                    confirmDelete = true
                 } label: {
-                    Image(systemName: "plus")
+                    Label("portfolio_delete", systemImage: "trash")
                 }
-                .accessibilityLabel(Text("portfolio_add_title"))
-                .accessibilityIdentifier("portfolio.add")
+                .accessibilityIdentifier("portfolio.delete")
             }
+            // Bonds are added/removed manually only in a manual portfolio —
+            // a strategy-created one changes through its strategy.
+            if !portfolio.isStrategyManaged {
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        showAddBond = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(Text("portfolio_add_title"))
+                    .accessibilityIdentifier("portfolio.add")
+                }
+            }
+        }
+        .alert(Text("portfolio_delete_confirm_title"), isPresented: $confirmDelete) {
+            Button(String(localized: "portfolio_delete"), role: .destructive) {
+                if model?.deletePortfolio() == true {
+                    dismiss()
+                }
+            }
+            Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
+        } message: {
+            Text("portfolio_delete_confirm_message")
         }
         .alert(Text("portfolios_rename"), isPresented: $showRenameAlert) {
             TextField(String(localized: "portfolios_name_placeholder"), text: $renameText)
@@ -149,12 +176,11 @@ private struct PortfolioContent: View {
     @State private var presentedTool: PortfolioTool?
     @State private var presentedLadder: BondLadderEntity?
     @State private var presentedStrategy: BondStrategyEntity?
-    @State private var showStrategies = false
     @State private var showStrategiesPaywall = false
 
     var body: some View {
         Group {
-            if model.positions.isEmpty {
+            if model.positions.isEmpty && !model.isManaged {
                 ContentUnavailableView {
                     Label(String(localized: "portfolio_empty_title"), systemImage: "chart.pie")
                 } description: {
@@ -165,12 +191,18 @@ private struct PortfolioContent: View {
                     if let error = model.errorMessage {
                         Section { Text(error).foregroundStyle(.red).font(.footnote) }
                     }
-                    if model.ladder != nil || !model.strategies.isEmpty {
+                    // The strategy widgets — the ONLY way a strategy-created
+                    // portfolio changes its positions.
+                    if model.isManaged {
                         strategiesSection
                     }
-                    summarySection
-                    toolButtons
-                    holdingsSection
+                    if model.positions.isEmpty {
+                        managedEmptyHintSection
+                    } else {
+                        summarySection
+                        toolButtons
+                        holdingsSection
+                    }
                 }
                 .dismissKeyboardOnTap()
                 #if os(macOS)
@@ -192,20 +224,24 @@ private struct PortfolioContent: View {
         .navigationDestination(item: $presentedStrategy) { strategy in
             BondStrategyEditorView(entity: strategy)
         }
-        .sheet(isPresented: $showStrategies) {
-            StrategyPickerView(
-                model: model,
-                onOpen: { ladder in presentedLadder = ladder },
-                onOpenStrategy: { strategy in presentedStrategy = strategy }
-            )
-        }
         .sheet(isPresented: $showStrategiesPaywall) {
             SubscriptionView()
                 .onAppear {
                     env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
                 }
         }
-        .onAppear { model.reload() }
+        .onAppear {
+            model.reload()
+            // A strategy apply adds positions whose bonds were picked inside
+            // the editor (cache rows without schedules) — fetch on return, or
+            // the summary shows 0 until the screen is recreated. No-op when
+            // nothing is missing.
+            Task { await model.loadMissingSchedules() }
+        }
+        .refreshable {
+            model.reload()
+            await model.loadMissingSchedules()
+        }
     }
 
     /// Strategies are subscription-only. The check runs INSIDE the actions:
@@ -241,15 +277,13 @@ private struct PortfolioContent: View {
                 strategyCell(
                     icon: strategy.kind?.icon ?? "square.stack.3d.up",
                     title: strategy.name,
-                    subtitle: String(
-                        format: String(localized: "strategy_row_bonds_format"),
-                        strategy.bucketSymbols.count
-                    ),
                     identifier: "portfolio.strategyCell.\(strategy.kindRaw)"
                 ) {
                     presentedStrategy = strategy
                 }
             }
+        } header: {
+            Text("portfolio_section_strategy")
         }
     }
 
@@ -257,7 +291,7 @@ private struct PortfolioContent: View {
     private func strategyCell(
         icon: String,
         title: String,
-        subtitle: String,
+        subtitle: String? = nil,
         identifier: String,
         open: @escaping () -> Void
     ) -> some View {
@@ -271,9 +305,11 @@ private struct PortfolioContent: View {
                     .frame(width: 24)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                    Text(subtitle)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 if !env.subscriptions.isSubscribed {
@@ -289,6 +325,16 @@ private struct PortfolioContent: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// A strategy-created portfolio starts with no positions — tell the user
+    /// where they will come from.
+    private var managedEmptyHintSection: some View {
+        Section {
+            Text("portfolio_managed_empty_hint")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     /// Standalone actions under the summary — buttons, not list cells.
     private var toolButtons: some View {
         Section {
@@ -298,15 +344,6 @@ private struct PortfolioContent: View {
                     icon: "calendar",
                     identifier: "portfolio.calendar"
                 ) { presentedTool = .calendar }
-                toolButton(
-                    "portfolio_strategies_button",
-                    icon: "square.stack.3d.up",
-                    identifier: "portfolio.strategies",
-                    showsProBadge: !env.subscriptions.isSubscribed
-                ) {
-                    guard requireStrategiesSubscription() else { return }
-                    showStrategies = true
-                }
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
@@ -345,17 +382,28 @@ private struct PortfolioContent: View {
 
     private var holdingsSection: some View {
         Section {
-            ForEach(model.positions, id: \.symbol) { position in
-                holdingRow(position)
-            }
-            .onDelete { offsets in
-                let items = model.positions
-                for index in offsets where items.indices.contains(index) {
-                    model.removePosition(items[index])
+            if model.isManaged {
+                // Read-only: the strategy's apply is the only mutation path.
+                ForEach(model.positions, id: \.symbol) { position in
+                    holdingRow(position)
+                }
+            } else {
+                ForEach(model.positions, id: \.symbol) { position in
+                    holdingRow(position)
+                }
+                .onDelete { offsets in
+                    let items = model.positions
+                    for index in offsets where items.indices.contains(index) {
+                        model.removePosition(items[index])
+                    }
                 }
             }
         } header: {
             Text("portfolio_section_holdings")
+        } footer: {
+            if model.isManaged {
+                Text("portfolio_managed_holdings_footer")
+            }
         }
     }
 
@@ -388,34 +436,48 @@ private struct PortfolioContent: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            VStack(alignment: .trailing, spacing: 4) {
-                HStack(spacing: 4) {
-                    TextField(
-                        String(localized: "portfolio_quantity_placeholder"),
-                        text: quantityBinding(position.symbol)
-                    )
-                    .multilineTextAlignment(.trailing)
-                    #if os(iOS)
-                    .keyboardType(.numberPad)
-                    #endif
-                    .accessibilityIdentifier("portfolio.quantity.\(position.symbol)")
-                    Text("portfolio_pieces_suffix").foregroundStyle(.secondary)
+            if model.isManaged {
+                // Read-only readout — quantities/prices come from the strategy.
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("\(position.quantity) \(String(localized: "portfolio_pieces_suffix"))")
+                    if position.purchasePricePerBond > 0 {
+                        Text(
+                            "\(formatDecimal(position.purchasePricePerBond)) \(model.exchange.currencyCode)"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
                 }
-                HStack(spacing: 4) {
-                    TextField(
-                        String(localized: "portfolio_price_placeholder"),
-                        text: priceBinding(position.symbol)
-                    )
-                    .multilineTextAlignment(.trailing)
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
-                    .accessibilityIdentifier("portfolio.price.\(position.symbol)")
-                    Text(model.exchange.currencyCode).foregroundStyle(.secondary)
+            } else {
+                VStack(alignment: .trailing, spacing: 4) {
+                    HStack(spacing: 4) {
+                        TextField(
+                            String(localized: "portfolio_quantity_placeholder"),
+                            text: quantityBinding(position.symbol)
+                        )
+                        .multilineTextAlignment(.trailing)
+                        #if os(iOS)
+                        .keyboardType(.numberPad)
+                        #endif
+                        .accessibilityIdentifier("portfolio.quantity.\(position.symbol)")
+                        Text("portfolio_pieces_suffix").foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: 4) {
+                        TextField(
+                            String(localized: "portfolio_price_placeholder"),
+                            text: priceBinding(position.symbol)
+                        )
+                        .multilineTextAlignment(.trailing)
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                        .accessibilityIdentifier("portfolio.price.\(position.symbol)")
+                        Text(model.exchange.currencyCode).foregroundStyle(.secondary)
+                    }
+                    .font(.footnote)
                 }
-                .font(.footnote)
+                .frame(maxWidth: 140)
             }
-            .frame(maxWidth: 140)
         }
     }
 
@@ -468,6 +530,13 @@ private struct PortfolioContent: View {
                 String(localized: "portfolio_total_income"),
                 (model.totalIncomeIsEstimated() ? "≈ " : "") + money(model.totalIncome())
             )
+            // Rough by construction — always shown with "≈".
+            if let annualYield = model.approximateAnnualYieldPercent() {
+                ResultRow(
+                    String(localized: "portfolio_annual_yield"),
+                    "≈ \(formatDecimal(annualYield)) %"
+                )
+            }
             let totalCost = model.totalCost()
             if totalCost > 0 {
                 ResultRow(String(localized: "portfolio_total_cost"), money(totalCost))
@@ -479,227 +548,6 @@ private struct PortfolioContent: View {
         formatMoney(amount, currencyCode: model.exchange.currencyCode)
     }
 }
-
-// MARK: - Strategies
-
-/// The strategies popup: each strategy = a short description + an info
-/// button; picking one builds it FROM THE PORTFOLIO's bonds. Only the ladder
-/// exists so far; barbell/bullet will join this list.
-private struct StrategyPickerView: View {
-    @Environment(AppEnvironment.self) private var env
-    @Environment(\.dismiss) private var dismiss
-    let model: BondPortfolioViewModel
-    /// Called with the (existing or freshly built) ladder to open its editor.
-    let onOpen: (BondLadderEntity) -> Void
-    /// Called with the (existing or freshly built) bucket strategy to open
-    /// its editor.
-    let onOpenStrategy: (BondStrategyEntity) -> Void
-
-    @State private var showInfo = false
-    @State private var infoKind: BondStrategyKind?
-    @State private var showSetup = false
-    /// A DIFFERENT strategy already exists — creating this kind replaces it
-    /// (one strategy per portfolio), so ask first. nil kind = the ladder.
-    @State private var pendingReplace: PendingReplace?
-
-    private struct PendingReplace: Identifiable {
-        let kind: BondStrategyKind?
-        var id: String { kind?.rawValue ?? "ladder" }
-    }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    strategyRow(
-                        titleKey: "strategy_ladder_title",
-                        subtitleKey: model.ladder == nil
-                            ? "strategy_ladder_subtitle"
-                            : "strategy_ladder_exists",
-                        identifier: "strategies.ladder",
-                        onTap: {
-                            if let existing = model.ladder {
-                                dismiss()
-                                onOpen(existing)
-                            } else if model.strategies.isEmpty {
-                                showSetup = true
-                            } else {
-                                pendingReplace = PendingReplace(kind: nil)
-                            }
-                        },
-                        onInfo: { showInfo = true }
-                    )
-                    ForEach(BondStrategyKind.allCases, id: \.rawValue) { kind in
-                        strategyRow(
-                            titleKey: LocalizedStringKey(String(localized: kind.titleKey)),
-                            subtitleKey: model.strategy(of: kind) == nil
-                                ? subtitleKey(for: kind)
-                                : "strategy_ladder_exists",
-                            identifier: "strategies.\(kind.rawValue)",
-                            onTap: { openOrCreate(kind) },
-                            onInfo: { infoKind = kind }
-                        )
-                    }
-                } header: {
-                    // A header, not a list row: rows clip long text at the
-                    // card's rounded corners.
-                    Text("strategies_intro")
-                        .font(.footnote)
-                        // The explicit color: the header's own environment can
-                        // override the hierarchical `.secondary` style.
-                        .foregroundStyle(Color.secondary)
-                        .textCase(nil)
-                        .padding(.bottom, 8)
-                } footer: {
-                    Text("strategies_footer")
-                }
-            }
-            .navigationTitle(Text("strategies_title"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "action_done")) { dismiss() }
-                }
-            }
-            .sheet(isPresented: $showInfo) {
-                LadderStrategyInfoView()
-            }
-            .sheet(item: $infoKind) { kind in
-                BondStrategyInfoView(kind: kind)
-            }
-            .alert(
-                Text("strategy_replace_title"),
-                isPresented: Binding(
-                    get: { pendingReplace != nil },
-                    set: { if !$0 { pendingReplace = nil } }
-                ),
-                presenting: pendingReplace
-            ) { pending in
-                Button(String(localized: "strategy_replace_confirm"), role: .destructive) {
-                    if let kind = pending.kind {
-                        createAndOpen(kind)
-                    } else {
-                        removeExistingStrategies()
-                        showSetup = true
-                    }
-                }
-                Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
-            } message: { _ in
-                Text("strategy_replace_message")
-            }
-            .navigationDestination(isPresented: $showSetup) {
-                LadderSetupView { termYears, stepMonths in
-                    // One strategy per portfolio — drop bucket drafts that
-                    // may have appeared while the setup was open.
-                    removeExistingStrategies()
-                    if let created = LadderStrategy.createLadder(
-                        for: model.portfolio,
-                        termYears: termYears,
-                        stepMonths: stepMonths,
-                        ladderStore: env.ladders,
-                        portfolioStore: env.portfolios,
-                        bondStore: env.bonds
-                    ) {
-                        dismiss()
-                        onOpen(created)
-                    }
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 420, minHeight: 360)
-        #endif
-    }
-
-    /// One strategy: the identity area opens/creates it, the trailing button
-    /// shows its description (borderless, so both taps land — the row gotcha).
-    private func strategyRow(
-        titleKey: LocalizedStringKey,
-        subtitleKey: LocalizedStringKey,
-        identifier: String,
-        onTap: @escaping () -> Void,
-        onInfo: @escaping () -> Void
-    ) -> some View {
-        HStack(spacing: 12) {
-            Button(action: onTap) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(titleKey).font(.body)
-                    Text(subtitleKey)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(identifier)
-
-            Button(action: onInfo) {
-                Image(systemName: "info.circle")
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel(Text("ladder_info_title"))
-            .accessibilityIdentifier("\(identifier)Info")
-        }
-    }
-
-    private func subtitleKey(for kind: BondStrategyKind) -> LocalizedStringKey {
-        switch kind {
-        case .bullet:  "strategy_bullet_subtitle"
-        case .barbell: "strategy_barbell_subtitle"
-        case .income:  "strategy_income_subtitle"
-        }
-    }
-
-    /// A bucket strategy opens if it exists. Otherwise it is created seeded
-    /// from the portfolio (no setup step — its parameters live in the
-    /// editor); a portfolio follows ONE strategy, so an existing different
-    /// one asks to be replaced first.
-    private func openOrCreate(_ kind: BondStrategyKind) {
-        if let existing = model.strategy(of: kind) {
-            dismiss()
-            onOpenStrategy(existing)
-        } else if model.ladder != nil || !model.strategies.isEmpty {
-            pendingReplace = PendingReplace(kind: kind)
-        } else {
-            createAndOpen(kind)
-        }
-    }
-
-    private func createAndOpen(_ kind: BondStrategyKind) {
-        removeExistingStrategies()
-        if let created = BondBucketStrategyFactory.create(
-            kind: kind,
-            for: model.portfolio,
-            strategyStore: env.bondStrategies,
-            portfolioStore: env.portfolios,
-            bondStore: env.bonds
-        ) {
-            model.reload()
-            dismiss()
-            onOpenStrategy(created)
-        }
-    }
-
-    /// One strategy per portfolio: drop every existing draft (the ladder and
-    /// the bucket strategies). The portfolio's positions are untouched.
-    private func removeExistingStrategies() {
-        for strategy in model.strategies {
-            try? env.bondStrategies.delete(strategy)
-        }
-        if let ladder = model.ladder {
-            try? env.ladders.delete(ladder)
-        }
-        model.reload()
-    }
-}
-
-extension BondStrategyKind: Identifiable {
-    var id: String { rawValue }
-}
-
 // MARK: - Add-bond screen
 
 /// The "+" screen: its own search over the exchange's bonds. Tapping a row
@@ -893,6 +741,12 @@ struct PortfolioCalendarView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .trackScreen(.bondCalendar)
+        // The calendar renders from cached schedules — bonds added just
+        // before opening it may not have theirs yet (the add-sheet's fetch is
+        // in flight or failed), so the screen ensures them itself; a no-op
+        // when everything is cached. Pull-to-refresh is the manual retry.
+        .task { await model.loadMissingSchedules() }
+        .refreshable { await model.loadMissingSchedules() }
     }
 
     @ViewBuilder

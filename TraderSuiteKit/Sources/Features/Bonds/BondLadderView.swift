@@ -28,7 +28,7 @@ struct LadderEditorView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(ladder.name)
+        .navigationTitle(Text("strategy_editor_title"))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -155,7 +155,16 @@ struct LadderEditorView: View {
         } header: {
             Text("ladder_section_rungs")
         } footer: {
-            Text("ladder_rungs_footer")
+            VStack(alignment: .leading, spacing: 4) {
+                Text("ladder_rungs_footer")
+                if model.hasFallbackPrices {
+                    Label(
+                        String(localized: "strategy_price_fallback_warning"),
+                        systemImage: "exclamationmark.triangle.fill"
+                    )
+                    .foregroundStyle(.orange)
+                }
+            }
         }
     }
 
@@ -219,6 +228,12 @@ struct LadderEditorView: View {
                 }
             }
             Spacer()
+            if bond.isPriceFallback == true {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .font(.subheadline)
+                    .accessibilityLabel(Text("strategy_price_fallback_warning"))
+            }
             TextField(
                 String(localized: "portfolio_price_placeholder"),
                 text: Binding(

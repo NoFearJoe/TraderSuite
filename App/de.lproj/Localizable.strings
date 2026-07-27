@@ -482,6 +482,8 @@
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "Stück";
 "portfolio_section_summary" = "Übersicht";
+"portfolio_section_strategy" = "Strategie";
+"portfolio_annual_yield" = "Jahresrendite";
 "portfolio_next_payment" = "Nächste Zahlung";
 "portfolio_total_income" = "Ausstehende Zahlungen";
 "portfolio_loading" = "Zahlungspläne werden geladen…";
@@ -557,6 +559,11 @@
 "portfolios_empty_title" = "Keine Portfolios";
 "portfolios_empty_description" = "Das Portfolio ist hier das zentrale Werkzeug. Füge deine Anleihen hinzu, um Zahlungskalender und Wert zu sehen. Oder stelle ein künftiges Portfolio im Voraus zusammen — von Hand oder mit einer Strategie.";
 "portfolios_create_title" = "Neues Portfolio";
+"portfolios_create_manual" = "Manuell erstellen";
+"portfolios_create_by_strategy" = "Nach Strategie erstellen";
+"portfolio_create_strategy_intro" = "Eine Strategie ist eine Regel für die Verteilung des Budgets auf Anleihen. Ein nach Strategie erstelltes Portfolio änderst du nur über die Strategie: Parameter und Budget festlegen, dann das Ergebnis anwenden.";
+"portfolio_managed_empty_hint" = "Dieses Portfolio wird über seine Strategie verwaltet. Öffne sie, wähle Anleihen aus, lege das Budget fest und tippe auf „Auf Portfolio anwenden“ — die Positionen erscheinen hier.";
+"portfolio_managed_holdings_footer" = "Die Zusammensetzung ändert sich nur über die Strategie.";
 "portfolios_name_placeholder" = "Name";
 "portfolios_positions_format" = "Positionen: %d";
 "portfolio_default_name" = "Mein Portfolio";
@@ -574,12 +581,9 @@
 "bonds_segment_favorites" = "Favoriten";
 
 /* Strategies */
-"portfolio_strategies_button" = "Strategien";
 "strategies_title" = "Strategien";
-"strategies_footer" = "Eine Strategie wird aus den Anleihen dieses Portfolios aufgebaut und verändert es erst, wenn du das Ergebnis anwendest.";
 "strategy_ladder_title" = "Anleihen-Leiter";
 "strategy_ladder_subtitle" = "Das Budget wird auf Stufen mit gestaffelten Fälligkeiten verteilt";
-"strategy_ladder_exists" = "Bereits im Portfolio — öffnen";
 
 /* Ladder draft actions */
 "ladder_reset" = "Auf Portfolio zurücksetzen";
@@ -589,12 +593,15 @@
 "ladder_actions_footer" = "Änderungen an der Leiter berühren das Portfolio erst, wenn du sie anwendest. \"Auf Portfolio zurücksetzen\" baut die Leiter aus dem aktuellen Portfolio neu auf.";
 "ladder_unassigned_section" = "Außerhalb der Stufen";
 "ladder_unassigned_footer" = "Diese Portfolio-Anleihen passen auf keine Stufe und sind nicht Teil der Leiter.";
-"strategies_intro" = "Eine Strategie ist eine Regel für die Verteilung des Budgets auf Anleihen: welche Fälligkeiten in welchen Anteilen gekauft werden. Eine gewählte Strategie erstellt einen Plan aus den Anleihen dieses Portfolios; das Portfolio ändert sich erst, wenn du das Ergebnis anwendest.";
 "portfolios_duplicate" = "Duplizieren";
 "portfolios_copy_name" = "%@ (Kopie)";
 "portfolios_duplicated_title" = "Kopie erstellt";
 "portfolios_duplicated_message" = "„%@“ ist jetzt in der Portfolioliste.";
 "portfolios_rename" = "Umbenennen";
+"portfolio_delete" = "Portfolio löschen";
+"portfolio_delete_confirm_title" = "Portfolio löschen?";
+"portfolio_delete_confirm_message" = "Das Portfolio wird zusammen mit seinen Positionen und der Strategie gelöscht.";
+"strategy_editor_title" = "Strategieeinstellungen";
 "portfolios_duplicate_message" = "Eine Kopie von „%@“ mit allen Positionen.";
 "ladder_apply_keep" = "Anwenden, Rest behalten";
 "ladder_apply_remove" = "Anwenden und Rest entfernen";
@@ -602,7 +609,7 @@
 "ladder_apply_empty_format" = "Achtung: %d leere Stufen. Ihr Budgetanteil bleibt uninvestiert.";
 "ladder_delete" = "Strategie löschen";
 "ladder_delete_confirm_title" = "Strategie löschen?";
-"ladder_delete_confirm_message" = "Die Leiter wird gelöscht. Das Portfolio bleibt unverändert.";
+"ladder_delete_confirm_message" = "Die Leiter wird gelöscht, die Positionen bleiben. Das Portfolio wird zu einem normalen Portfolio, das du manuell verwalten kannst.";
 
 /* Bucket strategies (bullet / barbell / income) */
 "strategy_bullet_title" = "Bullet";
@@ -614,7 +621,6 @@
 "strategy_income_title" = "Monatliches Einkommen";
 "strategy_income_subtitle" = "Kupons jeden Monat, wie ein Gehalt";
 "strategy_income_info" = "Die Strategie wählt Anleihen so aus, dass jeden Monat Kupons eingehen. Das Monatsraster zeigt die Abdeckung: Füge Anleihen manuell hinzu oder tippe auf \"Auto-Auswahl\" — die offenen Monate werden mit Anleihen mit passendem Kuponplan abgedeckt. Das Budget wird gleichmäßig auf die Anleihen verteilt. Künftige Kuponmonate sind eine Schätzung aus dem aktuellen Zahlungsplan.";
-"strategy_row_bonds_format" = "Anleihen: %d";
 "strategy_bullet_target" = "Zieldatum";
 "strategy_bullet_window_format" = "Toleranz: ±%d Mon.";
 "strategy_bullet_params_footer" = "Der Korb nimmt Anleihen auf, die innerhalb der Toleranz um das Zieldatum fällig werden.";
@@ -628,6 +634,7 @@
 "strategy_bucket_income" = "Anleihen";
 "strategy_add_bond" = "Anleihe hinzufügen";
 "strategy_price_field" = "Kaufpreis (%@)";
+"strategy_price_fallback_warning" = "Der Marktpreis konnte nicht geladen werden — stattdessen wird der Nennwert verwendet. Prüfe den Preis, bevor du dich auf den Plan verlässt.";
 "strategy_picker_empty" = "Keine passenden Anleihen — passe die Strategieparameter an";
 "strategy_income_coverage" = "Monatsabdeckung";
 "strategy_income_coverage_footer" = "Hervorgehobene Monate erhalten Kupons aus den gewählten Anleihen. Künftige Kuponmonate sind eine Schätzung.";
@@ -640,10 +647,7 @@
 "strategy_allocation_footer" = "Das Budget jedes Korbs wird gleichmäßig auf seine Anleihen verteilt; Stückzahlen werden auf ganze Stücke abgerundet.";
 "strategy_apply_confirm_message" = "Die Positionen des Portfolios werden an die Strategie angepasst: Die Stückzahlen folgen der Budgetaufteilung.";
 "strategy_apply_empty_format" = "Hinweis: %d leere Körbe. Ihr Budgetanteil bleibt uninvestiert.";
-"strategy_delete_confirm_message" = "Die Strategie wird gelöscht. Das Portfolio bleibt unverändert.";
-"strategy_replace_title" = "Strategie ersetzen?";
-"strategy_replace_message" = "Ein Portfolio folgt einer Strategie. Die aktuelle wird gelöscht — das Portfolio selbst bleibt unverändert.";
-"strategy_replace_confirm" = "Ersetzen";
+"strategy_delete_confirm_message" = "Die Strategie wird gelöscht, die Positionen bleiben. Das Portfolio wird zu einem normalen Portfolio, das du manuell verwalten kannst.";
 
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Trade-Analysen für Futures";

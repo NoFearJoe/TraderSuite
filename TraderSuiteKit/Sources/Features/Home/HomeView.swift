@@ -107,7 +107,6 @@ struct HomeView: View {
         }
         .trackScreen(.home)
         .task { await start() }
-        .task { await env.subscriptions.start() }
         .onAppear { UITestMode.writeMarker("start") } // video: recording begins here
     }
 

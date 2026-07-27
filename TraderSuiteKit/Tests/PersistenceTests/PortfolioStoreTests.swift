@@ -71,7 +71,7 @@ struct PortfolioStoreTests {
         #expect(try store.positionSymbols(forExchange: "moex") == ["A"])
     }
 
-    @Test("Duplicating copies the positions, not the ladder")
+    @Test("Duplicating a MANUAL portfolio copies the positions, not the ladder")
     func duplicate() throws {
         let original = try store.createPortfolio(name: "Основной", exchangeIDRaw: "moex")
         try store.upsertPosition(
@@ -92,6 +92,69 @@ struct PortfolioStoreTests {
         // The ladder stays with the original; the original is untouched.
         #expect(try ladderStore.ladder(forPortfolio: copy.id) == nil)
         #expect(try store.positions(in: original.id).count == 1)
+    }
+
+    @Test("Duplicating a strategy-managed portfolio copies the flag and the strategy drafts")
+    func duplicateManaged() throws {
+        let original = try store.createPortfolio(
+            name: "По стратегии", exchangeIDRaw: "moex", isStrategyManaged: true
+        )
+        try store.upsertPosition(
+            portfolioID: original.id, exchangeIDRaw: "moex",
+            symbol: "A", displayName: "А", quantity: 10
+        )
+        let ladderStore = LadderStore(context: container.mainContext)
+        let rungsJSON = Data("[[]]".utf8)
+        try ladderStore.create(
+            exchangeIDRaw: "moex", portfolioID: original.id, name: "Лестница",
+            startDate: Date(), stepMonths: 6, rungCount: 4,
+            budget: d("100000"), rungsJSON: rungsJSON
+        )
+        let strategyStore = BondStrategyStore(context: container.mainContext)
+        let payload = Data("{}".utf8)
+        try strategyStore.create(
+            exchangeIDRaw: "moex", portfolioID: original.id,
+            kindRaw: "bullet", name: "Пуля", budget: d("50000"), payloadJSON: payload
+        )
+
+        let copy = try store.duplicatePortfolio(original, name: "Копия")
+        #expect(copy.isStrategyManaged)
+        #expect(try store.positions(in: copy.id).map(\.symbol) == ["A"])
+        let copiedLadder = try #require(try ladderStore.ladder(forPortfolio: copy.id))
+        #expect(copiedLadder.budget == d("100000"))
+        #expect(copiedLadder.rungsJSON == rungsJSON)
+        let copiedStrategies = try strategyStore.strategies(forPortfolio: copy.id)
+        #expect(copiedStrategies.map(\.kindRaw) == ["bullet"])
+        #expect(copiedStrategies.first?.payloadJSON == payload)
+        // The original keeps its own drafts.
+        #expect(try ladderStore.ladder(forPortfolio: original.id) != nil)
+        #expect(try strategyStore.strategies(forPortfolio: original.id).count == 1)
+    }
+
+    @Test("Pre-split portfolios carrying a strategy draft migrate to strategy-managed once")
+    func strategyManagedMigration() throws {
+        let withLadder = try store.createPortfolio(name: "С лестницей", exchangeIDRaw: "moex")
+        let plain = try store.createPortfolio(name: "Обычный", exchangeIDRaw: "moex")
+        let ladderStore = LadderStore(context: container.mainContext)
+        try ladderStore.create(
+            exchangeIDRaw: "moex", portfolioID: withLadder.id, name: "Лестница",
+            startDate: Date(), stepMonths: 6, rungCount: 4
+        )
+
+        #expect(try store.migrateStrategyManagedIfNeeded(exchangeIDRaw: "moex"))
+        #expect(withLadder.isStrategyManaged)
+        #expect(!plain.isStrategyManaged)
+        // Idempotent: a second run changes nothing.
+        #expect(try !store.migrateStrategyManagedIfNeeded(exchangeIDRaw: "moex"))
+    }
+
+    @Test("setStrategyManaged flips the portfolio type")
+    func setManaged() throws {
+        let portfolio = try store.createPortfolio(
+            name: "П", exchangeIDRaw: "moex", isStrategyManaged: true
+        )
+        try store.setStrategyManaged(portfolio, false)
+        #expect(try store.portfolio(id: portfolio.id)?.isStrategyManaged == false)
     }
 
     @Test("Deleting a portfolio cascades to its positions and its ladder")

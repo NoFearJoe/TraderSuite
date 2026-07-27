@@ -109,9 +109,11 @@ public final class BondDetailViewModel {
             symbol: detail.symbol, exchangeIDRaw: detail.exchange.rawValue
         )
         isTracked = entity?.isFavorite ?? false
-        portfolios = (try? portfolioStore.portfolios(
+        // Only manual portfolios: a strategy-managed one changes solely
+        // through its strategy, so the card must not edit it.
+        portfolios = ((try? portfolioStore.portfolios(
             forExchange: detail.exchange.rawValue
-        )) ?? []
+        )) ?? []).filter { !$0.isStrategyManaged }
         if selectedPortfolioID == nil || !portfolios.contains(where: { $0.id == selectedPortfolioID }) {
             selectedPortfolioID = portfolios.first?.id
         } else {

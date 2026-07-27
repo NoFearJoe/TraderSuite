@@ -482,6 +482,8 @@
 "portfolio_quantity_placeholder" = "0";
 "portfolio_pieces_suffix" = "шт.";
 "portfolio_section_summary" = "Сводка";
+"portfolio_section_strategy" = "Стратегия";
+"portfolio_annual_yield" = "Годовая доходность";
 "portfolio_next_payment" = "Ближайшая выплата";
 "portfolio_total_income" = "Всего к получению";
 "portfolio_loading" = "Загрузка графиков выплат…";
@@ -557,6 +559,11 @@
 "portfolios_empty_title" = "Нет портфелей";
 "portfolios_empty_description" = "Портфель — главный инструмент раздела. Добавьте купленные облигации, чтобы видеть календарь выплат и стоимость. Или соберите будущий портфель заранее — вручную или по стратегии.";
 "portfolios_create_title" = "Новый портфель";
+"portfolios_create_manual" = "Создать вручную";
+"portfolios_create_by_strategy" = "Создать по стратегии";
+"portfolio_create_strategy_intro" = "Стратегия — правило распределения бюджета между облигациями. Портфель, созданный по стратегии, меняется только через неё: настройте параметры и бюджет, затем примените результат.";
+"portfolio_managed_empty_hint" = "Портфель управляется стратегией. Откройте её, подберите бумаги, укажите бюджет и нажмите «Применить к портфелю» — позиции появятся здесь.";
+"portfolio_managed_holdings_footer" = "Состав портфеля меняется только через стратегию.";
 "portfolios_name_placeholder" = "Название";
 "portfolios_positions_format" = "Позиций: %d";
 "portfolio_default_name" = "Мой портфель";
@@ -574,12 +581,9 @@
 "bonds_segment_favorites" = "Избранное";
 
 /* Strategies */
-"portfolio_strategies_button" = "Стратегии";
 "strategies_title" = "Стратегии";
-"strategies_footer" = "Стратегия строится из облигаций этого портфеля и не меняет его, пока вы не примените результат.";
 "strategy_ladder_title" = "Лестница облигаций";
 "strategy_ladder_subtitle" = "Бюджет делится по ступеням с разными сроками погашения";
-"strategy_ladder_exists" = "Уже в портфеле — открыть";
 
 /* Ladder draft actions */
 "ladder_reset" = "Вернуть как в портфеле";
@@ -589,12 +593,15 @@
 "ladder_actions_footer" = "Изменения в лестнице не влияют на портфель, пока вы их не применили. «Вернуть как в портфеле» заново собирает лестницу из текущего портфеля.";
 "ladder_unassigned_section" = "Вне ступеней";
 "ladder_unassigned_footer" = "Эти бумаги портфеля не попали ни в одну ступень и не участвуют в лестнице.";
-"strategies_intro" = "Стратегия — это правило, по которому бюджет распределяется между облигациями: с какими сроками покупать бумаги и в каких пропорциях. Выбранная стратегия строит план из бумаг этого портфеля; портфель меняется, только когда вы применяете результат.";
 "portfolios_duplicate" = "Дублировать";
 "portfolios_copy_name" = "%@ (копия)";
 "portfolios_duplicated_title" = "Копия создана";
 "portfolios_duplicated_message" = "«%@» появился в списке портфелей.";
 "portfolios_rename" = "Переименовать";
+"portfolio_delete" = "Удалить портфель";
+"portfolio_delete_confirm_title" = "Удалить портфель?";
+"portfolio_delete_confirm_message" = "Портфель будет удалён вместе с позициями и стратегией.";
+"strategy_editor_title" = "Настройки стратегии";
 "portfolios_duplicate_message" = "Копия портфеля «%@» со всеми позициями.";
 "ladder_apply_keep" = "Применить и сохранить невошедшие";
 "ladder_apply_remove" = "Применить и удалить невошедшие";
@@ -602,7 +609,7 @@
 "ladder_apply_empty_format" = "Внимание: пустых ступеней — %d. Их доля бюджета останется невложенной.";
 "ladder_delete" = "Удалить стратегию";
 "ladder_delete_confirm_title" = "Удалить стратегию?";
-"ladder_delete_confirm_message" = "Лестница будет удалена. Портфель не изменится.";
+"ladder_delete_confirm_message" = "Лестница будет удалена, позиции останутся. Портфель станет обычным — им можно будет управлять вручную.";
 
 /* Bucket strategies (bullet / barbell / income) */
 "strategy_bullet_title" = "Пуля";
@@ -614,7 +621,6 @@
 "strategy_income_title" = "Ежемесячный доход";
 "strategy_income_subtitle" = "Купоны каждый месяц, как зарплата";
 "strategy_income_info" = "Стратегия подбирает облигации так, чтобы купоны приходили каждый месяц. Сетка месяцев показывает покрытие: добавляйте бумаги вручную или нажмите «Подобрать автоматически» — недостающие месяцы закроются бумагами с подходящим графиком купонов. Бюджет делится между бумагами поровну. Месяцы будущих купонов — оценка по текущему графику.";
-"strategy_row_bonds_format" = "Бумаг: %d";
 "strategy_bullet_target" = "Целевая дата";
 "strategy_bullet_window_format" = "Допуск: ±%d мес.";
 "strategy_bullet_params_footer" = "В корзину попадают бумаги с погашением в пределах допуска от целевой даты.";
@@ -628,6 +634,7 @@
 "strategy_bucket_income" = "Бумаги";
 "strategy_add_bond" = "Добавить бумагу";
 "strategy_price_field" = "Цена покупки, %@";
+"strategy_price_fallback_warning" = "Рыночная цена не загрузилась — подставлен номинал облигации. Проверьте цену перед расчётом.";
 "strategy_picker_empty" = "Нет подходящих бумаг — измените параметры стратегии";
 "strategy_income_coverage" = "Покрытие месяцев";
 "strategy_income_coverage_footer" = "Подсвечены месяцы, в которые приходят купоны выбранных бумаг. Месяцы будущих купонов — оценка.";
@@ -640,10 +647,7 @@
 "strategy_allocation_footer" = "Бюджет корзины делится между её бумагами поровну; количества округлены вниз до целых штук.";
 "strategy_apply_confirm_message" = "Позиции портфеля станут такими же, как в стратегии: количества — по распределению бюджета.";
 "strategy_apply_empty_format" = "Внимание: пустых корзин — %d. Их доля бюджета останется невложенной.";
-"strategy_delete_confirm_message" = "Стратегия будет удалена. Портфель не изменится.";
-"strategy_replace_title" = "Заменить стратегию?";
-"strategy_replace_message" = "У портфеля может быть только одна стратегия. Текущая будет удалена — портфель при этом не изменится.";
-"strategy_replace_confirm" = "Заменить";
+"strategy_delete_confirm_message" = "Стратегия будет удалена, позиции останутся. Портфель станет обычным — им можно будет управлять вручную.";
 
 /* Paywall: benefits by instrument type */
 "pro_feature_analytics_title" = "Аналитика сделок по фьючерсам";
