@@ -238,6 +238,7 @@
 "error_deposit_positive" = "Depot muss positiv sein";
 "error_contract_params_zero" = "Preisschritt, Schrittwert und Initial Margin müssen größer als null sein";
 "error_calculation" = "Berechnungsfehler";
+"error_generic_title" = "Fehler";
 "error_check_positions" = "Prüfe Einstiegspreis und Lot-Anzahl der offenen Positionen";
 "error_enter_symbol" = "Gib das Kontraktsymbol ein";
 

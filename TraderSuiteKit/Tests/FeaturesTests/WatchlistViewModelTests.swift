@@ -132,6 +132,23 @@ struct WatchlistViewModelTests {
         #expect(model.watchlist.map(\.activeSymbol) == ["SiU6"])
     }
 
+    @Test("A failed auto-rollover stays silent — no error banner on the watchlist")
+    func failedRolloverIsSilent() async {
+        // A contract whose family the exchange no longer lists: the roll's
+        // front-contract resolution fails.
+        let ghost = InstrumentSummary(
+            symbol: "ZZM6", family: "ZZ", displayName: "ZZ-6.26",
+            isPerpetual: false, expiration: mskDay(2026, 6, 18)
+        )
+        _ = await model.addWatchlist(contract: ghost, exchange: .moex)
+
+        let rolled = await model.rolloverExpired(now: mskDay(2026, 6, 19))
+        #expect(rolled == 0)
+        // Background loads must not surface a banner the user never asked for.
+        #expect(model.errorMessage == nil)
+        #expect(model.watchlist.map(\.activeSymbol) == ["ZZM6"])
+    }
+
     @Test("Rollover is a no-op while the contract is still active")
     func noRolloverWhenActive() async {
         _ = await model.addWatchlist(family: "Si", exchange: .moex, now: mskDay(2026, 6, 14))

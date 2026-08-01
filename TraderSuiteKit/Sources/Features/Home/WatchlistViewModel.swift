@@ -216,12 +216,14 @@ public final class WatchlistViewModel {
         }
     }
 
-    /// Roll one watchlist to the current front contract.
+    /// Roll one watchlist to the current front contract. `quiet` suppresses
+    /// the shared `errorMessage`: BACKGROUND rolls (auto-rollover) must not
+    /// surface a banner on the watchlist for a load the user never started.
     @discardableResult
-    public func roll(_ watchlist: WatchlistEntity, now: Date = Date()) async -> Bool {
+    public func roll(_ watchlist: WatchlistEntity, quiet: Bool = false, now: Date = Date()) async -> Bool {
         guard let exchange = ExchangeID(rawValue: watchlist.exchangeIDRaw),
               let adapter = await registry.adapter(for: exchange) else {
-            errorMessage = String(localized: "error_exchange_unavailable")
+            if !quiet { errorMessage = String(localized: "error_exchange_unavailable") }
             return false
         }
         isWorking = true
@@ -246,24 +248,24 @@ public final class WatchlistViewModel {
                     iconURLString: front.iconURL?.absoluteString
                 )
             }
-            errorMessage = nil
+            if !quiet { errorMessage = nil }
             reload()
             await syncReminders(now: now)
             return true
         } catch {
-            errorMessage = String(localized: "error_update_contract")
+            if !quiet { errorMessage = String(localized: "error_update_contract") }
             return false
         }
     }
 
     /// Auto-rollover: roll every watchlist whose active contract has expired.
     /// Returns the number rolled. Per-watchlist failures are skipped silently so
-    /// one bad family doesn't block the rest.
+    /// one bad family doesn't block the rest (hence `quiet`).
     @discardableResult
     public func rolloverExpired(now: Date = Date()) async -> Int {
         var rolled = 0
         for watchlist in watchlist where status(for: watchlist, now: now) == .expired {
-            if await roll(watchlist, now: now) { rolled += 1 }
+            if await roll(watchlist, quiet: true, now: now) { rolled += 1 }
         }
         return rolled
     }

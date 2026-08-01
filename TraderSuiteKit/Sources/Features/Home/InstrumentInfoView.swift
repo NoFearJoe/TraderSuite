@@ -57,6 +57,9 @@ struct InstrumentInfoView: View {
     @State private var isLoadingSpec = false
     @State private var specError: String?
     @State private var showingNotificationSetup = false
+    /// A failure of THIS screen's watchlist toggle, relocated out of the
+    /// shared VM so it doesn't render as a banner on the watchlist screen.
+    @State private var actionError: String?
 
     private var artwork: InstrumentArtwork { InstrumentArtwork.forFamily(detail.family) }
     private var name: String { artwork.title ?? detail.family }
@@ -103,6 +106,18 @@ struct InstrumentInfoView: View {
         }
         .trackScreen(.instrumentInfo)
         .task { await loadSpec() }
+        .alert(
+            Text("error_generic_title"),
+            isPresented: Binding(
+                get: { actionError != nil },
+                set: { if !$0 { actionError = nil } }
+            ),
+            presenting: actionError
+        ) { _ in
+            Button(String(localized: "action_done"), role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
     }
 
     // MARK: Sections
@@ -224,6 +239,7 @@ struct InstrumentInfoView: View {
                 .exchange: detail.exchange.rawValue, .symbol: detail.symbol,
             ])
             model.removeWatchlist(symbol: detail.symbol, exchange: detail.exchange)
+            relocateSharedError()
         } else {
             env.analytics.log(.instrumentAdded, [
                 .exchange: detail.exchange.rawValue,
@@ -231,8 +247,21 @@ struct InstrumentInfoView: View {
                 .symbol: detail.symbol,
                 .source: AnalyticsSource.instrumentInfo.rawValue,
             ])
-            Task { await model.addWatchlist(contract: detail.asSummary, exchange: detail.exchange) }
+            Task {
+                await model.addWatchlist(contract: detail.asSummary, exchange: detail.exchange)
+                relocateSharedError()
+            }
         }
+    }
+
+    /// The shared `WatchlistViewModel` stashes failures in `errorMessage`,
+    /// which renders on the WATCHLIST screen — an error caused HERE must show
+    /// here. Move it into the local alert and clear the shared slot so no
+    /// stale banner greets the user back on the list.
+    private func relocateSharedError() {
+        guard let message = model.errorMessage else { return }
+        model.errorMessage = nil
+        actionError = message
     }
 
     private func loadSpec() async {

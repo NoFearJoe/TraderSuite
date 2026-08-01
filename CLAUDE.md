@@ -134,6 +134,12 @@ App          -> Features      @main, injects ModelContainer
   expiration status is computed in `ExpirationPolicy`, expired contracts auto-roll
   via `ExchangeAdapter.frontInstrument`, and local reminders are scheduled through
   the `NotificationScheduling` seam. Tested in `FeaturesTests`/`ExchangeKitTests`.
+  ERROR PLACEMENT (2026-08-01): the shared VM's `errorMessage` renders as a
+  banner ON THE WATCHLIST — only failures of watchlist-screen actions may
+  set it. Background auto-rollover rolls with `roll(quiet: true)` (a load
+  the user never started must not surface a banner), and the info screen's
+  star toggle relocates the failure into its own local alert
+  (`InstrumentInfoView.relocateSharedError`).
 - Phase 6 (StoreKit 2 subscription + paywall gating): DONE — `SubscriptionStore`
   tracks the live entitlement over StoreKit 2 transactions; `SubscriptionView`
   hosts the native paywall; benefits are a flat card (tinted icon chip +

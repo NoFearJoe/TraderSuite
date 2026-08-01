@@ -238,6 +238,7 @@
 "error_deposit_positive" = "Deposit must be positive";
 "error_contract_params_zero" = "Price step, step value, and initial margin must be greater than zero";
 "error_calculation" = "Calculation error";
+"error_generic_title" = "Error";
 "error_check_positions" = "Check entry price and lot count in open positions";
 "error_enter_symbol" = "Enter the contract symbol";
 

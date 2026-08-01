@@ -238,6 +238,7 @@
 "error_deposit_positive" = "Le dépôt doit être positif";
 "error_contract_params_zero" = "Le pas de cotation, la valeur du pas et la marge initiale doivent être supérieurs à zéro";
 "error_calculation" = "Erreur de calcul";
+"error_generic_title" = "Erreur";
 "error_check_positions" = "Vérifiez le prix d'entrée et le nombre de lots des positions ouvertes";
 "error_enter_symbol" = "Saisissez le symbole du contrat";
 

@@ -238,6 +238,7 @@
 "error_deposit_positive" = "Депозит должен быть положительным";
 "error_contract_params_zero" = "Шаг цены, цена шага и ГО должны быть больше нуля";
 "error_calculation" = "Ошибка расчёта";
+"error_generic_title" = "Ошибка";
 "error_check_positions" = "Проверьте цену и количество лотов в открытых позициях";
 "error_enter_symbol" = "Укажите символ контракта";
 

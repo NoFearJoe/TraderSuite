@@ -238,6 +238,7 @@
 "error_deposit_positive" = "Il deposito deve essere positivo";
 "error_contract_params_zero" = "Passo di prezzo, valore del passo e margine iniziale devono essere maggiori di zero";
 "error_calculation" = "Errore di calcolo";
+"error_generic_title" = "Errore";
 "error_check_positions" = "Controlla prezzo di ingresso e numero di lotti nelle posizioni aperte";
 "error_enter_symbol" = "Inserisci il simbolo del contratto";
 
