@@ -61,11 +61,8 @@ final class PreviewVideoUITests: XCTestCase {
         stopField.typeText(stop)
         sleep(1)
 
-        // Dismiss the keyboard so the result card is visible. Tapping the already-
-        // selected first segment ("Buy") resigns the field without changing state
-        // and is language-independent.
-        let buy = app.segmentedControls.buttons.element(boundBy: 0)
-        if buy.exists { buy.tap() }
+        // The redesigned screen fits above the keyboard — no need to dismiss
+        // it; the big result readout is already visible.
         sleep(2)
 
         // 3 — Sweep risk levels; the recommended lots / loss / margin update live.
@@ -81,6 +78,10 @@ final class PreviewVideoUITests: XCTestCase {
 
     @MainActor
     private func tapRisk(_ app: XCUIApplication, _ percent: String) {
+        // The redesigned calculator hides the presets behind the risk control —
+        // open its menu first, then pick the preset.
+        let control = app.buttons["calc.risk"].firstMatch
+        if control.waitForExistence(timeout: 5) { control.tap() }
         let chip = app.buttons["risk.preset.\(percent)"].firstMatch
         if chip.waitForExistence(timeout: 5) { chip.tap() }
     }

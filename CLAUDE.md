@@ -91,6 +91,44 @@ App          -> Features      @main, injects ModelContainer
 - Phase 4 (UI: calc + averaging screens, deposit management): DONE — live calc,
   averaging and deposits tabs over `AppEnvironment`; view models in `Features`
   tested. Watchlist tab is still a Phase 5 placeholder.
+  REDESIGN (2026-07-27): `HomeRoute.calc` now opens `LotCalcV2View` — a
+  calculator-style, NO-SCROLL layout with an INLINE nav bar (no screen
+  title; the principal instrument header + eraser only). The result block
+  is ALWAYS on screen at the TOP: big bold-monospaced trailing lots count
+  ("0" until a result; `.numericText()` + `.snappy` animation), the
+  loss-at-stop + ГО detail rows ("—" placeholders) and the on-screen
+  "Сохранить в журнал" button (`calc.saveTrade`; hidden at 0 lots).
+  Problems surface in a status line right ABOVE the price fields:
+  errors with a red warning icon, incomplete inputs with a secondary
+  info-icon prompt (`empty_lot_calc_prompt`). Pinned above the keyboard:
+  one row of entry/stop fields plus one row of chips — deposit / risk are
+  Menus showing only the selected option (custom risk is an alert with a
+  text field; the deposits menu links to `DepositPickerSheet`), the trade
+  type TOGGLES on tap (no popup; swap icon `arrow.left.arrow.right`,
+  value tinted green for buy / red for sell). The OLD `LotCalcView` is
+  kept as-is but unrouted; both share `LotCalcViewModel` and the
+  `CalcKind.lot` draft — V2 persists the draft on EVERY edit (a
+  disappear-only save loses inputs when the app is killed on this
+  screen); draft restore is covered by `LotCalcDraftUITests`.
+  AVERAGING got the same treatment (2026-07-29): `HomeRoute.averaging` →
+  `AveragingCalcV2View` (old `AveragingCalcView` kept, unrouted). Same
+  language via the shared `CalcV2Shared.swift` components
+  (`CalcV2PriceField` — optional focus + numberPad for lots,
+  `CalcV2ChipLabel`, `CalcV2DetailRow`, `CalcV2WarningRow`, also used by
+  `LotCalcV2View`): big "lots to ADD" readout on top, details = total
+  lots / average price / loss·% / ГО·% + budget-exhausted & margin
+  warnings, on-screen save (`averaging.saveTrade`), status line, then the
+  legs as ONE fixed-height row of compact "entry × lots" chips
+  (horizontally scrollable; full per-leg field rows squeezed the result
+  block off screen) — tapping a chip opens an edit/delete alert, the
+  trailing "+" chip adds through the same alert (blank confirm = no-op).
+  With NO open positions only the "+" chip shows: the shared VM pads an
+  empty leg list with one blank leg for the OLD screen's field rows, so
+  the V2 view strips blank legs after loadDraft/clear and lets deletion
+  empty the list (`stripBlankLegs`) — then the new entry +
+  common stop fields and the deposit/risk/type chips. UITest ids preserved (`calc.entry`/`calc.stop`,
+  `risk.preset.N` — now INSIDE the `calc.risk` menu, so
+  `PreviewVideoUITests.tapRisk` opens the menu first).
 - Phase 5 (watchlist, expiration notifications, auto-rollover): DONE — watchlist
   track an instrument family + active front contract (`WatchlistViewModel`),
   expiration status is computed in `ExpirationPolicy`, expired contracts auto-roll

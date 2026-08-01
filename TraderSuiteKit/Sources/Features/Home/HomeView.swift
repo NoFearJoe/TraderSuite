@@ -167,9 +167,13 @@ struct HomeView: View {
                 ProgressView()
             }
         case .calc(let detail):
-            LotCalcView(detail: detail)
+            // The 2026-07-27 redesign; the old `LotCalcView` stays in the
+            // codebase but is no longer routed to.
+            LotCalcV2View(detail: detail)
         case .averaging(let detail):
-            AveragingCalcView(detail: detail)
+            // The 2026-07-29 redesign; the old `AveragingCalcView` stays in
+            // the codebase but is no longer routed to.
+            AveragingCalcV2View(detail: detail)
         }
     }
 

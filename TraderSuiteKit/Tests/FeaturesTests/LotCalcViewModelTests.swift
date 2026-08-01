@@ -23,6 +23,7 @@ struct LotCalcViewModelTests {
             lots: 20,                       // min(risk 200, margin 20)
             lossAtStop: 200,                // 20 lots * 10 loss/lot
             margin: 100_000,                // 20 lots * 5000 ГО
+            positionValue: 2_000,           // 20 lots * entry 100 * (1/1)
             limitedByMargin: true
         )))
     }

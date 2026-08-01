@@ -87,6 +87,9 @@ public final class LotCalcViewModel {
                 lots: result.recommendedLots,
                 lossAtStop: result.totalRisk,
                 margin: Decimal(result.recommendedLots) * spec.initialMargin,
+                // Notional: entry in points × the point's money value per lot.
+                positionValue: Decimal(result.recommendedLots) * entry
+                    * spec.stepPrice / spec.minStep,
                 limitedByMargin: result.limitedByMargin
             ))
         } catch CalculationError.stopOnWrongSide {
@@ -108,5 +111,8 @@ public struct LotCalcResult: Equatable {
     public let lots: Int
     public let lossAtStop: Decimal   // money lost at the stop for `lots`, incl. commission
     public let margin: Decimal       // total initial margin (ГО) for `lots`
+    /// Position notional for `lots`: entry price converted to money
+    /// (entry × stepPrice / minStep per lot).
+    public let positionValue: Decimal
     public let limitedByMargin: Bool
 }

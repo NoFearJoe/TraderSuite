@@ -64,15 +64,19 @@
 "field_risk" = "Риск";
 "field_lots_count" = "Количество лотов для сделки";
 "field_loss_at_stop" = "Убыток при стоп-лоссе";
+"field_position_value" = "Размер позиции";
 "field_margin_short" = "ГО";
 "warning_margin_limited" = "Количество ограничено ГО";
 "empty_calc_prompt" = "Заполните параметры сделки для расчёта";
+"empty_lot_calc_prompt" = "Заполните параметры сделки для расчёта лотов";
 
 /* AveragingCalcView */
 "averaging_title" = "Усреднение";
 "trade_direction_long" = "Лонг";
 "trade_direction_short" = "Шорт";
 "action_add_position" = "Добавить позицию";
+"averaging_position_alert_title" = "Открытая позиция";
+"action_delete" = "Удалить";
 "section_open_positions" = "Открытые позиции";
 "open_positions_description" = "Цена входа и количество лотов по каждой уже открытой позиции.";
 "new_position_label" = "Новая позиция";

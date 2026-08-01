@@ -64,15 +64,19 @@
 "field_risk" = "Risque";
 "field_lots_count" = "Lots à trader";
 "field_loss_at_stop" = "Perte au stop";
+"field_position_value" = "Taille de la position";
 "field_margin_short" = "Marge";
 "warning_margin_limited" = "Taille limitée par la marge";
 "empty_calc_prompt" = "Renseignez les paramètres du trade pour calculer";
+"empty_lot_calc_prompt" = "Renseignez les paramètres du trade pour calculer les lots";
 
 /* AveragingCalcView */
 "averaging_title" = "Moyennage";
 "trade_direction_long" = "Long";
 "trade_direction_short" = "Short";
 "action_add_position" = "Ajouter une position";
+"averaging_position_alert_title" = "Position ouverte";
+"action_delete" = "Supprimer";
 "section_open_positions" = "Positions ouvertes";
 "open_positions_description" = "Prix d'entrée et nombre de lots de chaque position ouverte.";
 "new_position_label" = "Nouvelle position";
