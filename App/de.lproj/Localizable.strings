@@ -162,6 +162,7 @@
 "empty_journal_description" = "Berechne eine Positionsgröße und speichere den Trade im Journal, um sein Ergebnis zu verfolgen.";
 "action_save_trade" = "Im Journal speichern";
 "trade_saved" = "Im Journal gespeichert";
+"action_remove_from_journal" = "Aus Journal entfernen";
 "section_statistics" = "Statistik";
 "section_open_trades" = "Offen";
 "section_closed_trades" = "Geschlossen";
@@ -390,6 +391,9 @@
 "onboarding_promo_subtitle" = "Das Abo hebt die Limits auf — alle Werkzeuge, ohne Einschränkungen.";
 "onboarding_promo_subscribe" = "Abonnieren";
 "onboarding_promo_continue" = "Kostenlos fortfahren";
+"onboarding_intro_title" = "TraderSuite – Risikomanager für Trader";
+"onboarding_intro_body" = "Hilft dir, klüger zu handeln, weniger Fehler zu machen und deine Ergebnisse zu verbessern.";
+"onboarding_instrument_question" = "Mit welchem Instrument handelst du am häufigsten?";
 
 /* Tab bar */
 "tab_futures" = "Futures";

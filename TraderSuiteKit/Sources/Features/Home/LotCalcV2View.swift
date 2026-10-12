@@ -27,6 +27,7 @@ struct LotCalcV2View: View {
     /// `LotCalcView.savedToJournal` — same duplicate-detection rules).
     @State private var savedToJournal = false
     @State private var showSaveTradeError = false
+    @State private var showDeleteTradeError = false
     /// The custom-risk popup (a Menu can't host a text field).
     @State private var showCustomRisk = false
     @FocusState private var entryFocused: Bool
@@ -79,6 +80,9 @@ struct LotCalcV2View: View {
             Button(String(localized: "action_cancel"), role: .cancel) {}
         }
         .alert(Text("error_save_trade"), isPresented: $showSaveTradeError) {
+            Button(String(localized: "action_done"), role: .cancel) {}
+        }
+        .alert(Text("error_delete_trade"), isPresented: $showDeleteTradeError) {
             Button(String(localized: "action_done"), role: .cancel) {}
         }
         .task { await loadSpec() }
@@ -195,22 +199,31 @@ struct LotCalcV2View: View {
     }
 
     /// Save the displayed sizing as an open trade — under the details, hidden
-    /// while the recommendation is zero lots (nothing to record).
+    /// while the recommendation is zero lots (nothing to record). Once the
+    /// inputs are in the journal the button turns into the destructive
+    /// "remove from journal" (re-saving restores it, so no confirmation).
     @ViewBuilder
     private var saveToJournalButton: some View {
         if let result, result.lots > 0 {
-            Button(action: { saveTrade(result) }) {
-                Label(
-                    savedToJournal ? L("trade_saved") : L("action_save_trade"),
-                    systemImage: savedToJournal ? "checkmark" : "book"
-                )
-                .fontWeight(.semibold)
-                .frame(maxWidth: .infinity)
+            if savedToJournal {
+                Button(role: .destructive, action: deleteTrade) {
+                    Label(L("action_remove_from_journal"), systemImage: "trash")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .accessibilityIdentifier("calc.deleteTrade")
+            } else {
+                Button(action: { saveTrade(result) }) {
+                    Label(L("action_save_trade"), systemImage: "book")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
+                .accessibilityIdentifier("calc.saveTrade")
             }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.roundedRectangle(radius: 12))
-            .disabled(savedToJournal)
-            .accessibilityIdentifier("calc.saveTrade")
         }
     }
 
@@ -443,6 +456,22 @@ struct LotCalcV2View: View {
         } catch {
             showSaveTradeError = true
         }
+    }
+
+    /// Remove the open trade matching the current inputs. The row flips back
+    /// to "Сохранить в журнал"; the next save re-creates it.
+    private func deleteTrade() {
+        guard let trade = journaledTrade else {
+            savedToJournal = false
+            return
+        }
+        do {
+            try env.trades.delete(trade)
+            env.analytics.log(.tradeDeleted, [.exchange: detail.exchange.rawValue])
+        } catch {
+            showDeleteTradeError = true
+        }
+        refreshSavedToJournal()
     }
 
     // MARK: Deposits

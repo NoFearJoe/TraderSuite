@@ -162,6 +162,7 @@
 "empty_journal_description" = "Рассчитайте позицию и сохраните сделку в журнал, чтобы отслеживать её результат.";
 "action_save_trade" = "Сохранить в журнал";
 "trade_saved" = "Сохранено в журнал";
+"action_remove_from_journal" = "Удалить из журнала";
 "section_statistics" = "Статистика";
 "section_open_trades" = "Открытые";
 "section_closed_trades" = "Закрытые";
@@ -390,6 +391,9 @@
 "onboarding_promo_subtitle" = "Подписка снимает ограничения — все инструменты без лимитов.";
 "onboarding_promo_subscribe" = "Оформить подписку";
 "onboarding_promo_continue" = "Продолжить бесплатно";
+"onboarding_intro_title" = "TraderSuite – риск-менеджер для трейдера";
+"onboarding_intro_body" = "Поможет торговать с умом, делать меньше ошибок и улучшить ваши финансовые показатели.";
+"onboarding_instrument_question" = "С каким инструментом вы работаете чаще всего?";
 
 /* Tab bar */
 "tab_futures" = "Фьючерсы";

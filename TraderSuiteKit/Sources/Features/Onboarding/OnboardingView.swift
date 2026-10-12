@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// First-launch tutorial. A short paged flow: one page per asset class —
-/// Futures, Bonds, Options — each listing that class's functions, ending on a
-/// subscription promo screen. Presented over `RootView` once (gated by a
-/// persisted flag) and dismissed via `onFinish`.
+/// First-launch tutorial. A short paged flow: a one-screen intro (what the
+/// app is), one page per asset class — Futures, Bonds, Options — each listing
+/// that class's functions, a subscription promo screen (non-subscribers only),
+/// and a closing question — "which instrument do you trade most?" — whose
+/// answer picks the tab the app lands on after the tutorial. Presented over
+/// `RootView` once (gated by a persisted flag) and dismissed via `onFinish`.
 ///
 /// Native paged swiping via `TabView`'s page style on iOS; macOS — where that style
 /// is unavailable — falls back to button-driven paging with a fade.
@@ -16,6 +18,8 @@ public struct OnboardingView: View {
 
     @State private var page = 0
     @State private var showPaywall = false
+    /// The closing question's answer; applied to the router on finish.
+    @State private var preferredTab: AppTab?
 
     public init(onFinish: @escaping () -> Void) {
         self.onFinish = onFinish
@@ -77,11 +81,25 @@ public struct OnboardingView: View {
         ),
     ]
 
+    /// The asset-class choices on the closing question page, in tab order.
+    private static let instrumentChoices: [AppTab] = [.futures, .bonds, .options]
+
+    /// Page order: intro (0) → asset pages → promo (non-subscribers only) →
+    /// the instrument question (always last). Indices are derived, not
+    /// stored, so a purchase mid-flow (promo disappears) keeps them valid.
+    private static let introIndex = 0
+    private static func assetPageIndex(_ page: Int) -> Int? {
+        let index = page - 1
+        return pages.indices.contains(index) ? index : nil
+    }
     /// The promo screen is only part of the flow for non-subscribers — there's
     /// nothing to sell to someone who already has the subscription.
     private var showsPromo: Bool { !env.subscriptions.isSubscribed }
-    private var totalPages: Int { Self.pages.count + (showsPromo ? 1 : 0) }
-    private var isPromo: Bool { showsPromo && page == Self.pages.count }
+    private var promoIndex: Int { 1 + Self.pages.count }
+    private var questionIndex: Int { promoIndex + (showsPromo ? 1 : 0) }
+    private var totalPages: Int { questionIndex + 1 }
+    private var isPromo: Bool { showsPromo && page == promoIndex }
+    private var isQuestion: Bool { page == questionIndex }
     private var isLastPage: Bool { page == totalPages - 1 }
 
     public var body: some View {
@@ -91,29 +109,35 @@ public struct OnboardingView: View {
             footer
         }
         .sheet(isPresented: $showPaywall) { SubscriptionView() }
-        // A successful purchase in the paywall: dismiss the paywall and end the
-        // tutorial. Guarding on `showPaywall` keeps a background entitlement change
-        // (e.g. a restore on another device) from yanking the user out mid-tutorial.
+        // A successful purchase in the paywall: dismiss the paywall and move on
+        // to the closing question (the promo page itself is gone now, so the
+        // question took its index). Guarding on `showPaywall` keeps a background
+        // entitlement change (e.g. a restore on another device) from yanking
+        // the user around mid-tutorial.
         .onChange(of: env.subscriptions.isSubscribed) { _, subscribed in
             guard subscribed, showPaywall else { return }
             showPaywall = false
-            onFinish()
+            page = questionIndex
         }
         .trackScreen(.onboarding)
     }
 
     // MARK: - Sections
 
+    /// "Пропустить" jumps to the closing question (the landing-tab choice
+    /// is the one thing worth keeping), so the last page has no skip —
+    /// the row keeps its height so the pages don't shift.
     private var topBar: some View {
         HStack {
             Spacer()
-//            if !isLastPage {
-                Button(action: onFinish) {
+            if !isLastPage {
+                Button(action: skipToQuestion) {
                     Text("onboarding_skip")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
-//            }
+                .accessibilityIdentifier("onboarding.skip")
+            }
         }
         .frame(height: 28)
         .padding(.horizontal, 20)
@@ -126,21 +150,34 @@ public struct OnboardingView: View {
         // Native paged swiping. We keep our own dots in the footer, so the built-in
         // page indicator is hidden. `page` is shared with the footer button.
         TabView(selection: $page) {
+            IntroPage().tag(Self.introIndex)
             ForEach(0..<Self.pages.count, id: \.self) { index in
-                OnboardingPageView(page: Self.pages[index]).tag(index)
+                OnboardingPageView(page: Self.pages[index]).tag(index + 1)
             }
             if showsPromo {
-                PromoPage().tag(Self.pages.count)
+                PromoPage(onContinueFree: continueFree).tag(promoIndex)
             }
+            InstrumentQuestionPage(
+                choices: Self.instrumentChoices,
+                selection: $preferredTab
+            )
+            .tag(questionIndex)
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         #else
         Group {
-            if isPromo {
-                PromoPage()
-            } else if Self.pages.indices.contains(page) {
-                OnboardingPageView(page: Self.pages[page])
+            if page == Self.introIndex {
+                IntroPage()
+            } else if isPromo {
+                PromoPage(onContinueFree: continueFree)
+            } else if isQuestion {
+                InstrumentQuestionPage(
+                    choices: Self.instrumentChoices,
+                    selection: $preferredTab
+                )
+            } else if let index = Self.assetPageIndex(page) {
+                OnboardingPageView(page: Self.pages[index])
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -161,6 +198,8 @@ public struct OnboardingView: View {
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.roundedRectangle(radius: 14))
+            .disabled(isQuestion && preferredTab == nil)
+            .accessibilityIdentifier("onboarding.primary")
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 24)
@@ -169,17 +208,31 @@ public struct OnboardingView: View {
 
     // MARK: - Actions
 
-    /// Promo screen → open the paywall; final info page (subscribers, no promo) →
-    /// finish; otherwise advance to the next page.
+    /// Promo screen → open the paywall; the closing question → apply the
+    /// chosen tab and finish; otherwise advance to the next page.
     private var primaryButtonTitle: LocalizedStringKey {
         if isPromo { return "onboarding_promo_subscribe" }
         return isLastPage ? "onboarding_start" : "onboarding_next"
+    }
+
+    private func skipToQuestion() {
+        withAnimation(.snappy) { page = questionIndex }
+    }
+
+    /// The promo's way forward without buying: on to the closing question.
+    private func continueFree() {
+        withAnimation(.snappy) { page = questionIndex }
     }
 
     private func advance() {
         if isPromo {
             showPaywall = true
         } else if isLastPage {
+            // The answer picks the landing tab (persisted by the router, so
+            // it also survives relaunches until the user switches).
+            if let preferredTab {
+                env.router.selectedTab = preferredTab
+            }
             onFinish()
         } else {
             withAnimation(.snappy) { page += 1 }
@@ -246,31 +299,188 @@ private struct OnboardingPageView: View {
     }
 }
 
-// MARK: - Promo page
+// MARK: - Intro page
 
-/// The closing subscription promo. Opens with the "experienced trader?" hook, then
-/// lists what the subscription unlocks. The actual purchase happens in the native
-/// `SubscriptionView` paywall, opened from the footer's primary button.
-private struct PromoPage: View {
+/// The opening screen: the app icon, what the app is in one line, and one
+/// sentence of promise. The asset-class pages that follow do the detailing.
+private struct IntroPage: View {
     var body: some View {
-        VStack(spacing: 24) {
-            VStack(spacing: 12) {
-                Image(systemName: "crown.fill")
-                    .font(.system(size: 48))
-                    .foregroundStyle(.yellow)
-                    .shadow(color: .yellow.opacity(0.4), radius: 12)
-                Text("onboarding_promo_question")
+        ScrollView {
+            VStack(spacing: 24) {
+                // A downscaled copy of the app icon lives in the app's asset
+                // catalog (`onboarding.appicon`) — the AppIcon set itself
+                // isn't loadable by name on every platform.
+                Image("onboarding.appicon", bundle: .main)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 120, height: 120)
+                    .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                    .accessibilityHidden(true)
+
+                Text("onboarding_intro_title")
                     .font(.title.weight(.bold))
                     .multilineTextAlignment(.center)
-                Text("onboarding_promo_subtitle")
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text("onboarding_intro_body")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 8)
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
+// MARK: - Instrument question page
+
+/// The closing question: which asset class the user trades most. One
+/// selectable row per class (icon/tint mirror the tabs); the answer becomes
+/// the tab the app opens on. The footer's primary button stays disabled
+/// until a row is picked and there is no Skip here — an answer is required.
+private struct InstrumentQuestionPage: View {
+    let choices: [AppTab]
+    @Binding var selection: AppTab?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Text("onboarding_instrument_question")
+                    .font(.title.weight(.bold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                VStack(spacing: 12) {
+                    ForEach(choices, id: \.self) { tab in
+                        InstrumentChoiceRow(tab: tab, isSelected: selection == tab) {
+                            withAnimation(.snappy) { selection = tab }
+                        }
+                    }
+                }
+                .padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
+}
+
+/// One answer on the question page: tinted icon chip + the tab's name, with a
+/// checkmark and a tinted border while selected.
+private struct InstrumentChoiceRow: View {
+    let tab: AppTab
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: tab.systemImage)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 40, height: 40)
+                    .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20))
+                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary.opacity(0.4))
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.secondary.opacity(0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityIdentifier("onboarding.instrument.\(tab.rawValue)")
+    }
+
+    private var title: LocalizedStringKey {
+        switch tab {
+        case .futures:  return "tab_futures"
+        case .bonds:    return "tab_bonds"
+        case .options:  return "tab_options"
+        case .settings: return "settings_title"
+        }
+    }
+
+    /// Same tints as the asset pages above.
+    private var tint: Color {
+        switch tab {
+        case .futures:  return .blue
+        case .bonds:    return .green
+        case .options:  return .orange
+        case .settings: return .gray
+        }
+    }
+}
+
+// MARK: - Promo page
+
+/// The subscription promo. Opens with the "experienced trader?" hook, then
+/// the one-line pitch. The actual purchase happens in the native
+/// `SubscriptionView` paywall, opened from the footer's primary button; the
+/// "continue for free" link sits HERE, inside the page — the shared footer
+/// must keep the same height on every page, or the paged TabView re-lays
+/// out mid-swipe and jerks.
+///
+/// Same ScrollView frame as the other pages (top-weighted, bounce only when
+/// taller than the page) so the swipe doesn't change containers.
+private struct PromoPage: View {
+    let onContinueFree: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                Image(systemName: "crown.fill")
+                    .font(.system(size: 44, weight: .semibold))
+                    .foregroundStyle(.yellow)
+                    .frame(width: 96, height: 96)
+                    .background(Color.yellow.opacity(0.15), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+
+                VStack(spacing: 8) {
+                    Text("onboarding_promo_question")
+                        .font(.title.weight(.bold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("onboarding_promo_subtitle")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Button(action: onContinueFree) {
+                    Text("onboarding_promo_continue")
+                        .font(.subheadline.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.accentColor)
+                .padding(.top, 4)
+                .accessibilityIdentifier("onboarding.continueFree")
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 28)
+            .padding(.vertical, 16)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 }
 

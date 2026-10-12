@@ -25,6 +25,11 @@ struct HomeView: View {
     @State private var journalPeriod: JournalPeriod = .all
     @State private var closingTrade: TradeEntity?
     @State private var showPaywall = false
+    /// Exchanges offered in the switcher and the deposits screen — the ones
+    /// registered on this device (`ExchangeAvailabilityPolicy` keeps MOEX out
+    /// of the registry outside Russia). Empty until `start()` reads the
+    /// registry; the menu then shows just the selected exchange.
+    @State private var futuresExchanges: [ExchangeID] = []
     @AppStorage("futures.segment") private var segmentRaw = FuturesSegment.watchlist.rawValue
 
     private var segment: FuturesSegment {
@@ -60,7 +65,10 @@ struct HomeView: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: leadingPlacement) {
-                    ExchangeMenu(selected: $env.selectedExchange)
+                    ExchangeMenu(
+                        selected: $env.selectedExchange,
+                        options: futuresExchanges.isEmpty ? [env.selectedExchange] : futuresExchanges
+                    )
                 }
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink(value: HomeRoute.deposits) {
@@ -127,6 +135,16 @@ struct HomeView: View {
     // MARK: Lifecycle
 
     private func start() async {
+        if futuresExchanges.isEmpty {
+            let registered = await env.registry.registeredExchanges
+            let available = ExchangeID.allCases.filter(registered.contains)
+            futuresExchanges = available
+            // A persisted selection the registry no longer has (MOEX after a
+            // region/language change) silently moves to the first available.
+            if !available.contains(env.selectedExchange), let first = available.first {
+                env.selectedExchange = first
+            }
+        }
         if model == nil {
             model = WatchlistViewModel(
                 store: env.watchlist,
@@ -155,7 +173,7 @@ struct HomeView: View {
         case .deposits:
             DepositsListView(
                 assetClass: .futures,
-                exchanges: ExchangeID.allCases,
+                exchanges: futuresExchanges.isEmpty ? [env.selectedExchange] : futuresExchanges,
                 initialExchange: env.selectedExchange
             )
         case .pnlChart(let period):

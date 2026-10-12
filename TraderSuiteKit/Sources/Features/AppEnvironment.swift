@@ -114,9 +114,13 @@ public final class AppEnvironment {
         self.analytics = analytics
 
         // On first launch (no saved value) the default exchange follows the
-        // device region: MOEX for Russia, CME everywhere else.
+        // device region: MOEX for Russia, CME everywhere else. A saved exchange
+        // the device may no longer use (MOEX after a region/language change —
+        // `ExchangeAvailabilityPolicy`) falls back to the region default too.
         let savedExchangeRaw = UserDefaults.standard.string(forKey: PrefKey.exchange) ?? ""
+        let available = ExchangeAvailabilityPolicy.currentExchanges
         let savedExchange = ExchangeID(rawValue: savedExchangeRaw)
+            .flatMap { available.contains($0) ? $0 : nil }
             ?? Self.defaultExchangeForRegion()
         let savedDepositIDs = (UserDefaults.standard.dictionary(forKey: PrefKey.depositIDs)
             as? [String: String]) ?? [:]
@@ -157,9 +161,16 @@ public final class AppEnvironment {
         return (try? deposits.all())?.first { $0.id == id }
     }
 
-    /// The default live registry: MOEX + CME + EUREX + SGX.
+    /// The default live registry: CME + EUREX + SGX everywhere, plus MOEX only
+    /// where `ExchangeAvailabilityPolicy` allows it (RU region or Russian as
+    /// the primary device language).
     public static func makeDefaultRegistry() -> ExchangeRegistry {
-        ExchangeRegistry(adapters: [MoexAdapter(), CMEAdapter(), EurexAdapter(), SGXAdapter()])
+        var adapters: [any ExchangeAdapter] = []
+        if ExchangeAvailabilityPolicy.currentExchanges.contains(.moex) {
+            adapters.append(MoexAdapter())
+        }
+        adapters += [CMEAdapter(), EurexAdapter(), SGXAdapter()]
+        return ExchangeRegistry(adapters: adapters)
     }
 
     /// An in-memory environment for SwiftUI previews and tests.

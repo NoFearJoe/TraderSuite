@@ -162,6 +162,7 @@
 "empty_journal_description" = "Dimensiona una posizione e salva l'operazione nel diario per seguirne l'esito.";
 "action_save_trade" = "Salva nel diario";
 "trade_saved" = "Salvata nel diario";
+"action_remove_from_journal" = "Rimuovi dal diario";
 "section_statistics" = "Statistiche";
 "section_open_trades" = "Aperte";
 "section_closed_trades" = "Chiuse";
@@ -390,6 +391,9 @@
 "onboarding_promo_subtitle" = "L'abbonamento rimuove i limiti: ogni strumento, senza restrizioni.";
 "onboarding_promo_subscribe" = "Abbonati";
 "onboarding_promo_continue" = "Continua gratis";
+"onboarding_intro_title" = "TraderSuite – il risk manager del trader";
+"onboarding_intro_body" = "Ti aiuta a operare con intelligenza, commettere meno errori e migliorare i tuoi risultati finanziari.";
+"onboarding_instrument_question" = "Con quale strumento lavori più spesso?";
 
 /* Tab bar */
 "tab_futures" = "Future";

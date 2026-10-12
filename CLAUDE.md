@@ -3,8 +3,14 @@
 iOS + macOS app (SwiftUI, Swift 6) that helps futures traders size positions.
 Primary exchange: MOEX (futures + bonds + options). `ExchangeKit` also ships
 futures-only CME/Eurex/SGX adapters (added outside the documented phases; the
-default registry registers all four and the first-launch exchange follows the
-device region — see `AppEnvironment.defaultExchangeForRegion`).
+default registry registers CME/Eurex/SGX everywhere and MOEX ONLY where
+`ExchangeAvailabilityPolicy` allows it — device region RU or Russian as the
+primary device language (2026-10-12, product owner); the first-launch exchange
+follows the device region — see `AppEnvironment.defaultExchangeForRegion`).
+Every exchange switcher (futures tab + its deposits screen, bonds, options)
+lists what the REGISTRY has, never `ExchangeID.allCases`; a persisted
+selection the registry no longer has falls back to the region default
+(`AppEnvironment.init`, `HomeView.start`, the bonds/options `.task`).
 
 ## Build & test
 
@@ -97,7 +103,12 @@ App          -> Features      @main, injects ModelContainer
   is ALWAYS on screen at the TOP: big bold-monospaced trailing lots count
   ("0" until a result; `.numericText()` + `.snappy` animation), the
   loss-at-stop + ГО detail rows ("—" placeholders) and the on-screen
-  "Сохранить в журнал" button (`calc.saveTrade`; hidden at 0 lots).
+  "Сохранить в журнал" button (`calc.saveTrade`; hidden at 0 lots) — once
+  the inputs are journaled it becomes the destructive "Удалить из журнала"
+  (`calc.deleteTrade`, no confirmation — re-saving restores it). An
+  "Открыть журнал" button next to it was added 2026-10-11 and REMOVED
+  2026-10-12 (product owner) — don't bring it back. Covered by
+  `LotCalcJournalUITests`.
   Problems surface in a status line right ABOVE the price fields:
   errors with a red warning icon, incomplete inputs with a secondary
   info-icon prompt (`empty_lot_calc_prompt`). Pinned above the keyboard:
@@ -180,6 +191,24 @@ App          -> Features      @main, injects ModelContainer
   CloudKit sync is ON (`PersistenceContainer.make(cloudKit: .automatic)`),
   signed with a Development Team via the `iCloud.com.mesterra.tradersuite`
   container in the entitlements.
+- Onboarding (`OnboardingView`, shown once over `RootView` via the
+  `onboarding.completed` flag): intro page (app icon from the
+  `onboarding.appicon` image set — a downscaled copy, the AppIcon set isn't
+  loadable by name everywhere; title "TraderSuite – риск-менеджер для
+  трейдера" + one sentence) -> one page per asset class -> subscription
+  promo (non-subscribers only; "Продолжить бесплатно" lives INSIDE the
+  page) -> the closing
+  question "С каким инструментом вы работаете чаще всего?" (futures / bonds /
+  options; "Начать" is disabled until an answer, which sets
+  `Router.selectedTab`). "Пропустить" (every page but the last, which has
+  none — the answer is required) jumps to that question, not out of the flow. Page indices are DERIVED (`promoIndex` /
+  `questionIndex`) so a purchase mid-flow, which removes the promo page,
+  keeps them valid. GOTCHA: the shared footer must keep ONE height on every
+  page (no page-specific extra buttons there) and every page is the same
+  top-weighted ScrollView — a footer that grows on the promo page re-laid
+  out the paged TabView mid-swipe and the screen jerked.
+  UI test: `OnboardingUITests` (launches with
+  `-onboarding.completed 0` — the argument domain beats the seed's flag).
 - Phase 8 (test coverage, TestFlight, App Store): NEXT.
 - App Store screenshots (updated 2026-07-08): `scripts/screenshots.sh` runs
   `UITests/ScreenshotUITests` per device × language (all FIVE languages) and

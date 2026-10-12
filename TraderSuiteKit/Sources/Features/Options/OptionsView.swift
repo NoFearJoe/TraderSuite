@@ -189,6 +189,16 @@ public struct OptionsView: View {
                     }
                 }
                 optionExchanges = capable
+                // A persisted market this device no longer has (MOEX after a
+                // region/language change — `ExchangeAvailabilityPolicy`)
+                // moves to the region default, else the first capable one.
+                if !capable.contains(exchange) {
+                    let region = Locale.current.region?.identifier ?? ""
+                    let preferred = OptionsRegionPolicy.defaultExchange(region: region)
+                    if let fallback = capable.contains(preferred) ? preferred : capable.first {
+                        exchangeRaw = fallback.rawValue
+                    }
+                }
             }
             await model?.load(exchange: exchange)
         }
