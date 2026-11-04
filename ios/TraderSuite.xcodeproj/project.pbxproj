@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		00C0B8C07C02173531B63512 /* OnboardingUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 404CF462F503F92266CC7724 /* OnboardingUITests.swift */; };
 		043812C73EB0CFB8E355FEF7 /* Localizable.stringsdict in Resources */ = {isa = PBXBuildFile; fileRef = 6FCCDE44C2BADB551384E24F /* Localizable.stringsdict */; };
-		09D78EFDD53CF4624923DB15 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; platformFilters = (ios, ); productRef = C94648A8414C621497EFE0F8 /* AppMetricaCore */; };
+		09D78EFDD53CF4624923DB15 /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; platformFilter = ios; productRef = C94648A8414C621497EFE0F8 /* AppMetricaCore */; };
 		1F9540707D7E407E1E1196C7 /* PreviewVideoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D25110CC961A441485B7C1EE /* PreviewVideoUITests.swift */; };
 		24F652F5732F6BFED0F6AF99 /* FuturesCalcApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD605BBF983E6580CBD1984 /* FuturesCalcApp.swift */; };
 		3DCEA59047FB7DC6D684E139 /* LotCalcDraftUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C90A53A33B5E3A74ECAD8139 /* LotCalcDraftUITests.swift */; };
@@ -35,10 +35,10 @@
 /* Begin PBXFileReference section */
 		089480E814D7260272F2899D /* fr */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = fr; path = fr.lproj/Localizable.strings; sourceTree = "<group>"; };
 		091BD528B018D09CA59D40F4 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
-		09CEA0E00635F73466AE24C6 /* TraderSuiteKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TraderSuiteKit; path = TraderSuiteKit; sourceTree = SOURCE_ROOT; };
+		09CEA0E00635F73466AE24C6 /* TraderSuiteKit */ = {isa = PBXFileReference; lastKnownFileType = folder; path = TraderSuiteKit; sourceTree = SOURCE_ROOT; };
 		0F0D32C429EE0CA96473B05A /* LotCalcJournalUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LotCalcJournalUITests.swift; sourceTree = "<group>"; };
 		137180C2D89F3BF45349C261 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
-		1AB9047C1BED30F9DE327CE0 /* TraderSuite.storekit */ = {isa = PBXFileReference; path = TraderSuite.storekit; sourceTree = "<group>"; };
+		1AB9047C1BED30F9DE327CE0 /* TraderSuite.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = TraderSuite.storekit; sourceTree = "<group>"; };
 		2DD605BBF983E6580CBD1984 /* FuturesCalcApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FuturesCalcApp.swift; sourceTree = "<group>"; };
 		37AFE4ACC4DEE33CC4170D1C /* it */ = {isa = PBXFileReference; lastKnownFileType = text.plist.stringsdict; name = it; path = it.lproj/Localizable.stringsdict; sourceTree = "<group>"; };
 		3B32DB413F8D9B9BE8DA062D /* TraderSuiteUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TraderSuiteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
