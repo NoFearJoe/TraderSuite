@@ -345,7 +345,7 @@ private struct OptionsContent: View {
             Section {
                 ForEach(families, id: \.family) { underlying in
                     NavigationLink(value: underlying) {
-                        OptionUnderlyingRow(underlying: underlying)
+                        OptionUnderlyingRow(underlying: underlying, exchange: exchange)
                     }
                     .accessibilityIdentifier("optionFamily.\(underlying.family)")
                 }
@@ -446,6 +446,7 @@ func displayCode(_ family: String) -> String {
 /// when the exchange knows it), and the nearest expiration on the right.
 private struct OptionUnderlyingRow: View {
     let underlying: OptionUnderlying
+    let exchange: ExchangeID
 
     var body: some View {
         HStack(spacing: 12) {
@@ -460,7 +461,7 @@ private struct OptionUnderlyingRow: View {
             Spacer()
             if let nearest = underlying.nearestExpiration {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(formatDate(nearest))
+                    Text(formatDate(nearest, in: exchange.timeZone))
                         .font(.subheadline)
                     Text("option_family_nearest")
                         .font(.caption2)

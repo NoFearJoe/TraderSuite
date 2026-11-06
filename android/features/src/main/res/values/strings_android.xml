@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy that exists only on Android. The rest comes from iOS: see scripts/convert_strings.py. -->
+<resources>
+    <string name="android_back">Back</string>
+    <string name="android_search_no_results">No results for “%s”</string>
+    <string name="android_paywall_pending">The payment is being processed. PRO turns on as soon as it completes.</string>
+    <string name="android_paywall_failed">The purchase didn\'t go through. Please try again.</string>
+    <string name="android_paywall_nothing_to_restore">No active subscription found on this Google account.</string>
+    <string name="android_paywall_unavailable">Subscriptions aren\'t available right now: Google Play doesn\'t respond or doesn\'t sell them in your region.</string>
+    <string name="android_paywall_disclosure">The subscription renews automatically until you cancel it in Google Play. You can cancel at any time.</string>
+    <string name="android_paywall_manage">Manage subscription</string>
+    <string name="android_paywall_restore">Restore purchases</string>
+    <string name="android_plan_month">%s per month</string>
+    <string name="android_plan_year">%s per year</string>
+    <string name="android_plan_trial">%d days free, then billed automatically</string>
+</resources>

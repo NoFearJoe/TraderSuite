@@ -10,6 +10,11 @@ public enum PayoffBound: Sendable, Hashable {
 public struct PayoffPoint: Sendable, Hashable {
     public let underlying: Decimal
     public let profit: Decimal
+
+    public init(underlying: Decimal, profit: Decimal) {
+        self.underlying = underlying
+        self.profit = profit
+    }
 }
 
 /// Expiration payoff of a multi-leg option strategy. The payoff is piecewise

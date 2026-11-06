@@ -30,6 +30,19 @@ public enum ExchangeID: String, Sendable, Hashable, CaseIterable {
         }
     }
 
+    /// Where the exchange's contract dates are calendar days: futures expirations
+    /// are midnights of this zone, so that's the only zone they read correctly in.
+    public var timeZone: TimeZone {
+        let identifier: String
+        switch self {
+        case .moex:  identifier = "Europe/Moscow"
+        case .cme:   identifier = "America/Chicago"
+        case .eurex: identifier = "Europe/Berlin"
+        case .sgx:   identifier = "Asia/Singapore"
+        }
+        return TimeZone(identifier: identifier) ?? .gmt
+    }
+
     /// Emoji flag of the exchange's home country, for compact display.
     public var flag: String {
         switch self {

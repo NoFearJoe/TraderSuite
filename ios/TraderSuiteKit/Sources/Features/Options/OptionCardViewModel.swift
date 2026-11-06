@@ -41,6 +41,10 @@ public final class OptionCardViewModel {
     public var riskChoice: RiskChoice = .preset(1)
     public var customRiskText = ""
 
+    /// The quote `autoFillFuturesPrice` wrote. The field stays editable, but a quote
+    /// isn't drafted: restored later, it would be stale and still "win" over a new one.
+    private var autofilledFuturesPrice: String?
+
     /// "What if" scenario inputs. Volatility defaults to the solved IV when blank.
     public var whatIfFuturesText = ""
     public var whatIfVolText = ""
@@ -58,17 +62,18 @@ public final class OptionCardViewModel {
 
     // MARK: Time & units
 
-    /// Expiry date math uses Europe/Moscow to match ISS dates (project rule).
-    private static let moscowCalendar: Calendar = {
+    /// Expiry date math reads in the exchange's zone: a Cboe expiration is the New
+    /// York close, which in winter is already the next day in Moscow.
+    private var exchangeCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Moscow") ?? .current
+        calendar.timeZone = exchange.timeZone
         return calendar
-    }()
+    }
 
     /// Whole days until the last trade date, or nil when the exchange gave none.
     public var daysToExpiry: Int? {
         guard let expiration = option.expiration else { return nil }
-        let calendar = Self.moscowCalendar
+        let calendar = exchangeCalendar
         return calendar.dateComponents(
             [.day],
             from: calendar.startOfDay(for: now()),
@@ -106,7 +111,9 @@ public final class OptionCardViewModel {
               price > 0 else { return }
         // Re-check after the await — the user may have started typing.
         if futuresPriceText.trimmingCharacters(in: .whitespaces).isEmpty {
-            futuresPriceText = NSDecimalNumber(decimal: price).stringValue
+            let quote = NSDecimalNumber(decimal: price).stringValue
+            futuresPriceText = quote
+            autofilledFuturesPrice = quote
         }
     }
 
@@ -297,7 +304,7 @@ public final class OptionCardViewModel {
     var draft: OptionCalcDraft {
         OptionCalcDraft(
             isLong: direction == .long,
-            futuresPriceText: futuresPriceText,
+            futuresPriceText: futuresPriceText == autofilledFuturesPrice ? "" : futuresPriceText,
             premiumText: premiumText,
             stopPremiumText: stopPremiumText,
             risk: riskChoice,

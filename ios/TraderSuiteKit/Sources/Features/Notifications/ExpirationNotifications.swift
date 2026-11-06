@@ -21,11 +21,19 @@ public struct WatchlistExpiry: Equatable, Sendable {
     public let family: String
     public let symbol: String
     public let expiration: Date
+    /// The zone the expiration is a calendar day in (`ExchangeID.timeZone`).
+    public let exchangeTimeZone: TimeZone
 
-    public init(family: String, symbol: String, expiration: Date) {
+    public init(
+        family: String,
+        symbol: String,
+        expiration: Date,
+        exchangeTimeZone: TimeZone = TimeZone(identifier: "Europe/Moscow") ?? .gmt
+    ) {
         self.family = family
         self.symbol = symbol
         self.expiration = expiration
+        self.exchangeTimeZone = exchangeTimeZone
     }
 }
 
@@ -35,36 +43,31 @@ public enum ExpirationNotificationBuilder {
     /// Days before the last trading day to remind (and 0 = on the day).
     public static let defaultLeadDays = [5, 1, 0]
     /// Hour of day (in the user's local time zone) to fire reminders.
-    public static let hourOfDay = 10
-
-    static var moscowCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        if let moscow = TimeZone(identifier: "Europe/Moscow") { calendar.timeZone = moscow }
-        return calendar
-    }
+    public static let hourOfDay = 9
 
     /// Build reminders for the given contracts. Only fire dates strictly in the
     /// future (relative to `now`) are emitted; one notification per (contract,
     /// lead day) pair, with a stable id so re-scheduling replaces cleanly.
     ///
-    /// The contract expiration is an ISS last-trade *date* in Moscow time, so the
-    /// trading day is read in `Europe/Moscow`; the reminder then fires at
-    /// `hourOfDay` (15:00) in the user's `timeZone` on `(trade date − lead)`.
+    /// The contract expiration is a last-trade *date* of the exchange, so the
+    /// trading day is read in the exchange's zone; the reminder then fires at
+    /// `hourOfDay` in the user's `timeZone` on `(trade date − lead)`.
     public static func build(
         for contracts: [WatchlistExpiry],
         now: Date,
         leadDays: [Int] = defaultLeadDays,
         timeZone: TimeZone = .current
     ) -> [ExpirationNotification] {
-        let moscow = moscowCalendar
         var local = Calendar(identifier: .gregorian)
         local.timeZone = timeZone
 
         var result: [ExpirationNotification] = []
         for contract in contracts {
-            // Read the last-trade day in Moscow so the lead-day countdown tracks
-            // trading dates, not whatever calendar day the user happens to be on.
-            let tradeDay = moscow.dateComponents([.year, .month, .day], from: contract.expiration)
+            // Read the last-trade day in the exchange's zone so the lead-day countdown
+            // tracks trading dates, not whatever calendar day the user happens to be on.
+            var exchange = Calendar(identifier: .gregorian)
+            exchange.timeZone = contract.exchangeTimeZone
+            let tradeDay = exchange.dateComponents([.year, .month, .day], from: contract.expiration)
             for lead in leadDays {
                 guard let tradeMidnightLocal = local.date(from: tradeDay),
                       let day = local.date(byAdding: .day, value: -lead, to: tradeMidnightLocal),

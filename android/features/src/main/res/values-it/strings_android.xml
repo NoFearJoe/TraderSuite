@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy that exists only on Android. The rest comes from iOS: see scripts/convert_strings.py. -->
+<resources>
+    <string name="android_back">Indietro</string>
+    <string name="android_search_no_results">Nessun risultato per “%s”</string>
+    <string name="android_paywall_pending">Il pagamento è in elaborazione. PRO si attiverà appena sarà completato.</string>
+    <string name="android_paywall_failed">L\'acquisto non è andato a buon fine. Riprova.</string>
+    <string name="android_paywall_nothing_to_restore">Nessun abbonamento attivo su questo account Google.</string>
+    <string name="android_paywall_unavailable">L\'abbonamento non è disponibile al momento: Google Play non risponde o non lo vende nella tua regione.</string>
+    <string name="android_paywall_disclosure">L\'abbonamento si rinnova automaticamente finché non lo annulli in Google Play. Puoi annullarlo in qualsiasi momento.</string>
+    <string name="android_paywall_manage">Gestisci abbonamento</string>
+    <string name="android_paywall_restore">Ripristina acquisti</string>
+    <string name="android_plan_month">%s al mese</string>
+    <string name="android_plan_year">%s all\'anno</string>
+    <string name="android_plan_trial">%d giorni gratis, poi addebito automatico</string>
+</resources>

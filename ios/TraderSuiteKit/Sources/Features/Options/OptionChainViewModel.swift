@@ -19,6 +19,14 @@ public final class OptionChainViewModel {
     /// Typed by the user — options data carries no futures quote, and the app
     /// deliberately works from manually-entered prices.
     public var futuresPriceText = ""
+    /// The quote `autoFillFuturesPrice` wrote, to tell it from a typed price.
+    private var autofilledPrice: String?
+
+    /// The price only if the user typed it: a quote must not travel to the card
+    /// (which fetches its own) and end up in a draft, going stale there.
+    public var typedFuturesPriceText: String {
+        futuresPriceText == autofilledPrice ? "" : futuresPriceText
+    }
 
     /// One strike of the selected series: its call and/or put.
     public struct StrikeRow: Identifiable, Hashable {
@@ -81,7 +89,9 @@ public final class OptionChainViewModel {
               price > 0 else { return }
         // Re-check after the await — the user may have started typing.
         if futuresPriceText.trimmingCharacters(in: .whitespaces).isEmpty {
-            futuresPriceText = NSDecimalNumber(decimal: price).stringValue
+            let quote = NSDecimalNumber(decimal: price).stringValue
+            futuresPriceText = quote
+            autofilledPrice = quote
         }
     }
 }

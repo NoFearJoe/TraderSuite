@@ -80,6 +80,46 @@ struct TreasuryParsingTests {
         #expect(schedule.hasUndeterminedCoupons == false)
     }
 
+    @Test("A month-end maturity pays on month ends, without drifting")
+    func monthEndSchedule() {
+        let coupons = { (maturity: String, dated: String) in
+            TreasuryParsing.schedule(
+                maturity: TreasuryParsing.parseDate(maturity + "T00:00:00")!,
+                datedDate: TreasuryParsing.parseDate(dated + "T00:00:00")!,
+                ratePercent: 4
+            ).flows.filter { $0.kind == .coupon }.map(\.date)
+        }
+        let date = { (day: String) in TreasuryParsing.parseDate(day + "T00:00:00")! }
+        #expect(coupons("2028-08-31", "2026-08-31")
+            == ["2027-02-28", "2027-08-31", "2028-02-29", "2028-08-31"].map(date))
+        #expect(coupons("2028-04-30", "2026-04-30")
+            == ["2026-10-31", "2027-04-30", "2027-10-31", "2028-04-30"].map(date))
+        // A short month's last day is a month end too.
+        #expect(coupons("2027-02-28", "2026-02-28")
+            == ["2026-08-31", "2027-02-28"].map(date))
+    }
+
+    @Test("A non-month-end day survives a short month instead of sticking to it")
+    func clampedDayDoesNotStick() {
+        let schedule = TreasuryParsing.schedule(
+            maturity: TreasuryParsing.parseDate("2028-08-30T00:00:00")!,
+            datedDate: TreasuryParsing.parseDate("2027-08-30T00:00:00")!,
+            ratePercent: 4
+        )
+        let expected = ["2028-02-29", "2028-08-30"].map { TreasuryParsing.parseDate($0 + "T00:00:00")! }
+        #expect(schedule.flows.filter { $0.kind == .coupon }.map(\.date) == expected)
+    }
+
+    @Test("НКД runs over the real month-end coupon period")
+    func accruedOverMonthEndPeriod() {
+        let summary = TreasuryParsing.summaries(
+            from: [record(maturity: "2028-04-30T00:00:00", dated: "2026-04-30T00:00:00")],
+            now: TreasuryParsing.parseDate("2027-05-31T00:00:00")!
+        )[0]
+        // Period 2027-04-30 -> 2027-10-31 is 184 days; 31 elapsed by May 31.
+        #expect(summary.accruedInterest == Decimal(string: "4.375")! / 2 * 31 / 184)
+    }
+
     @Test("НКД is the elapsed fraction of the running coupon, actual/actual")
     func accruedInterest() {
         let summary = TreasuryParsing.summaries(from: [record()], now: now)[0]

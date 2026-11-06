@@ -296,6 +296,15 @@ struct OptionChainViewModelTests {
         #expect(noQuote.futuresPriceText.isEmpty)
     }
 
+    @Test("Only a typed price travels to the card, not a fetched quote")
+    func typedPriceOnly() async {
+        let model = makeModel([sampleOption(expiration: near)])
+        await model.autoFillFuturesPrice(using: FakeOptionAdapter(underlyingPrices: ["SiU6": Decimal(78_104)]))
+        #expect(model.typedFuturesPriceText.isEmpty)
+        model.futuresPriceText = "78200"
+        #expect(model.typedFuturesPriceText == "78200")
+    }
+
     @Test("The ATM strike is the one nearest to the typed futures price")
     func atm() {
         let model = makeModel([

@@ -1,0 +1,967 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "d65291850a01ff2e3a09d83a37444bb0",
+    "entities": [
+      {
+        "tableName": "deposits",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `assetClassRaw` TEXT NOT NULL, `balance` TEXT NOT NULL, `currencyCode` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "assetClassRaw",
+            "columnName": "assetClassRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balance",
+            "columnName": "balance",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currencyCode",
+            "columnName": "currencyCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_deposits_exchangeIDRaw_assetClassRaw",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw",
+              "assetClassRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_deposits_exchangeIDRaw_assetClassRaw` ON `${TABLE_NAME}` (`exchangeIDRaw`, `assetClassRaw`)"
+          }
+        ]
+      },
+      {
+        "tableName": "watchlist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `family` TEXT NOT NULL, `activeSymbol` TEXT NOT NULL, `displayName` TEXT NOT NULL, `activeExpiration` INTEGER, `iconUrl` TEXT, `createdAt` INTEGER NOT NULL, `notificationEnabled` INTEGER NOT NULL, `notificationLeadDays` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "family",
+            "columnName": "family",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeSymbol",
+            "columnName": "activeSymbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeExpiration",
+            "columnName": "activeExpiration",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "iconUrl",
+            "columnName": "iconUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notificationEnabled",
+            "columnName": "notificationEnabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notificationLeadDays",
+            "columnName": "notificationLeadDays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_watchlist_exchangeIDRaw_activeSymbol",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw",
+              "activeSymbol"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_watchlist_exchangeIDRaw_activeSymbol` ON `${TABLE_NAME}` (`exchangeIDRaw`, `activeSymbol`)"
+          }
+        ]
+      },
+      {
+        "tableName": "bonds",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `symbol` TEXT NOT NULL, `isin` TEXT NOT NULL, `displayName` TEXT NOT NULL, `currencyCode` TEXT NOT NULL, `faceValue` TEXT NOT NULL, `couponValue` TEXT, `couponPercent` TEXT, `couponPeriodDays` INTEGER NOT NULL, `nextCouponDate` INTEGER, `maturityDate` INTEGER, `offerDate` INTEGER, `buybackPrice` TEXT, `accruedInterest` TEXT, `listingLevel` INTEGER NOT NULL, `categoryRaw` TEXT NOT NULL, `isFavorite` INTEGER NOT NULL, `cashFlowsJSON` TEXT NOT NULL, `flowsUpdatedAt` INTEGER, `hasUndeterminedCoupons` INTEGER NOT NULL, `snapshotUpdatedAt` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `sortOrder` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isin",
+            "columnName": "isin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currencyCode",
+            "columnName": "currencyCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "faceValue",
+            "columnName": "faceValue",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "couponValue",
+            "columnName": "couponValue",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "couponPercent",
+            "columnName": "couponPercent",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "couponPeriodDays",
+            "columnName": "couponPeriodDays",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nextCouponDate",
+            "columnName": "nextCouponDate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "maturityDate",
+            "columnName": "maturityDate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "offerDate",
+            "columnName": "offerDate",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "buybackPrice",
+            "columnName": "buybackPrice",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "accruedInterest",
+            "columnName": "accruedInterest",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "listingLevel",
+            "columnName": "listingLevel",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryRaw",
+            "columnName": "categoryRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isFavorite",
+            "columnName": "isFavorite",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cashFlowsJSON",
+            "columnName": "cashFlowsJSON",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "flowsUpdatedAt",
+            "columnName": "flowsUpdatedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hasUndeterminedCoupons",
+            "columnName": "hasUndeterminedCoupons",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "snapshotUpdatedAt",
+            "columnName": "snapshotUpdatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortOrder",
+            "columnName": "sortOrder",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bonds_exchangeIDRaw_symbol",
+            "unique": true,
+            "columnNames": [
+              "exchangeIDRaw",
+              "symbol"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_bonds_exchangeIDRaw_symbol` ON `${TABLE_NAME}` (`exchangeIDRaw`, `symbol`)"
+          }
+        ]
+      },
+      {
+        "tableName": "bond_portfolios",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `name` TEXT NOT NULL, `isStrategyManaged` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isStrategyManaged",
+            "columnName": "isStrategyManaged",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bond_portfolios_exchangeIDRaw",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_portfolios_exchangeIDRaw` ON `${TABLE_NAME}` (`exchangeIDRaw`)"
+          }
+        ]
+      },
+      {
+        "tableName": "bond_positions",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `portfolioID` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `symbol` TEXT NOT NULL, `displayName` TEXT NOT NULL, `quantity` INTEGER NOT NULL, `purchasePricePerBond` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "portfolioID",
+            "columnName": "portfolioID",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "purchasePricePerBond",
+            "columnName": "purchasePricePerBond",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bond_positions_portfolioID_symbol",
+            "unique": true,
+            "columnNames": [
+              "portfolioID",
+              "symbol"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_bond_positions_portfolioID_symbol` ON `${TABLE_NAME}` (`portfolioID`, `symbol`)"
+          },
+          {
+            "name": "index_bond_positions_exchangeIDRaw_symbol",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw",
+              "symbol"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_positions_exchangeIDRaw_symbol` ON `${TABLE_NAME}` (`exchangeIDRaw`, `symbol`)"
+          }
+        ]
+      },
+      {
+        "tableName": "bond_ladders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `portfolioID` TEXT, `name` TEXT NOT NULL, `budget` TEXT NOT NULL, `startDate` INTEGER NOT NULL, `stepMonths` INTEGER NOT NULL, `rungCount` INTEGER NOT NULL, `rungsJSON` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "portfolioID",
+            "columnName": "portfolioID",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "budget",
+            "columnName": "budget",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "startDate",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stepMonths",
+            "columnName": "stepMonths",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rungCount",
+            "columnName": "rungCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rungsJSON",
+            "columnName": "rungsJSON",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bond_ladders_exchangeIDRaw",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_ladders_exchangeIDRaw` ON `${TABLE_NAME}` (`exchangeIDRaw`)"
+          },
+          {
+            "name": "index_bond_ladders_portfolioID",
+            "unique": false,
+            "columnNames": [
+              "portfolioID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_ladders_portfolioID` ON `${TABLE_NAME}` (`portfolioID`)"
+          }
+        ]
+      },
+      {
+        "tableName": "bond_strategies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `portfolioID` TEXT, `kindRaw` TEXT NOT NULL, `name` TEXT NOT NULL, `budget` TEXT NOT NULL, `payloadJSON` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "portfolioID",
+            "columnName": "portfolioID",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "kindRaw",
+            "columnName": "kindRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "budget",
+            "columnName": "budget",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payloadJSON",
+            "columnName": "payloadJSON",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_bond_strategies_exchangeIDRaw",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_strategies_exchangeIDRaw` ON `${TABLE_NAME}` (`exchangeIDRaw`)"
+          },
+          {
+            "name": "index_bond_strategies_portfolioID_kindRaw",
+            "unique": false,
+            "columnNames": [
+              "portfolioID",
+              "kindRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_bond_strategies_portfolioID_kindRaw` ON `${TABLE_NAME}` (`portfolioID`, `kindRaw`)"
+          }
+        ]
+      },
+      {
+        "tableName": "option_strategies",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `underlyingFamily` TEXT NOT NULL, `name` TEXT NOT NULL, `legsJSON` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "underlyingFamily",
+            "columnName": "underlyingFamily",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "legsJSON",
+            "columnName": "legsJSON",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "createdAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_option_strategies_exchangeIDRaw",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_option_strategies_exchangeIDRaw` ON `${TABLE_NAME}` (`exchangeIDRaw`)"
+          }
+        ]
+      },
+      {
+        "tableName": "cached_specs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`symbol` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `minStep` TEXT NOT NULL, `stepPrice` TEXT NOT NULL, `initialMargin` TEXT NOT NULL, `exchangeFeePerSide` TEXT NOT NULL, `isPerpetual` INTEGER NOT NULL, `expiration` INTEGER, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`exchangeIDRaw`, `symbol`))",
+        "fields": [
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minStep",
+            "columnName": "minStep",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stepPrice",
+            "columnName": "stepPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "initialMargin",
+            "columnName": "initialMargin",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeFeePerSide",
+            "columnName": "exchangeFeePerSide",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPerpetual",
+            "columnName": "isPerpetual",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "expiration",
+            "columnName": "expiration",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "exchangeIDRaw",
+            "symbol"
+          ]
+        }
+      },
+      {
+        "tableName": "calc_drafts",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`exchangeIDRaw` TEXT NOT NULL, `symbol` TEXT NOT NULL, `kindRaw` TEXT NOT NULL, `payload` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`exchangeIDRaw`, `symbol`, `kindRaw`))",
+        "fields": [
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kindRaw",
+            "columnName": "kindRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "payload",
+            "columnName": "payload",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "exchangeIDRaw",
+            "symbol",
+            "kindRaw"
+          ]
+        }
+      },
+      {
+        "tableName": "trades",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `exchangeIDRaw` TEXT NOT NULL, `family` TEXT NOT NULL, `symbol` TEXT NOT NULL, `depositID` TEXT, `currencyCode` TEXT NOT NULL, `directionRaw` TEXT NOT NULL, `entryPrice` TEXT NOT NULL, `stopPrice` TEXT NOT NULL, `lots` INTEGER NOT NULL, `riskPercent` TEXT NOT NULL, `plannedRisk` TEXT NOT NULL, `minStep` TEXT NOT NULL, `stepPrice` TEXT NOT NULL, `commissionRoundTripPerLot` TEXT NOT NULL, `statusRaw` TEXT NOT NULL, `openedAt` INTEGER NOT NULL, `closedAt` INTEGER, `exitPrice` TEXT, `profit` TEXT, `notes` TEXT NOT NULL, `planKey` TEXT NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exchangeIDRaw",
+            "columnName": "exchangeIDRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "family",
+            "columnName": "family",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "symbol",
+            "columnName": "symbol",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "depositID",
+            "columnName": "depositID",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currencyCode",
+            "columnName": "currencyCode",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "directionRaw",
+            "columnName": "directionRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entryPrice",
+            "columnName": "entryPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stopPrice",
+            "columnName": "stopPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lots",
+            "columnName": "lots",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "riskPercent",
+            "columnName": "riskPercent",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedRisk",
+            "columnName": "plannedRisk",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minStep",
+            "columnName": "minStep",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stepPrice",
+            "columnName": "stepPrice",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "commissionRoundTripPerLot",
+            "columnName": "commissionRoundTripPerLot",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statusRaw",
+            "columnName": "statusRaw",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openedAt",
+            "columnName": "openedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "closedAt",
+            "columnName": "closedAt",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "exitPrice",
+            "columnName": "exitPrice",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "profit",
+            "columnName": "profit",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planKey",
+            "columnName": "planKey",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_trades_exchangeIDRaw_statusRaw_planKey",
+            "unique": false,
+            "columnNames": [
+              "exchangeIDRaw",
+              "statusRaw",
+              "planKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_trades_exchangeIDRaw_statusRaw_planKey` ON `${TABLE_NAME}` (`exchangeIDRaw`, `statusRaw`, `planKey`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd65291850a01ff2e3a09d83a37444bb0')"
+    ]
+  }
+}

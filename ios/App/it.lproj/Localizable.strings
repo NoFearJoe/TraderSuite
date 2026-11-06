@@ -28,6 +28,7 @@
 "error_load_contract_spec" = "Impossibile caricare i dati del contratto dalla borsa";
 "action_averaging" = "Mediazione";
 "action_position_sizing" = "Dimensionamento posizione";
+"action_position_sizing_short" = "Dimensione";
 "action_clear_fields" = "Cancella campi";
 "action_add_to_watchlist" = "Aggiungi alla watchlist";
 "action_remove_from_watchlist" = "Rimuovi dalla watchlist";

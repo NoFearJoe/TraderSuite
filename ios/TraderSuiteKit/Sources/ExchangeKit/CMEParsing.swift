@@ -38,7 +38,7 @@ enum CMEParsing {
         let minStep: Decimal
         let stepPrice: Decimal
         let exchangeFeePerSide: Decimal
-        /// Approximate initial margin in USD; used when the live fetch fails.
+        /// Approximate initial margin in USD (static, refreshed by app updates).
         let defaultMargin: Decimal
         let schedule: CMEContractSchedule
         let expirationRule: CMEExpirationRule
@@ -137,10 +137,8 @@ enum CMEParsing {
     }
 
     /// Builds a `ContractSpec` from the static product database.
-    /// - Parameters:
-    ///   - symbol: Full CME symbol, e.g. "ESH26".
-    ///   - margin: Live initial margin override; `nil` falls back to `defaultMargin`.
-    static func parseSpec(symbol: String, margin: Decimal? = nil) throws -> ContractSpec {
+    /// - Parameter symbol: Full CME symbol, e.g. "ESH26".
+    static func parseSpec(symbol: String) throws -> ContractSpec {
         guard let code = productCode(fromSymbol: symbol),
               let spec = products[code] else {
             throw ExchangeError.instrumentNotFound(symbol)
@@ -149,17 +147,9 @@ enum CMEParsing {
             symbol: symbol,
             minStep: spec.minStep,
             stepPrice: spec.stepPrice,
-            initialMargin: margin ?? spec.defaultMargin,
+            initialMargin: spec.defaultMargin,
             exchangeFeePerSide: spec.exchangeFeePerSide
         )
-    }
-
-    /// Extracts the initial margin from a live CMEMarginsDocument response.
-    static func parseMargin(_ doc: CMEMarginsDocument, productCode: String) -> Decimal? {
-        if let flat = doc.initial, let d = cleanDecimal(flat) { return d }
-        return doc.margins?
-            .first { $0.productCode?.uppercased() == productCode.uppercased() }
-            .flatMap { cleanDecimal($0.initial ?? "") }
     }
 
     // MARK: - Date helpers (kept for external/test use)
@@ -334,9 +324,5 @@ enum CMEParsing {
         guard p.count == 3, let m = Int(p[0]), let d = Int(p[1]) else { return nil }
         let raw = Int(p[2]) ?? 0
         return makeDate(year: raw < 100 ? 2000 + raw : raw, month: m, day: d)
-    }
-
-    private static func cleanDecimal(_ s: String) -> Decimal? {
-        Decimal(string: s.replacingOccurrences(of: ",", with: ""))
     }
 }

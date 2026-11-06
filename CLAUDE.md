@@ -8,10 +8,11 @@ US options and German federal bonds.
 
 ```
 ios/        iOS + macOS app (SwiftUI, Swift 6), the reference; see ios/CLAUDE.md
-android/    Android app — not started yet; see android/CLAUDE.md
+android/    Android app (Kotlin, Compose), being ported; see android/CLAUDE.md
 docs/       public website + privacy policy
-.claude/    Claude Code skills (currently the iOS store tooling; run from the root)
+.claude/    Claude Code skills: store screenshots/previews for iOS and Google Play (run from the root)
 CLAUDE.md   this file: everything that holds on EVERY platform
+RELEASE_TODO.md  what the owner still has to do before the release
 README.md
 ```
 
@@ -38,7 +39,16 @@ Where things go:
 - Network code and parsing stay apart, so parsing is pure and unit-testable.
 - Rollover/expiration is exchange-agnostic: features resolve the front contract
   through the exchange adapter and never reach into exchange-specific parsing.
-  Date math for MOEX expiry uses Europe/Moscow to match ISS dates.
+  A futures expiration is a midnight of its exchange's zone (Moscow, Chicago, Berlin,
+  Singapore), so its display, status and reminders all read it in THAT zone: in Moscow
+  time an SGX contract shows the day before and reads as expired on its last trading
+  day. Option expirations read in their exchange's zone too: a Cboe expiration is the New York
+  close, which in winter is already the next day in Moscow. Only these do: Treasuries are New
+  York midnights, which CME's Chicago would shift.
+- A contract's price shows at least two decimals and as many as its tick has: FX ticks
+  go down to 0.0000005. A strike shows as many as it has: MOEX lists 1.195 and 0.081.
+- A price field autofilled from the exchange is not saved in a draft or a strategy, only a typed
+  price is: restored later it would be stale, and an existing value blocks a new autofill.
 - System side effects (notifications) sit behind an interface so view models
   stay testable. UI is MVVM: view models hold input/parse logic, stay free of
   the UI framework and are unit-tested. Number input tolerates a decimal comma
@@ -59,12 +69,20 @@ Where things go:
 - Deposits are scoped per (exchange, instrument class) and carry no risk: risk
   lives on the calculators. They open from the futures and options tabs, not
   from Settings — they are the calculators' input, not a setting.
+- Distribution decides the money: a build from RuStore has EVERY paid feature free and sells nothing
+  (product owner, 2026-11-04: no legal entity to take payments in Russia). The App Store and Google
+  Play builds sell the subscription under the rules below. It's a build choice, never a region check.
 - FREE: watchlists, bond favorites, the journal, expiration notifications and
   the options board/chain/card. PAID (limits: 1 deposit per exchange per
   instrument class, 1 bond portfolio): more deposits, PnL analytics, extra bond
   portfolios (creation AND duplication), bond strategies and option strategy
   CREATION (existing strategies stay viewable/editable). Locked entry points are
   visibly marked and gate inside the action.
+- Expiration reminders fire at 9:00 in the device's time zone: the setup screen promises that time.
+- Analytics: iPhone/iPad and Android (both stores) report to AppMetrica with the SAME event catalog
+  (iOS `AnalyticsEvents.swift`, Android `features/Analytics.kt`; `AnalyticsTest` checks they match);
+  Mac has none. No advertising ID, no crash reports. The privacy policy says exactly this and lists what
+  is sent, so changing either means changing it too.
 - The bonds tab is positioned as a PORTFOLIO BUILDER. A portfolio is manual or
   strategy-created, never both; a strategy-created portfolio's positions change
   only through its strategy.
@@ -123,6 +141,12 @@ newLots       = floor((riskBudget - existingRiskAtStop) / riskPerNewLot)   // ma
 A leg in profit at the common stop contributes NEGATIVE risk (frees budget). Do not
 "fix" this. The `positionCount` definition is unconfirmed with the product owner —
 flag before changing it.
+
+## Futures specs outside MOEX
+
+CME, Eurex and SGX specs and margins come from a static catalogue updated with app
+releases; margins are approximate. No live CME margin: `www.cmegroup.com` answers 403
+"blocked due to suspected web scraping" (2026-11-04). Do not work around the block.
 
 ## Verified MOEX ISS field mapping (FORTS `securities` block)
 
@@ -225,8 +249,12 @@ name <- gnr_full_name (INCONSISTENT: "DBR 2 1/2 08/15/46", "Bund 41",
   that normally take <1s) — `FIRDSClient` retries transient failures with a
   short backoff (`BundesbankClient` does the same); do NOT "fix" this by
   reshaping the query (ungrouped/paged variants measured 12s+ and larger).
-- EXCLUDE by name markers: DBRR/DBRS/"o.Zinssch."/"Kupons per" (STRIPS),
+- EXCLUDE by name markers: DBRR/DBRS/"o.Zinssch."/"Kupons per"/"Strip" (STRIPS),
   DBRi/"Inflationsindex" (linkers), BUBILL/"Unv.Schatz" (discount bills).
+- GOTCHA (verified live 2026-11-04): the LEI query also returns other issuers' paper
+  (NRW, KfW in USD/GBP, corporates with maturity 9999-12-31) and STRIPS with no marker
+  ("DEGV IO Str", "Bundesrepublik Deutschland  Bond" at rate 0). So the first word of the
+  name is an ALLOWLIST: DBR/OBL/BKO always; Bund/Bundesrep/Bundesobl/… only with a coupon.
 - Bund/Bobl/Schatz pay ONE annual coupon on the maturity anniversary — the
   schedule is generated locally; НКД = ICMA actual/actual in whole UTC days.
 
@@ -251,7 +279,10 @@ maturity/dated/issue <- *Date ("yyyy-MM-dd'T'HH:mm:ss", US Eastern)
 - No secondary-market prices (auction data only): `fetchBondPrices` returns
   `[:]`, favorites fall back to the coupon, the card price is typed manually.
 - Schedules are GENERATED locally (exact rate/2 per 100 face, semiannual
-  from maturity back to datedDate); НКД is computed from that schedule in
+  from maturity back to datedDate; a month-end maturity pays on month ends, and
+  every date is computed from the maturity, since stepping from the previous date
+  drifts: Aug 31 -> Feb 28 -> Aug 28. The feed has no coupon-date field to check
+  against: `firstInterestPaymentDate` is always null); НКД is computed from that schedule in
   whole US-Eastern calendar days (raw time intervals skew across DST) — the
   feed's accrued is as of the auction issue date, stale by construction.
 - TIPS/FRN excluded (separate `type`s + the `tips` flag guard): variable

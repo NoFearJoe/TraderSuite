@@ -100,21 +100,36 @@ enum TreasuryParsing {
 
     /// The full coupon schedule, generated: semiannual dates anchored at the
     /// maturity and stepped back to the dated date, each paying rate/2 per
-    /// 100 face; the principal (100) redeems at maturity.
+    /// 100 face; the principal (100) redeems at maturity. A note maturing on
+    /// the last day of a month pays on month ends, so every date is computed
+    /// from the maturity itself: stepping from the previous date would drift
+    /// (Aug 31 -> Feb 28 -> Aug 28).
     static func schedule(maturity: Date, datedDate: Date?, ratePercent: Decimal) -> BondSchedule {
         let start = datedDate ?? calendar.date(byAdding: .year, value: -31, to: maturity)!
+        let isMonthEnd = isLastDayOfMonth(maturity)
         var dates: [Date] = []
-        var cursor = maturity
-        while cursor > start {
-            dates.append(cursor)
-            guard let previous = calendar.date(byAdding: .month, value: -6, to: cursor) else { break }
-            cursor = previous
+        var monthsBack = 0
+        while let stepped = calendar.date(byAdding: .month, value: -monthsBack, to: maturity) {
+            let date = isMonthEnd ? lastDayOfMonth(of: stepped) : stepped
+            guard date > start else { break }
+            dates.append(date)
+            monthsBack += 6
         }
         var flows = dates.sorted().map {
             BondCashFlow(date: $0, amount: ratePercent / 2, kind: .coupon)
         }
         flows.append(BondCashFlow(date: maturity, amount: 100, kind: .principal))
         return BondSchedule(flows: flows, hasUndeterminedCoupons: false)
+    }
+
+    private static func isLastDayOfMonth(_ date: Date) -> Bool {
+        calendar.isDate(date, inSameDayAs: lastDayOfMonth(of: date))
+    }
+
+    private static func lastDayOfMonth(of date: Date) -> Date {
+        var components = calendar.dateComponents([.year, .month, .hour, .minute, .second], from: date)
+        components.day = calendar.range(of: .day, in: .month, for: date)?.count
+        return calendar.date(from: components) ?? date
     }
 
     /// НКД per 100 face at `now`: the elapsed fraction of the running coupon,

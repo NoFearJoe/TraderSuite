@@ -52,6 +52,8 @@ public final class OptionStrategyEditorViewModel {
     public var whatIfFuturesText: String
     public var whatIfVolText: String
     public var whatIfDaysText: String
+    /// The quote `autoFillFuturesPrice` wrote: not saved, or it would come back stale.
+    private var autofilledFuturesPrice: String?
 
     public init(
         entity: OptionStrategyEntity,
@@ -103,22 +105,18 @@ public final class OptionStrategyEditorViewModel {
         return chain.first { $0.expiration == series }?.underlyingSymbol
     }
 
-    /// Whole days until the locked series expires (Europe/Moscow, ISS rule).
+    /// Whole days until the locked series expires, in the exchange's zone.
     public var daysToExpiry: Int? {
         guard let expiration else { return nil }
-        let calendar = Self.moscowCalendar
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = ExchangeID(rawValue: entity.exchangeIDRaw)?.timeZone
+            ?? TimeZone(identifier: "Europe/Moscow") ?? .current
         return calendar.dateComponents(
             [.day],
             from: calendar.startOfDay(for: now()),
             to: calendar.startOfDay(for: expiration)
         ).day
     }
-
-    private static let moscowCalendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Moscow") ?? .current
-        return calendar
-    }()
 
     public var pointValue: Decimal? {
         pointValueText.flatMap { Decimal(string: $0) }
@@ -260,15 +258,27 @@ public final class OptionStrategyEditorViewModel {
     public var analysis: Analysis? {
         guard let coreLegs else { return nil }
         let (from, to) = chartRange(legs: coreLegs)
-        guard let profile = try? OptionPayoff.profile(
-            legs: coreLegs, from: from, to: to, steps: 120
-        ) else { return nil }
+        guard let profile = try? chartProfile(legs: coreLegs, from: from, to: to) else { return nil }
         return Analysis(
             breakevens: OptionPayoff.breakevens(legs: coreLegs),
             maxProfit: OptionPayoff.maxProfit(legs: coreLegs),
             maxLoss: OptionPayoff.maxLoss(legs: coreLegs),
             profile: profile
         )
+    }
+
+    /// The even grid plus the strikes: the payoff turns exactly there, and the grid
+    /// alone would cut the corner off.
+    private func chartProfile(legs: [OptionLeg], from: Decimal, to: Decimal) throws -> [PayoffPoint] {
+        let grid = try OptionPayoff.profile(legs: legs, from: from, to: to, steps: 120)
+        let kinks = legs.compactMap { leg -> PayoffPoint? in
+            guard case .option(_, let strike) = leg.kind, strike >= from, strike <= to else { return nil }
+            return PayoffPoint(underlying: strike, profit: OptionPayoff.profit(legs: legs, at: strike))
+        }
+        var seen = Set<Decimal>()
+        return (grid + kinks)
+            .sorted { $0.underlying < $1.underlying }
+            .filter { seen.insert($0.underlying).inserted }
     }
 
     /// Chart window: the strikes (or the entry) padded by ~30% of their span.
@@ -357,7 +367,7 @@ public final class OptionStrategyEditorViewModel {
             legs: legs,
             expiration: expiration,
             pointValueText: pointValueText,
-            futuresPriceText: futuresPriceText,
+            futuresPriceText: futuresPriceText == autofilledFuturesPrice ? "" : futuresPriceText,
             whatIfFuturesText: whatIfFuturesText,
             whatIfVolText: whatIfVolText,
             whatIfDaysText: whatIfDaysText
@@ -375,8 +385,9 @@ public final class OptionStrategyEditorViewModel {
         guard let price = try? await provider.fetchUnderlyingPrice(symbol: symbol),
               price > 0 else { return }
         if futuresPriceText.trimmingCharacters(in: .whitespaces).isEmpty {
-            futuresPriceText = NSDecimalNumber(decimal: price).stringValue
-            persist()
+            let quote = NSDecimalNumber(decimal: price).stringValue
+            futuresPriceText = quote
+            autofilledFuturesPrice = quote
         }
     }
 

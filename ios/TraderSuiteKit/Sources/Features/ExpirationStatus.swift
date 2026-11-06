@@ -13,20 +13,18 @@ public enum ExpirationStatus: Equatable, Sendable {
 }
 
 /// Pure expiration math, separated from UI/storage so it is unit-testable.
-/// Dates are compared in Moscow time to match MOEX `LASTTRADEDATE` semantics.
+/// Dates are compared in the exchange's time zone (`ExchangeID.timeZone`), where
+/// its last trading days are calendar days; the default fits MOEX `LASTTRADEDATE`.
 enum ExpirationPolicy {
     /// Contracts within this many days of expiry are flagged "expiring soon".
     static let soonThresholdDays = 5
 
-    private static var moscowCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        if let moscow = TimeZone(identifier: "Europe/Moscow") { calendar.timeZone = moscow }
-        return calendar
-    }
+    static let moscow = TimeZone(identifier: "Europe/Moscow") ?? .gmt
 
     /// Whole calendar days from `now` to `expiration` (negative if already past).
-    static func daysLeft(from now: Date, to expiration: Date) -> Int {
-        let calendar = moscowCalendar
+    static func daysLeft(from now: Date, to expiration: Date, timeZone: TimeZone = moscow) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
         let start = calendar.startOfDay(for: now)
         let end = calendar.startOfDay(for: expiration)
         return calendar.dateComponents([.day], from: start, to: end).day ?? 0
@@ -35,10 +33,11 @@ enum ExpirationPolicy {
     static func status(
         expiration: Date?,
         now: Date,
-        soonThreshold: Int = soonThresholdDays
+        soonThreshold: Int = soonThresholdDays,
+        timeZone: TimeZone = moscow
     ) -> ExpirationStatus {
         guard let expiration else { return .unknown }
-        let days = daysLeft(from: now, to: expiration)
+        let days = daysLeft(from: now, to: expiration, timeZone: timeZone)
         if days < 0 { return .expired }
         if days <= soonThreshold { return .expiringSoon(daysLeft: days) }
         return .active(daysLeft: days)

@@ -149,7 +149,7 @@ private struct OptionStrategyEditorContent: View {
                 accessibilityID: "strategy.futures"
             )
             if let expiration = model.expiration {
-                ResultRow(String(localized: "option_chain_series"), formatDate(expiration))
+                ResultRow(String(localized: "option_chain_series"), formatDate(expiration, in: exchange.timeZone))
                 if let days = model.daysToExpiry, days >= 0 {
                     ResultRow(String(localized: "option_days_left"), "\(days)")
                 }
@@ -222,7 +222,7 @@ private struct OptionStrategyEditorContent: View {
                 if !analysis.breakevens.isEmpty {
                     ResultRow(
                         String(localized: "option_strategy_breakevens"),
-                        analysis.breakevens.map(formatDecimal).joined(separator: " · ")
+                        analysis.breakevens.map { formatPrice($0, tick: breakevenTick) }.joined(separator: " · ")
                     )
                 }
                 ResultRow(String(localized: "option_strategy_max_profit"), bound(analysis.maxProfit))
@@ -233,6 +233,12 @@ private struct OptionStrategyEditorContent: View {
                 Text("option_strategy_payoff_footer")
             }
         }
+    }
+
+    /// Breakevens can be divisions: shown at the precision of the strikes.
+    private var breakevenTick: Decimal {
+        model.legs.compactMap { parseDecimal($0.strikeText) }
+            .max { fractionDigits(of: $0) < fractionDigits(of: $1) } ?? 1
     }
 
     private func payoffChart(_ analysis: OptionStrategyEditorViewModel.Analysis) -> some View {
@@ -475,11 +481,11 @@ private struct StrategyLegPickerView: View {
             Spacer()
             Menu {
                 ForEach(model.candidateSeries, id: \.self) { date in
-                    Button(formatDate(date)) { series = date }
+                    Button(formatDate(date, in: exchange.timeZone)) { series = date }
                 }
             } label: {
                 HStack(spacing: 4) {
-                    Text(series.map(formatDate) ?? "—")
+                    Text(series.map { formatDate($0, in: exchange.timeZone) } ?? "—")
                     Image(systemName: "chevron.up.chevron.down").font(.caption2)
                 }
             }
@@ -499,7 +505,7 @@ private struct StrategyLegPickerView: View {
                             dismiss()
                         } label: {
                             HStack {
-                                Text(formatDecimal(row.strike))
+                                Text(formatStrike(row.strike))
                                 Spacer()
                                 if let margin = option.marginBuy {
                                     Text(formatMoney(margin, currencyCode: exchange.currencyCode))

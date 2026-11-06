@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy that exists only on Android. The rest comes from iOS: see scripts/convert_strings.py. -->
+<resources>
+    <string name="android_back">Назад</string>
+    <string name="android_search_no_results">Ничего не найдено по запросу «%s»</string>
+    <string name="android_paywall_pending">Платёж обрабатывается. PRO включится, как только он завершится.</string>
+    <string name="android_paywall_failed">Покупка не прошла. Попробуйте ещё раз.</string>
+    <string name="android_paywall_nothing_to_restore">В этом аккаунте Google нет активной подписки.</string>
+    <string name="android_paywall_unavailable">Подписка сейчас недоступна: Google Play не отвечает или не продаёт её в вашем регионе.</string>
+    <string name="android_paywall_disclosure">Подписка продлевается автоматически, пока вы не отмените её в Google Play. Отменить можно в любой момент.</string>
+    <string name="android_paywall_manage">Управлять подпиской</string>
+    <string name="android_paywall_restore">Восстановить покупки</string>
+    <string name="android_plan_month">%s в месяц</string>
+    <string name="android_plan_year">%s в год</string>
+    <string name="android_plan_trial">Бесплатно дней: %d, затем автоматическое списание</string>
+</resources>

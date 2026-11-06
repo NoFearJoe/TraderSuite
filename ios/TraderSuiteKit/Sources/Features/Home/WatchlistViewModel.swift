@@ -58,7 +58,8 @@ public final class WatchlistViewModel {
             let expiry = WatchlistExpiry(
                 family: watchlist.family,
                 symbol: watchlist.activeSymbol,
-                expiration: expiration
+                expiration: expiration,
+                exchangeTimeZone: exchangeTimeZone(of: watchlist)
             )
             reminders += ExpirationNotificationBuilder.build(
                 for: [expiry], now: now, leadDays: [watchlist.notificationLeadDays]
@@ -87,7 +88,15 @@ public final class WatchlistViewModel {
     }
 
     public func status(for watchlist: WatchlistEntity, now: Date = Date()) -> ExpirationStatus {
-        ExpirationPolicy.status(expiration: watchlist.activeExpiration, now: now)
+        ExpirationPolicy.status(
+            expiration: watchlist.activeExpiration,
+            now: now,
+            timeZone: exchangeTimeZone(of: watchlist)
+        )
+    }
+
+    private func exchangeTimeZone(of watchlist: WatchlistEntity) -> TimeZone {
+        ExchangeID(rawValue: watchlist.exchangeIDRaw)?.timeZone ?? ExpirationPolicy.moscow
     }
 
     /// Filter the exchange's instruments by a free-text query (symbol, family or

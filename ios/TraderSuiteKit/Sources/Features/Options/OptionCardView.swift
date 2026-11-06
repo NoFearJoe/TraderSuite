@@ -17,6 +17,7 @@ struct OptionCardView: View {
     @State private var selectedDepositID: UUID?
     @State private var showCreateDeposit = false
     @State private var showInfo = false
+    @State private var showPaywall = false
 
     init(input: OptionCardInput, exchange: ExchangeID) {
         self.input = input
@@ -74,6 +75,12 @@ struct OptionCardView: View {
         .sheet(isPresented: $showInfo) {
             OptionCardInfoView()
         }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionView()
+                .onAppear {
+                    env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue])
+                }
+        }
     }
 
     // MARK: About
@@ -86,17 +93,17 @@ struct OptionCardView: View {
                     ? String(localized: "option_type_call")
                     : String(localized: "option_type_put")
             )
-            ResultRow(String(localized: "field_strike"), formatDecimal(option.strike))
+            ResultRow(String(localized: "field_strike"), formatStrike(option.strike))
             ResultRow(String(localized: "field_underlying_futures"), option.underlyingSymbol)
             if let expiration = option.expiration {
-                ResultRow(String(localized: "field_expiration"), formatDate(expiration))
+                ResultRow(String(localized: "field_expiration"), formatDate(expiration, in: exchange.timeZone))
                 if let days = model.daysToExpiry, days >= 0 {
                     ResultRow(String(localized: "option_days_left"), "\(days)")
                 } else {
                     Text("option_error_expired").foregroundStyle(.red)
                 }
             }
-            ResultRow(String(localized: "field_price_step"), formatDecimal(option.minStep))
+            ResultRow(String(localized: "field_price_step"), formatPrice(option.minStep, tick: option.minStep))
             ResultRow(String(localized: "field_step_value"), formatMoney(option.stepPrice, currencyCode: currency))
             if let marginBuy = option.marginBuy {
                 ResultRow(String(localized: "field_margin_buy"), formatMoney(marginBuy, currencyCode: currency))
@@ -173,7 +180,7 @@ struct OptionCardView: View {
                     String(localized: "field_vega_point"),
                     formatMoney(pointsToMoney(output.greeks.vega / 100), currencyCode: currency)
                 )
-                ResultRow(String(localized: "field_breakeven_expiry"), formatDecimal(output.breakeven))
+                ResultRow(String(localized: "field_breakeven_expiry"), formatStrike(output.breakeven))
             } header: {
                 Text("section_option_model")
             } footer: {
@@ -275,7 +282,7 @@ struct OptionCardView: View {
         let deposits = depositsModel?.deposits ?? []
         if deposits.isEmpty {
             Button {
-                showCreateDeposit = true
+                requestCreateDeposit()
             } label: {
                 Label(String(localized: "action_add_deposit"), systemImage: "plus")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -300,7 +307,7 @@ struct OptionCardView: View {
                         }
                     }
                     Button {
-                        showCreateDeposit = true
+                        requestCreateDeposit()
                     } label: {
                         Label(String(localized: "action_add_deposit"), systemImage: "plus")
                     }
@@ -348,6 +355,21 @@ struct OptionCardView: View {
     private var impliedVolPlaceholder: String {
         guard case .value(let output) = model.analysis else { return "0" }
         return formatDecimal(output.impliedVol * 100)
+    }
+
+    private var isDepositLimitReached: Bool {
+        !env.subscriptions.isSubscribed &&
+        (depositsModel?.deposits.count ?? 0) >= SubscriptionLimit.depositsPerExchange
+    }
+
+    /// A Menu item can't host the `proGated` overlay, so the check runs in the action.
+    private func requestCreateDeposit() {
+        guard !isDepositLimitReached else {
+            env.analytics.log(.paywallBlocked, [.feature: AnalyticsFeature.deposits.rawValue])
+            showPaywall = true
+            return
+        }
+        showCreateDeposit = true
     }
 
     private var selectedDeposit: DepositEntity? {

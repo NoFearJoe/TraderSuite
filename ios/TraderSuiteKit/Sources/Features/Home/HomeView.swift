@@ -512,7 +512,7 @@ private struct WatchlistRow: View {
                     Image(systemName: "function")
                         .font(.system(size: 14, weight: .semibold))
                         .frame(height: 16)
-                    Text("action_position_sizing")
+                    Text("action_position_sizing_short")
                         .font(.system(size: 9, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
@@ -652,7 +652,7 @@ private struct SearchResultsSections: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(contract.displayName).font(.body)
                 if let expiration = contract.expiration {
-                    Text("\(formatDate(expiration))")
+                    Text(formatDate(expiration, in: exchange.timeZone))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }

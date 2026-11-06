@@ -73,7 +73,7 @@ struct ExpirationNotificationBuilderTests {
         var local = Calendar(identifier: .gregorian)
         local.timeZone = tz
         let comps = local.dateComponents([.year, .month, .day, .hour, .minute], from: notifications[0].fireDate)
-        #expect(comps.hour == ExpirationNotificationBuilder.hourOfDay)
+        #expect(comps.hour == 9)   // the setup screen promises 9:00
         #expect(comps.minute == 0)
         // The Moscow last-trade date (June 24) is preserved, not shifted by the tz.
         #expect(comps.year == 2026 && comps.month == 6 && comps.day == 24)

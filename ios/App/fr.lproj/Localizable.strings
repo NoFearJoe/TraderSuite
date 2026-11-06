@@ -28,6 +28,7 @@
 "error_load_contract_spec" = "Impossible de charger les données du contrat depuis la bourse";
 "action_averaging" = "Moyennage";
 "action_position_sizing" = "Taille de position";
+"action_position_sizing_short" = "Taille de position";
 "action_clear_fields" = "Effacer les champs";
 "action_add_to_watchlist" = "Ajouter à la watchlist";
 "action_remove_from_watchlist" = "Retirer de la watchlist";

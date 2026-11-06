@@ -105,6 +105,25 @@ struct OptionStrategyEditorViewModelTests {
         #expect(analysis.maxProfit == .amount(500))
     }
 
+    @Test("The chart reaches the true extreme at a strike")
+    func chartReachesTheStrike() throws {
+        let model = try makeModel()
+        model.futuresPriceText = "90123"
+        model.addLeg(from: callSummary(90_000), isLong: true)
+        model.addLeg(from: callSummary(90_000, type: .put), isLong: true)
+        var call = model.legs[0]; call.premiumText = "900"
+        var put = model.legs[1];  put.premiumText = "800"
+        model.updateLeg(call)
+        model.updateLeg(put)
+
+        let analysis = try #require(model.analysis)
+        #expect(analysis.maxLoss == .amount(-1_700))
+        #expect(analysis.profile.map(\.profit).min() == -1_700)
+        let prices = analysis.profile.map(\.underlying)
+        #expect(prices == prices.sorted())
+        #expect(Set(prices).count == prices.count)
+    }
+
     @Test("The straddle template seeds two ATM legs; no futures price — no template")
     func straddleTemplate() throws {
         let model = try makeModel()
@@ -162,6 +181,19 @@ struct OptionStrategyEditorViewModelTests {
         }
     }
 
+    @Test("A fetched quote isn't saved with the strategy; a typed price is")
+    func autofilledPriceNotSaved() async throws {
+        let model = try makeModel()
+        await model.autoFillFuturesPrice(using: FakeOptionAdapter(underlyingPrices: ["SiU6": d("78104")]))
+        #expect(model.futuresPriceText == "78104")
+        model.persist()
+        #expect(model.entity.decodedPayload().futuresPriceText.isEmpty)
+
+        model.futuresPriceText = "78200"
+        model.persist()
+        #expect(model.entity.decodedPayload().futuresPriceText == "78200")
+    }
+
     @Test("Edits persist into the entity payload and restore in a fresh editor")
     func persistenceRoundTrip() throws {
         let model = try makeModel()
@@ -192,6 +224,18 @@ struct OptionStrategyListViewModelTests {
     init() throws {
         container = try PersistenceContainer.make(inMemory: true)
         store = OptionStrategyStore(context: container.mainContext)
+    }
+
+    @Test("Deleting keeps the list on its exchange")
+    func deleteStaysOnExchange() throws {
+        _ = try store.create(exchangeIDRaw: "moex", underlyingFamily: "Si", name: "Московская")
+        let model = OptionStrategyListViewModel(store: store)
+        model.reload(exchange: .cme)
+        let first = try #require(model.create(name: "A", family: "_SPX"))
+        _ = model.create(name: "B", family: "_SPX")
+        #expect(first.exchangeIDRaw == "cme")
+        model.delete(first)
+        #expect(model.strategies.map(\.name) == ["B"])
     }
 
     @Test("Create falls back to the family name, lists and deletes")

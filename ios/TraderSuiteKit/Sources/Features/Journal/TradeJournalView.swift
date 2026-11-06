@@ -246,18 +246,20 @@ private struct PriceTag: View {
 
     let kind: Kind
     let price: Decimal
+    /// The contract's tick, snapshotted on the trade.
+    let tick: Decimal
 
     var body: some View {
         HStack(spacing: 3) {
             Image(systemName: kind.icon)
                 .font(.caption)
                 .foregroundStyle(kind.tint.opacity(0.5))
-            Text(formatDecimal(price))
+            Text(formatPrice(price, tick: tick))
                 .font(.subheadline)
                 .foregroundStyle(.primary)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(L(kind.titleKey)) \(formatDecimal(price))")
+        .accessibilityLabel("\(L(kind.titleKey)) \(formatPrice(price, tick: tick))")
     }
 }
 
@@ -269,10 +271,10 @@ private struct TradePricesLine: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PriceTag(kind: .entry, price: trade.entryPrice)
-            PriceTag(kind: .stop, price: trade.stopPrice)
+            PriceTag(kind: .entry, price: trade.entryPrice, tick: trade.minStep)
+            PriceTag(kind: .stop, price: trade.stopPrice, tick: trade.minStep)
             if showExit, let exit = trade.exitPrice {
-                PriceTag(kind: .exit, price: exit)
+                PriceTag(kind: .exit, price: exit, tick: trade.minStep)
             }
             Spacer()
             Text(String.localizedStringWithFormat(
@@ -367,7 +369,7 @@ struct TradeCloseSheet: View {
             Form {
                 Section {
                     TradeRowHeader(trade: trade)
-                    ResultRow(String(localized: "field_entry_price"), formatDecimal(trade.entryPrice))
+                    ResultRow(String(localized: "field_entry_price"), formatPrice(trade.entryPrice, tick: trade.minStep))
                     ResultRow(String(localized: "field_lots"), "\(trade.lots)")
                 }
                 Section {

@@ -28,6 +28,7 @@
 "error_load_contract_spec" = "Failed to load contract data from the exchange";
 "action_averaging" = "Averaging";
 "action_position_sizing" = "Position Sizing";
+"action_position_sizing_short" = "Position Sizing";
 "action_clear_fields" = "Clear Fields";
 "action_add_to_watchlist" = "Add to Watchlist";
 "action_remove_from_watchlist" = "Remove from Watchlist";

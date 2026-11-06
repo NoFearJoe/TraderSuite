@@ -28,6 +28,7 @@
 "error_load_contract_spec" = "Kontraktdaten konnten nicht von der Börse geladen werden";
 "action_averaging" = "Aufstocken";
 "action_position_sizing" = "Positionsgröße";
+"action_position_sizing_short" = "Positionsgröße";
 "action_clear_fields" = "Felder leeren";
 "action_add_to_watchlist" = "Zur Watchlist hinzufügen";
 "action_remove_from_watchlist" = "Von Watchlist entfernen";

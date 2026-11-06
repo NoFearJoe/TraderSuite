@@ -89,15 +89,18 @@ public final class OptionStrategyListViewModel {
     private let store: OptionStrategyStore
     public private(set) var strategies: [OptionStrategyEntity] = []
     public var errorMessage: String?
+    /// The exchange on screen: a reload after a delete must stay on it.
+    private var exchange: ExchangeID = .moex
 
     public init(store: OptionStrategyStore) {
         self.store = store
         reload()
     }
 
-    public func reload(exchange: ExchangeID = .moex) {
+    public func reload(exchange: ExchangeID? = nil) {
+        if let exchange { self.exchange = exchange }
         do {
-            strategies = try store.all(forExchange: exchange.rawValue)
+            strategies = try store.all(forExchange: self.exchange.rawValue)
             errorMessage = nil
         } catch {
             errorMessage = L("error_load_strategies")
@@ -110,8 +113,9 @@ public final class OptionStrategyListViewModel {
     public func create(
         name: String,
         family: String,
-        exchange: ExchangeID = .moex
+        exchange: ExchangeID? = nil
     ) -> OptionStrategyEntity? {
+        let exchange = exchange ?? self.exchange
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let fallback = InstrumentArtwork.displayName(forFamily: family)
         do {

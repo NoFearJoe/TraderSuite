@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy that exists only on Android. The rest comes from iOS: see scripts/convert_strings.py. -->
+<resources>
+    <string name="android_back">Zurück</string>
+    <string name="android_search_no_results">Keine Ergebnisse für „%s“</string>
+    <string name="android_paywall_pending">Die Zahlung wird verarbeitet. PRO wird aktiviert, sobald sie abgeschlossen ist.</string>
+    <string name="android_paywall_failed">Der Kauf ist fehlgeschlagen. Bitte versuche es noch einmal.</string>
+    <string name="android_paywall_nothing_to_restore">In diesem Google-Konto gibt es kein aktives Abo.</string>
+    <string name="android_paywall_unavailable">Das Abo ist gerade nicht verfügbar: Google Play antwortet nicht oder verkauft es in deiner Region nicht.</string>
+    <string name="android_paywall_disclosure">Das Abo verlängert sich automatisch, bis du es in Google Play kündigst. Du kannst jederzeit kündigen.</string>
+    <string name="android_paywall_manage">Abo verwalten</string>
+    <string name="android_paywall_restore">Käufe wiederherstellen</string>
+    <string name="android_plan_month">%s pro Monat</string>
+    <string name="android_plan_year">%s pro Jahr</string>
+    <string name="android_plan_trial">%d Tage kostenlos, danach automatische Abbuchung</string>
+</resources>

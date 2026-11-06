@@ -169,7 +169,7 @@ struct AveragingCalcV2View: View {
             )
             CalcV2DetailRow(
                 L("field_average_price"),
-                result.map { formatDecimal($0.averagePrice) } ?? "—"
+                result.map { formatPrice($0.averagePrice, tick: spec?.minStep ?? 0) } ?? "—"
             )
             CalcV2DetailRow(
                 L("field_loss_at_stop"),

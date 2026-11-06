@@ -77,7 +77,7 @@ struct InstrumentInfoView: View {
                 ResultRow(String(localized: "field_identifier"), detail.symbol)
                 ResultRow(String(localized: "field_exchange"), detail.exchange.displayName)
                 if let _ = detail.expiration {
-                    ResultRow(String(localized: "field_expiration"), formatDate(detail.expiration!))
+                    ResultRow(String(localized: "field_expiration"), formatDate(detail.expiration!, in: detail.exchange.timeZone))
                     if isWatchlist {
                         notificationRow
                     }
@@ -144,7 +144,7 @@ struct InstrumentInfoView: View {
                     ProgressView()
                 }
             } else if let spec {
-                ResultRow(String(localized: "field_price_step"), formatDecimal(spec.minStep))
+                ResultRow(String(localized: "field_price_step"), formatPrice(spec.minStep, tick: spec.minStep))
                 ResultRow(String(localized: "field_step_value"), formatMoney(spec.stepPrice, currencyCode: currency))
                 ResultRow(String(localized: "field_initial_margin"), formatMoney(spec.initialMargin, currencyCode: currency))
                 ResultRow(String(localized: "field_exchange_fee"), formatMoney(spec.exchangeFeePerSide, currencyCode: currency))

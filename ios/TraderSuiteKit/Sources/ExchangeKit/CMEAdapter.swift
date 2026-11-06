@@ -6,16 +6,14 @@ import Core
 /// `fetchInstruments()` generates active contracts locally from the CME
 /// rulebook — no network call required, so it never returns 404.
 ///
-/// `fetchSpec(symbol:)` uses hard-coded tick specs (immutable per CME rulebook)
-/// and attempts to fetch the current initial margin live; on failure it falls
-/// back to the approximate value stored in `CMEParsing.products`.
+/// `fetchSpec(symbol:)` is offline too: tick specs are immutable per the CME
+/// rulebook, margins are the approximate static values in `CMEParsing.products`.
+/// There is no live margin: CME's site answers such requests with 403 "blocked
+/// due to suspected web scraping" (2026-11-04).
 public struct CMEAdapter: ExchangeAdapter {
     public let exchangeID: ExchangeID = .cme
-    private let client: CMEClient
 
-    public init(client: CMEClient = CMEClient()) {
-        self.client = client
-    }
+    public init() {}
 
     // MARK: ExchangeAdapter
 
@@ -24,25 +22,11 @@ public struct CMEAdapter: ExchangeAdapter {
     }
 
     public func fetchSpec(symbol: String) async throws -> ContractSpec {
-        guard let code = CMEParsing.productCode(fromSymbol: symbol) else {
-            throw ExchangeError.instrumentNotFound(symbol)
-        }
-        let margin = try? await liveMargin(productCode: code)
-        return try CMEParsing.parseSpec(symbol: symbol, margin: margin)
+        try CMEParsing.parseSpec(symbol: symbol)
     }
 
     public func resolveFrontContract(family: String) async throws -> ContractSpec {
         let front = try await frontInstrument(family: family)
         return try await fetchSpec(symbol: front.symbol)
-    }
-
-    // MARK: Private
-
-    private func liveMargin(productCode: String) async throws -> Decimal {
-        let doc = try await client.fetchMargins(productCode: productCode)
-        guard let m = CMEParsing.parseMargin(doc, productCode: productCode) else {
-            throw ExchangeError.decoding("No margin for \(productCode)")
-        }
-        return m
     }
 }

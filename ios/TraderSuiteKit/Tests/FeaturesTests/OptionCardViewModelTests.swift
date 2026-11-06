@@ -224,6 +224,34 @@ struct OptionCardViewModelTests {
         #expect(failing.futuresPriceText.isEmpty)    // errors stay silent
     }
 
+    @Test("A Cboe expiration reads on its own day in winter, not Moscow's next one")
+    func cboeWinterExpiration() throws {
+        let newYork = try #require(TimeZone(identifier: "America/New_York"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = newYork
+        let expiration = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 6, hour: 16)))
+        let current = try #require(calendar.date(from: DateComponents(year: 2026, month: 11, day: 4, hour: 12)))
+        let model = OptionCardViewModel(
+            option: sampleOption(expiration: expiration),
+            exchange: .cme,
+            now: { current }
+        )
+        #expect(model.daysToExpiry == 2)   // 3 if read in Moscow
+    }
+
+    @Test("A fetched quote isn't drafted; a typed price is")
+    func autofilledPriceNotDrafted() async {
+        let provider = FakeOptionAdapter(underlyingPrices: ["SiU6": d("78104")])
+        let model = makeModel()
+        await model.autoFillFuturesPrice(using: provider)
+        #expect(model.futuresPriceText == "78104")
+        #expect(model.draft.futuresPriceText.isEmpty)
+        #expect(model.draft.isEmpty)
+
+        model.futuresPriceText = "78200"
+        #expect(model.draft.futuresPriceText == "78200")
+    }
+
     @Test("Drafts round-trip; a chain-typed futures price wins over the draft")
     func draftRoundTrip() {
         let model = makeModel()

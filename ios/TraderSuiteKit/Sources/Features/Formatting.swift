@@ -11,16 +11,70 @@ private let moneyFormatter: NumberFormatter = {
     return f
 }()
 
+/// A value too small to show is plain zero: a solver's -0.0000001 must not read as "-0".
+private func withoutNegativeZero(_ value: Decimal, fractionDigits: Int) -> Decimal {
+    var rounded = Decimal()
+    var source = value
+    NSDecimalRound(&rounded, &source, Int(fractionDigits), .bankers)
+    return rounded.isZero ? 0 : value
+}
+
 @MainActor
 func formatMoney(_ amount: Decimal, currencyCode: String) -> String {
-    let number = NSDecimalNumber(decimal: amount)
+    let number = NSDecimalNumber(decimal: withoutNegativeZero(amount, fractionDigits: 2))
     let formatted = moneyFormatter.string(from: number) ?? number.stringValue
     return currencyCode.isEmpty ? formatted : "\(formatted) \(currencyCode)"
 }
 
 @MainActor
 func formatDecimal(_ value: Decimal) -> String {
-    moneyFormatter.string(from: NSDecimalNumber(decimal: value)) ?? NSDecimalNumber(decimal: value).stringValue
+    let number = NSDecimalNumber(decimal: withoutNegativeZero(value, fractionDigits: 2))
+    return moneyFormatter.string(from: number) ?? number.stringValue
+}
+
+/// A price of a contract: at least the two decimals of `formatDecimal`, and as many
+/// as the contract's tick has, since FX futures trade far below two decimals (the 6J
+/// tick is 0.0000005). A computed average stays readable: it rounds to the same precision.
+@MainActor
+func formatPrice(_ value: Decimal, tick: Decimal, locale: Locale = .current) -> String {
+    let f = NumberFormatter()
+    f.locale = locale
+    f.numberStyle = .decimal
+    f.maximumFractionDigits = max(2, fractionDigits(of: tick))
+    f.groupingSeparator = " "
+    let number = NSDecimalNumber(decimal: withoutNegativeZero(value, fractionDigits: f.maximumFractionDigits))
+    return f.string(from: number) ?? number.stringValue
+}
+
+/// A strike, or a sum on one: as many decimals as it has (MOEX lists strikes like
+/// 1.195), at least two allowed.
+@MainActor
+func formatStrike(_ value: Decimal, locale: Locale = .current) -> String {
+    formatPrice(value, tick: value, locale: locale)
+}
+
+/// How many decimals a tick needs, up to 10: a tick read back from SwiftData carries
+/// double-precision noise past that (see the lossy-Decimal gotcha).
+func fractionDigits(of tick: Decimal) -> Int {
+    var rounded = Decimal()
+    var source = tick
+    NSDecimalRound(&rounded, &source, 10, .plain)
+    var digits = 0
+    var scaled = rounded
+    while digits < 10, scaled != scaled.roundedDownToWhole {
+        scaled *= 10
+        digits += 1
+    }
+    return digits
+}
+
+private extension Decimal {
+    var roundedDownToWhole: Decimal {
+        var result = Decimal()
+        var source = self
+        NSDecimalRound(&result, &source, 0, .down)
+        return result
+    }
 }
 
 /// Percent for display: a stored fraction (0.02) → "2".
@@ -41,6 +95,20 @@ private let dateFormatter: DateFormatter = {
 @MainActor
 func formatDate(_ date: Date) -> String {
     dateFormatter.string(from: date)
+}
+
+/// A futures or option expiration for display, in the exchange's zone: a futures
+/// expiration is a midnight there (in Moscow time SGX's would read as the day before),
+/// and a Cboe option's is the New York close (in Moscow time, the next day in winter).
+/// Other dates (Treasuries at New York midnight, say) don't follow this rule.
+@MainActor
+func formatDate(_ date: Date, in timeZone: TimeZone, locale: Locale = .current) -> String {
+    let f = DateFormatter()
+    f.locale = locale
+    f.dateStyle = .medium
+    f.timeStyle = .none
+    f.timeZone = timeZone
+    return f.string(from: date)
 }
 
 @MainActor

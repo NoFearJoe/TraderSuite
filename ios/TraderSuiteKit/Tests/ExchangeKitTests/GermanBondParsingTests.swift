@@ -41,6 +41,29 @@ struct GermanBondParsingTests {
         #expect(summaries.map(\.symbol) == ["DE000BU22064", "DE0001102341"])  // maturity ascending
     }
 
+    // Names and rates as the live feed carries them (2026-11-04).
+    @Test("Only plain federal bonds pass, judged by name and coupon")
+    func federalFilter() {
+        for (name, rate) in [
+            ("DBR 2.500 15/08/46", 2.5), ("DBR 0 15/08/30 G", 0), ("OBL 0 16/04/27 #185", 0),
+            ("BKO 3 12/13/28", 3), ("DBR 3.4 05/15/47 BOND", 3.4),
+            ("Bund 41", 2.6), ("Bundesrep.Deutschland Bundesobl.Ser.187 v.2022(27)", 1.3),
+        ] {
+            #expect(GermanBondParsing.isPlainFederalBond(name: name, rate: rate), "\(name)")
+        }
+        for (name, rate) in [
+            ("DEGV  IO Str 01/04/27", 0), ("DEGV  PO Str 08/15/27", 0), ("Bund STRIP 27", 0),
+            ("BUND Strip 27", 0), ("Bund Kapitalstrip 40", 0), ("Bundesrepublik Deutschland  Bond", 0),
+            ("NRW 2 1/8 05/26/28", 2.125), ("NRW  5/25/27 (URegS,FRN)", 0),
+            ("Kreditanstalt Fur Wiederaufbau62028-12-07USD", 6),
+            ("Thuga Holding GmbH & Co.KGaA  Nachr.Anl.v.13(18/unb.)", 4.5),
+            ("hkw Personalkonzepte GmbH Anleihe v.2011(2012/2016)", 8.25),
+            ("DBRi 0.1 04/15/33", 0.1), ("BUBILL 0 11/24/21", 0),
+        ] {
+            #expect(!GermanBondParsing.isPlainFederalBond(name: name, rate: rate), "\(name)")
+        }
+    }
+
     @Test("A Bund maps to an annual-coupon EUR government bond on face 100")
     func summaryMapping() {
         let summary = GermanBondParsing.summaries(from: [doc()], now: now)[0]
@@ -92,7 +115,7 @@ struct GermanBondParsingTests {
     @Test("A zero-coupon Bund is just the principal, with zero НКД")
     func zeroCoupon() {
         let summary = GermanBondParsing.summaries(from: [doc(
-            isin: "DE0001102572", name: "Bund 52",
+            isin: "DE0001102572", name: "DBR 0 15/08/52",
             maturity: "2052-08-15T00:00:00Z", rate: 0
         )], now: now)[0]
         #expect(summary.couponValue == nil)

@@ -28,6 +28,7 @@
 "error_load_contract_spec" = "Не удалось загрузить данные контракта от биржи";
 "action_averaging" = "Усреднение позиции";
 "action_position_sizing" = "Расчёт лотов";
+"action_position_sizing_short" = "Расчёт лотов";
 "action_clear_fields" = "Очистить поля";
 "action_add_to_watchlist" = "Добавить в избранное";
 "action_remove_from_watchlist" = "Убрать из избранного";

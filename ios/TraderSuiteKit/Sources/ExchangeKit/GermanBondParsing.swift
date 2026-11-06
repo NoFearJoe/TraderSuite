@@ -11,8 +11,10 @@ import Core
 ///
 /// Bund/Bobl/Schatz pay ONE annual coupon on the maturity anniversary and
 /// have no amortization or offers, so the schedule is generated locally.
-/// STRIPS (DBRR/DBRS/"o.Zinssch."/"Kupons per"), inflation linkers (DBRi)
-/// and discount bills (BUBILL/"Unv.Schatz") are excluded — different math.
+/// STRIPS, inflation linkers (DBRi) and discount bills are excluded — different
+/// math. The issuer query also returns paper of other issuers (NRW, KfW, corporates
+/// with maturity 9999-12-31; verified live 2026-11-04), so the name must also
+/// identify a federal bond: see `isPlainFederalBond`.
 enum GermanBondParsing {
 
     /// The Bund's issuer LEI — the FIRDS list query key.
@@ -45,12 +47,32 @@ enum GermanBondParsing {
         "DBRR", "DBRS", "DBRI",          // STRIPS bodies/coupons, linkers
         "BUBILL", "UNV.SCHATZ",          // discount money-market paper
         "O.ZINSSCH", "KUPONS PER",       // stripped principal / coupon lines
+        "STRIP",                         // "Bund STRIP 27", "Bund Kapitalstrip 40"
         "INFLATIONSINDEX",
+    ]
+
+    /// First words of the names plain federal bonds actually carry.
+    private static let federalNames: Set<String> = ["DBR", "OBL", "BKO"]
+
+    /// Long-form names. Only with a coupon: at zero they are STRIPS in this
+    /// feed ("Bundesrepublik Deutschland  Bond", rate 0), while real zero-coupon
+    /// issues are named "DBR 0 15/08/30".
+    private static let federalNamesWithCoupon: Set<String> = [
+        "BUND", "BUNDESREP", "BUNDESREPUBLIK", "BUNDESOBL", "BUNDESSCHATZANW",
     ]
 
     static func isExcluded(name: String) -> Bool {
         let upper = name.uppercased()
         return excludedMarkers.contains { upper.contains($0) }
+    }
+
+    /// A plain fixed-coupon bond of the Federal Republic, judged by its name.
+    static func isPlainFederalBond(name: String, rate: Double) -> Bool {
+        guard !isExcluded(name: name) else { return false }
+        let upper = name.uppercased()
+        guard let word = upper.split(whereSeparator: { !$0.isLetter }).first.map(String.init),
+              upper.hasPrefix(word) else { return false }
+        return federalNames.contains(word) || (rate > 0 && federalNamesWithCoupon.contains(word))
     }
 
     /// Outstanding fixed-coupon issues: per-venue docs deduped by ISIN
@@ -59,9 +81,9 @@ enum GermanBondParsing {
         var newestByISIN: [String: FIRDSBondDoc] = [:]
         for doc in docs {
             guard let isin = doc.isin, !isin.isEmpty else { continue }
-            guard let name = doc.gnr_full_name, !isExcluded(name: name) else { continue }
+            guard let name = doc.gnr_full_name, let rate = doc.bnd_fixed_rate,
+                  isPlainFederalBond(name: name, rate: rate) else { continue }
             guard let maturity = parseDate(doc.bnd_maturity_date), maturity > now else { continue }
-            guard doc.bnd_fixed_rate != nil else { continue }
             if let current = newestByISIN[isin],
                (current.publication_date ?? "") >= (doc.publication_date ?? "") {
                 continue

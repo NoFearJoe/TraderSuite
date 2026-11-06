@@ -38,12 +38,6 @@ struct CMEParsingTests {
         #expect(spec.initialMargin == 15600)
     }
 
-    @Test("Margin override is respected")
-    func marginOverride() throws {
-        let spec = try CMEParsing.parseSpec(symbol: "ESH26", margin: 17000)
-        #expect(spec.initialMargin == 17000)
-    }
-
     @Test("Unknown symbol throws instrumentNotFound")
     func unknownSymbolThrows() {
         #expect(throws: ExchangeError.self) {

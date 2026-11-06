@@ -90,15 +90,15 @@ private struct ChainContent: View {
                             model.selectedExpiration = date
                         } label: {
                             if date == model.selectedExpiration {
-                                Label(formatDate(date), systemImage: "checkmark")
+                                Label(formatDate(date, in: exchange.timeZone), systemImage: "checkmark")
                             } else {
-                                Text(formatDate(date))
+                                Text(formatDate(date, in: exchange.timeZone))
                             }
                         }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(model.selectedExpiration.map(formatDate) ?? "—")
+                        Text(model.selectedExpiration.map { formatDate($0, in: exchange.timeZone) } ?? "—")
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption2)
                     }
@@ -165,7 +165,7 @@ private struct ChainContent: View {
         let isATM = row.strike == model.atmStrike
         return HStack(spacing: 8) {
             sideCell(row.call, tint: .green)
-            Text(formatDecimal(row.strike))
+            Text(formatStrike(row.strike))
                 .font(.subheadline.weight(isATM ? .bold : .semibold))
                 .frame(maxWidth: .infinity, alignment: .center)
                 // On the strike text, NOT the row: a row-level identifier
@@ -185,7 +185,7 @@ private struct ChainContent: View {
             Button {
                 path.append(OptionCardInput(
                     option: option,
-                    futuresPriceText: model.futuresPriceText
+                    futuresPriceText: model.typedFuturesPriceText
                 ))
             } label: {
                 Text(cellText(option))
