@@ -207,17 +207,19 @@ The owner's to-do list lives in `../RELEASE_TODO.md`; the code is ready for it. 
 - RuStore: `./gradlew :app:assembleRustoreRelease`. If the owner later gets a legal entity, billing plugs
   in behind `BillingGateway`.
 - Bump `versionCode` for every upload.
-- Store screenshots: `scripts/screenshots.sh` (`--devices phone,tablet --langs ru,en,de,fr,it
+- Store screenshots: `scripts/screenshots.sh` (`--devices phone,tablet7,tablet --langs ru,en,de,fr,it
   --skip-build`), the twin of iOS's: the same nine shots, the same per-language demo data, into the
   git-ignored `Screenshots/<lang>/<device>/`. Pieces: `features/ScreenshotSupport.kt` seeds an in-memory
   environment over offline stub adapters (`ScreenshotDemo`, reached only from a DEBUG build's launch
   intent, `MainActivity`); `app/src/androidTest/ScreenshotTest.kt` taps through by `testTag` (names mirror
   the iOS accessibility ids) and saves PNGs via `UiAutomation`; the script makes headless AVDs
-  (`TraderSuiteShots-*`, phone 1080x1920, tablet 1600x2560: 9:16-ish, both within Play's limits), sets
+  (`TraderSuiteShots-*`, phone 1080x1920, 7" tablet 1200x1920 at 320 dpi = 600dp wide, 10" tablet 1600x2560: all within
+  Play's limits), sets
   SystemUI demo mode and the app's own locale (`cmd locale set-app-locales`; the system language stays).
   Unlike iOS the demo dates are RELATIVE to today: fixed ones expire and the watchlist rolls them over.
   GOTCHAS: Compose's test rule pulls espresso 3.5, which can't inject input on API 37 (pinned 3.7); demo
-  mode needs `satellite`/`ethernet` hidden or a second Wi-Fi-like icon shows; a renamed `testTag` breaks
+  mode needs `satellite`/`ethernet` hidden or a second Wi-Fi-like icon shows; on a new AVD's first boot SystemUI
+  drops demo broadcasts sent too early (the script re-applies them before each language); a renamed `testTag` breaks
   the run with a timeout naming the tag.
 
 ## Open decisions

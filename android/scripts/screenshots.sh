@@ -7,7 +7,8 @@
 # How it works:
 #   1. Builds the Google Play debug app and its instrumented test (src/androidTest/ScreenshotTest.kt).
 #   2. Starts a headless emulator per device class, creating its AVD on first use. Sizes are
-#      Play-friendly 9:16 portrait: phone 1080x1920, 10" tablet 1600x2560.
+#      Play-friendly portrait: phone 1080x1920, 7" tablet 1200x1920 (a 600dp-wide Nexus 7 class
+#      screen), 10" tablet 1600x2560.
 #   3. Puts the status bar into demo mode (09:41, full battery and signal, no notifications),
 #      switches to gesture navigation, a light theme and no animations.
 #   4. Per language, sets the app's own locale and runs the test, which launches the app with
@@ -21,7 +22,7 @@
 #
 # Usage (from anywhere):
 #   scripts/screenshots.sh                         # all devices, all languages
-#   scripts/screenshots.sh --devices phone         # one device class
+#   scripts/screenshots.sh --devices phone         # one device class (phone, tablet7, tablet)
 #   scripts/screenshots.sh --langs ru              # one language
 #   scripts/screenshots.sh --devices phone --langs en,de
 #   scripts/screenshots.sh --skip-build            # reuse the APKs of the previous run
@@ -53,6 +54,7 @@ fi
 device_spec() {
   case "$1" in
     phone)  echo "phone|1080|1920|420|5580" ;;
+    tablet7) echo "tablet-7|1200|1920|320|5584" ;;
     tablet) echo "tablet-10|1600|2560|320|5582" ;;
     *)      echo "" ;;
   esac
@@ -69,7 +71,7 @@ lang_spec() {
   esac
 }
 
-WANT_DEVICES=(phone tablet)
+WANT_DEVICES=(phone tablet7 tablet)
 WANT_LANGS=(en ru de fr it)
 BUILD=1
 
@@ -175,6 +177,15 @@ prepare_device() {
   "${sh[@]}" settings put system font_scale 1.0
   "${sh[@]}" cmd overlay enable com.android.internal.systemui.navbar.gestural >/dev/null 2>&1 || true
   "${sh[@]}" settings put global sysui_demo_allowed 1
+}
+
+# SystemUI demo mode: 09:41, full battery, one Wi-Fi icon, no notifications. On an AVD's first boot
+# SystemUI comes up after boot_completed and drops the broadcasts it gets earlier, so wait for it and
+# re-apply before every language.
+status_bar_demo() {
+  local serial="$1"
+  local sh=("$ADB" -s "$serial" shell)
+  until [[ -n "$("${sh[@]}" pidof com.android.systemui 2>/dev/null | tr -d '\r')" ]]; do sleep 1; done
   demo() { "${sh[@]}" am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
   demo enter
   demo clock -e hhmm 0941
@@ -192,6 +203,7 @@ run_language() {
   # The app's own locale: the system UI stays as it is, the app (and its demo data) follows this.
   "$ADB" -s "$serial" shell cmd locale set-app-locales "$PACKAGE" --locales "$locale"
   "$ADB" -s "$serial" shell am force-stop "$PACKAGE"
+  status_bar_demo "$serial"
   local log
   log="$("$ADB" -s "$serial" shell am instrument -w -e class "$TEST_CLASS" "$TEST_RUNNER" 2>&1 | tr -d '\r')"
   if ! grep -q "^OK (1 test)" <<< "$log"; then

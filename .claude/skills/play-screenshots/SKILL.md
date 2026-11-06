@@ -1,6 +1,6 @@
 ---
 name: play-screenshots
-description: Generate Google Play screenshots for the TraderSuite Android app in RU, EN, DE, FR and IT on a phone and a 10-inch tablet, the same shots as the App Store set. Use when the user asks to create, regenerate or update Google Play / Android store screenshots, or after Android UI changes that should be reflected in the listing.
+description: Generate Google Play screenshots for the TraderSuite Android app in RU, EN, DE, FR and IT on a phone, a 7-inch and a 10-inch tablet, the same shots as the App Store set. Use when the user asks to create, regenerate or update Google Play / Android store screenshots, or after Android UI changes that should be reflected in the listing.
 ---
 
 # Generate Google Play screenshots
@@ -13,7 +13,8 @@ MOEX; DE/FR/IT EUREX + Bunds + US options; EN CME + Treasuries + US options.
 ## How it works (so you can debug it)
 
 - The script builds the `play` debug app and its instrumented test, boots a headless emulator per device
-  (AVDs `TraderSuiteShots-phone` 1080x1920 and `TraderSuiteShots-tablet` 1600x2560, created on first use
+  (AVDs `TraderSuiteShots-phone` 1080x1920, `TraderSuiteShots-tablet7` 1200x1920 and
+  `TraderSuiteShots-tablet` 1600x2560, created on first use
   from the installed android-37.0 Google Play image), puts the status bar into demo mode (09:41) and runs
   `app/src/androidTest/.../ScreenshotTest.kt` once per language after setting the app's own locale.
 - The app boots a seeded in-memory demo when launched with the `screenshots` intent extra
@@ -24,8 +25,8 @@ MOEX; DE/FR/IT EUREX + Bunds + US options; EN CME + Treasuries + US options.
 ## Running it
 
 ```bash
-android/scripts/screenshots.sh                          # everything (~10 runs)
-android/scripts/screenshots.sh --devices phone --langs ru
+android/scripts/screenshots.sh                          # everything (3 devices × 5 languages)
+android/scripts/screenshots.sh --devices phone --langs ru   # devices: phone, tablet7, tablet
 android/scripts/screenshots.sh --skip-build             # reuse the last APKs
 ```
 
