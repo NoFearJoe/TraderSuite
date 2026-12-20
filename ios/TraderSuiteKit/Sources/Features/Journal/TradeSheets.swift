@@ -305,6 +305,7 @@ struct TradeEditorSheet: View {
     @State private var spec: ContractSpec?
     @State private var specError: String?
     @State private var editingLevel: EditedLevel?
+    @State private var showingDepositPicker = false
     let onSaved: () -> Void
 
     private struct EditedLevel: Identifiable {
@@ -317,7 +318,10 @@ struct TradeEditorSheet: View {
         self.onSaved = onSaved
     }
 
-    private var deposit: DepositEntity? { env.selectedDeposit() }
+    private var deposits: [DepositEntity] {
+        (try? env.deposits.deposits(forExchange: model.detail.exchange.rawValue, assetClass: .futures)) ?? []
+    }
+    private var deposit: DepositEntity? { deposits.first { $0.id == env.selectedDepositID } }
     private var currency: String { model.detail.exchange.currencyCode }
     private var calc: LotCalcViewModel { model.calc }
     private var outcome: LotCalcViewModel.Outcome { calc.outcome(depositBalance: deposit?.balance, spec: spec) }
@@ -328,6 +332,7 @@ struct TradeEditorSheet: View {
             Form {
                 Section {
                     TradeRowHeaderTitle(family: model.detail.family, symbol: model.detail.symbol)
+                    if model.editing == nil { depositRow }
                     Picker(String(localized: "field_trade_type"), selection: $calc.direction) {
                         Text("trade_direction_buy").tag(TradeDirection.long)
                         Text("trade_direction_sell").tag(TradeDirection.short)
@@ -379,7 +384,42 @@ struct TradeEditorSheet: View {
                 )
             }
         }
+        .sheet(isPresented: $showingDepositPicker) {
+            DepositPickerSheet(selectedID: deposit?.id) { id in selectDeposit(id) }
+        }
+        .onAppear(perform: prepareDeposit)
         .task { await loadSpec() }
+    }
+
+    /// The deposit the trade is sized from and belongs to: the calculators' selection, changeable here.
+    /// With no deposit yet the row asks for one; the picker can create it.
+    private var depositRow: some View {
+        Button { showingDepositPicker = true } label: {
+            HStack {
+                Text(L("web_deposit")).foregroundStyle(Color.primary)
+                Spacer()
+                if let deposit {
+                    Text(deposit.name).foregroundStyle(.secondary)
+                } else {
+                    Text(String(localized: "select_deposit_prompt")).foregroundStyle(.tint)
+                }
+                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("trade.deposit")
+    }
+
+    /// A new trade with no deposit picked yet takes the first one, and its default risk.
+    private func prepareDeposit() {
+        guard model.editing == nil, deposit == nil, let first = deposits.first else { return }
+        selectDeposit(first.id)
+    }
+
+    private func selectDeposit(_ id: UUID) {
+        env.selectedDepositID = id
+        if model.editing == nil { calc.applyDepositRisk(deposits.first { $0.id == id }?.defaultRiskPercent) }
     }
 
     @ViewBuilder

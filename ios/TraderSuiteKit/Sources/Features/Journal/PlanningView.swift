@@ -4,9 +4,30 @@ import Core
 import ExchangeKit
 import Persistence
 
+/// What the planning screens show, computed the same way everywhere: the exchange's deposits, the
+/// selected one, and the board of its trades.
+@MainActor
+struct PlanningData {
+    let exchange: ExchangeID
+    let deposits: [DepositEntity]
+    let deposit: DepositEntity?
+    let board: PlanningBoard
+
+    init(env: AppEnvironment, model: TradeJournalViewModel, watchlist: [WatchlistEntity], scope: PlanningScope) {
+        exchange = env.selectedExchange
+        deposits = (try? env.deposits.deposits(forExchange: exchange.rawValue)) ?? []
+        deposit = env.selectedDeposit()
+        board = PlanningBoard.build(exchange: exchange, trades: model.trades(for: exchange, deposit: deposit, among: deposits),
+                                    watchlist: watchlist, scope: scope)
+    }
+
+    var currency: String { exchange.currencyCode }
+}
+
 /// The planning segment of the futures tab (web 2026-11-21, iOS 2026-12-20; PAID on iOS): a column per
-/// favorite contract with its planned and in-progress trades, the totals over the trades in scope,
-/// the insights, the P&L simulation and the AI prompt. Sections inside the tab's single stable List.
+/// favorite contract with its planned and in-progress trades. The totals and the insights are their own
+/// screens behind the bar pinned at the bottom (`PlanningBottomBar`). Sections inside the tab's single
+/// stable List.
 struct PlanningSections: View {
     @Environment(AppEnvironment.self) private var env
     let model: TradeJournalViewModel
@@ -17,26 +38,19 @@ struct PlanningSections: View {
     let onPaywall: (AnalyticsFeature) -> Void
 
     @AppStorage("planning.scope") private var scopeRaw = PlanningScope.default.rawValue
-    @AppStorage("planning.insightThresholds") private var thresholdsRaw = ""
-    @State private var showingPnL = false
-    @State private var showingPrompt = false
-    @State private var showingThresholds = false
     @State private var deleting: TradeEntity?
 
     private var scope: PlanningScope { PlanningScope.of(scopeRaw) }
     private var exchange: ExchangeID { env.selectedExchange }
     private var currency: String { exchange.currencyCode }
-    private var deposits: [DepositEntity] { (try? env.deposits.deposits(forExchange: exchange.rawValue)) ?? [] }
-    private var deposit: DepositEntity? { env.selectedDeposit() }
-    private var thresholds: InsightThresholds { InsightThresholds.decode(thresholdsRaw.isEmpty ? nil : thresholdsRaw) }
 
     var body: some View {
         if !env.subscriptions.isSubscribed {
             lockedSection
         } else {
-            let trades = model.trades(for: exchange, deposit: deposit, among: deposits)
-            let board = PlanningBoard.build(exchange: exchange, trades: trades, watchlist: watchlist, scope: scope)
-            JournalDepositSection(deposits: deposits)
+            let data = PlanningData(env: env, model: model, watchlist: watchlist, scope: scope)
+            let board = data.board
+            JournalDepositSection(deposits: data.deposits)
             if board.columns.isEmpty {
                 Section {
                     ContentUnavailableView {
@@ -49,24 +63,16 @@ struct PlanningSections: View {
                     .listRowBackground(Color.clear)
                 }
             } else {
-                totalsSection(board)
-                insightsSection(board)
+                Section {
+                    PlanningScopePicker(scopeRaw: $scopeRaw)
+                }
                 ForEach(board.columns) { column in columnSection(column) }
                 Section {} footer: { Text(L("web_planning_footer")) }
             }
             Color.clear.frame(height: 0)
                 .listRowBackground(Color.clear)
-                .sheet(isPresented: $showingPnL) {
-                    PnLSimulationSheet(trades: PnLSimulation.trades(board, scope: scope), deposit: deposit?.balance, currency: currency)
-                }
-                .sheet(isPresented: $showingPrompt) {
-                    AiPromptSheet(text: PnLSimulation.trades(board, scope: scope).isEmpty ? nil : TradePrompt.build(
-                        exchange: exchange, currency: currency, deposit: deposit?.balance, scope: scope,
-                        trades: PnLSimulation.trades(board, scope: scope)))
-                }
-                .sheet(isPresented: $showingThresholds) {
-                    InsightThresholdsSheet(thresholds: thresholds) { thresholdsRaw = $0.encoded() ?? "" }
-                }
+                // Without a picked deposit nothing would size: take the first one, as the calculators do.
+                .task(id: exchange) { PlanningData.selectFallbackDeposit(env: env) }
                 .confirmationDialog(L("web_delete_trade_title"), isPresented: deletingBinding, titleVisibility: .visible) {
                     Button(L("action_delete"), role: .destructive) {
                         if let deleting {
@@ -102,117 +108,6 @@ struct PlanningSections: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)
-        }
-    }
-
-    // MARK: Totals
-
-    private func totalsSection(_ board: PlanningBoard) -> some View {
-        let totals = board.totals
-        let balance = deposit?.balance
-        func share(_ amount: Decimal) -> String? {
-            guard let balance, balance > 0 else { return nil }
-            return String(format: L("web_planning_share_of_deposit"), "\(formatDecimal((amount * 100 / balance).rounded(scale: 2))) %")
-        }
-        return Section {
-            Picker(L("web_planning_scope"), selection: $scopeRaw) {
-                Text(L("web_planning_scope_open")).tag(PlanningScope.open.rawValue)
-                Text(L("web_planning_scope_all")).tag(PlanningScope.all.rawValue)
-            }
-            .accessibilityIdentifier("planning.scope")
-            row(L("web_planning_trades"), String(format: L("web_planning_trades_value"), totals.openCount, totals.plannedCount), sub: [
-                board.hiddenCount > 0 ? Lp("web_planning_hidden_count", board.hiddenCount) : nil,
-                totals.breakevenCount > 0 ? Lp("web_planning_breakeven_count", totals.breakevenCount) : nil,
-            ])
-            row(L("web_field_risk_at_stops"), formatMoney(totals.risk, currencyCode: currency), sub: [share(totals.risk)])
-            row(String(localized: "field_margin_short"), formatMoney(totals.margin, currencyCode: currency), sub: [share(totals.margin)])
-            row(L("web_field_positions_value"), formatMoney(totals.positionValue, currencyCode: currency))
-            if totals.count > totals.withoutTakeProfit {
-                row(L("web_field_profit_at_take_profits"), formatSignedMoney(totals.takeProfit, currencyCode: currency),
-                    tone: profitColor(totals.takeProfit), sub: [
-                        share(totals.takeProfit),
-                        totals.withoutTakeProfit > 0 ? Lp("web_planning_without_take_profit", totals.withoutTakeProfit) : nil,
-                    ])
-            }
-            if let rr = totals.rewardToRisk { row(L("web_field_reward_to_risk"), formatRewardToRisk(rr)) }
-            Button { showingPnL = true } label: { Label(L("web_pnl_open"), systemImage: "chart.line.uptrend.xyaxis") }
-                .accessibilityIdentifier("planning.pnl")
-            Button { showingPrompt = true } label: { Label(L("web_ai_open"), systemImage: "sparkles") }
-                .accessibilityIdentifier("planning.ai")
-        } header: {
-            Text(L("web_planning_totals"))
-        }
-    }
-
-    private func row(_ title: String, _ value: String, tone: Color? = nil, sub: [String?] = []) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(value).fontWeight(.semibold).foregroundStyle(tone ?? .primary)
-            }
-            ForEach(sub.compactMap { $0 }, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: Insights
-
-    private func insightsSection(_ board: PlanningBoard) -> some View {
-        let insights = TradeInsights.of(exchange: exchange, board: board, scope: scope, deposit: deposit?.balance,
-                                        now: .now, thresholds: thresholds)
-        let entries = InsightEntry.of(insights)
-        let text = InsightText(currency: currency, limits: thresholds)
-        return Section {
-            if entries.isEmpty {
-                Label(L("web_insights_none"), systemImage: "checkmark.circle").foregroundStyle(.green).font(.subheadline)
-            }
-            ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
-                HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: Self.icon(entry.severity)).foregroundStyle(Self.tint(entry.severity))
-                    VStack(alignment: .leading, spacing: 4) {
-                        switch entry {
-                        case .general(let insight):
-                            let lines = text.general(insight)
-                            Text(lines.title).font(.subheadline.weight(.semibold))
-                            Text(lines.body).font(.footnote).foregroundStyle(.secondary)
-                        case .trade(_, let trade, let list):
-                            Text(text.tradeTitle(trade)).font(.subheadline.weight(.semibold))
-                            ForEach(Array(list.enumerated()), id: \.offset) { _, insight in
-                                let line = text.tradeLine(insight)
-                                Text("\(line.title): \(line.detail)").font(.footnote).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                }
-            }
-        } header: {
-            HStack {
-                Text(L("web_insights_title"))
-                Spacer()
-                Button { showingThresholds = true } label: { Image(systemName: "slider.horizontal.3") }
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(L("web_insight_settings_title"))
-                    .accessibilityIdentifier("planning.insightSettings")
-            }
-        } footer: {
-            Text(L("web_insights_note"))
-        }
-    }
-
-    static func icon(_ severity: InsightSeverity) -> String {
-        switch severity {
-        case .critical: return "exclamationmark.octagon.fill"
-        case .warning: return "exclamationmark.triangle.fill"
-        case .info: return "info.circle.fill"
-        }
-    }
-
-    static func tint(_ severity: InsightSeverity) -> Color {
-        switch severity {
-        case .critical: return .red
-        case .warning: return .orange
-        case .info: return .blue
         }
     }
 
@@ -272,6 +167,240 @@ struct PlanningSections: View {
                      + (column.totals.count > column.totals.withoutTakeProfit
                         ? " · \(L("web_take_profit")) \(formatSignedMoney(column.totals.takeProfit, currencyCode: currency))" : ""))
             }
+        }
+    }
+}
+
+extension PlanningData {
+    /// The planning sizes from the selected deposit; with none picked yet (the calculators were never
+    /// opened on this exchange) it takes the first one, as the calculators do. Returns the deposit
+    /// it picked, nil when the selection was already set or there are no deposits.
+    @discardableResult
+    static func selectFallbackDeposit(env: AppEnvironment) -> DepositEntity? {
+        guard env.selectedDeposit() == nil,
+              let first = (try? env.deposits.deposits(forExchange: env.selectedExchange.rawValue))?.first else { return nil }
+        env.selectedDepositID = first.id
+        return first
+    }
+}
+
+/// What the planning counts: the trades in progress, or the planned ones too. Drives the totals, the
+/// insights and which trades on the board read as counted.
+struct PlanningScopePicker: View {
+    @Binding var scopeRaw: String
+
+    var body: some View {
+        Picker(L("web_planning_scope"), selection: $scopeRaw) {
+            Text(L("web_planning_scope_open")).tag(PlanningScope.open.rawValue)
+            Text(L("web_planning_scope_all")).tag(PlanningScope.all.rawValue)
+        }
+        .accessibilityIdentifier("planning.scope")
+    }
+}
+
+/// The bar pinned under the planning board: the insights and the totals, each its own screen. Always
+/// on screen while the planning segment shows (a subscriber's); the insights button carries the count.
+struct PlanningBottomBar: View {
+    @Environment(AppEnvironment.self) private var env
+    let model: TradeJournalViewModel
+    let watchlist: [WatchlistEntity]
+
+    @AppStorage("planning.scope") private var scopeRaw = PlanningScope.default.rawValue
+    @AppStorage("planning.insightThresholds") private var thresholdsRaw = ""
+
+    var body: some View {
+        let scope = PlanningScope.of(scopeRaw)
+        let data = PlanningData(env: env, model: model, watchlist: watchlist, scope: scope)
+        let entries = InsightEntry.of(TradeInsights.of(
+            exchange: data.exchange, board: data.board, scope: scope, deposit: data.deposit?.balance, now: .now,
+            thresholds: InsightThresholds.decode(thresholdsRaw.isEmpty ? nil : thresholdsRaw)))
+        let worst = entries.map(\.severity).min { Self.rank($0) < Self.rank($1) }
+        HStack(spacing: 12) {
+            NavigationLink(value: HomeRoute.planningInsights) {
+                HStack(spacing: 6) {
+                    Image(systemName: "lightbulb")
+                    Text(L("web_insights_title"))
+                    if !entries.isEmpty {
+                        Text("\(entries.count)")
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(PlanningInsightsView.tint(worst ?? .info), in: Capsule())
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .accessibilityIdentifier("planning.insights")
+            NavigationLink(value: HomeRoute.planningSummary) {
+                Label(L("web_planning_totals"), systemImage: "sum")
+                    .frame(maxWidth: .infinity)
+            }
+            .accessibilityIdentifier("planning.summary")
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+
+    private static func rank(_ severity: InsightSeverity) -> Int {
+        switch severity {
+        case .critical: return 0
+        case .warning: return 1
+        case .info: return 2
+        }
+    }
+}
+
+/// The planning's totals over the trades in scope (the web's "Итоги"), with the P&L simulation.
+struct PlanningSummaryView: View {
+    @Environment(AppEnvironment.self) private var env
+    let model: TradeJournalViewModel
+    let watchlist: [WatchlistEntity]
+
+    @AppStorage("planning.scope") private var scopeRaw = PlanningScope.default.rawValue
+    @State private var showingPnL = false
+
+    var body: some View {
+        let scope = PlanningScope.of(scopeRaw)
+        let data = PlanningData(env: env, model: model, watchlist: watchlist, scope: scope)
+        let board = data.board
+        let totals = board.totals
+        let currency = data.currency
+        let balance = data.deposit?.balance
+        func share(_ amount: Decimal) -> String? {
+            guard let balance, balance > 0 else { return nil }
+            return String(format: L("web_planning_share_of_deposit"), "\(formatDecimal((amount * 100 / balance).rounded(scale: 2))) %")
+        }
+        return List {
+            Section {
+                PlanningScopePicker(scopeRaw: $scopeRaw)
+            } footer: {
+                if let deposit = data.deposit, data.deposits.count > 1 { Text("\(L("web_deposit")): \(deposit.name)") }
+            }
+            Section {
+                row(L("web_planning_trades"), String(format: L("web_planning_trades_value"), totals.openCount, totals.plannedCount), sub: [
+                    board.hiddenCount > 0 ? Lp("web_planning_hidden_count", board.hiddenCount) : nil,
+                    totals.breakevenCount > 0 ? Lp("web_planning_breakeven_count", totals.breakevenCount) : nil,
+                ])
+                row(L("web_field_risk_at_stops"), formatMoney(totals.risk, currencyCode: currency), sub: [share(totals.risk)])
+                row(String(localized: "field_margin_short"), formatMoney(totals.margin, currencyCode: currency), sub: [share(totals.margin)])
+                row(L("web_field_positions_value"), formatMoney(totals.positionValue, currencyCode: currency))
+                if totals.count > totals.withoutTakeProfit {
+                    row(L("web_field_profit_at_take_profits"), formatSignedMoney(totals.takeProfit, currencyCode: currency),
+                        tone: profitColor(totals.takeProfit), sub: [
+                            share(totals.takeProfit),
+                            totals.withoutTakeProfit > 0 ? Lp("web_planning_without_take_profit", totals.withoutTakeProfit) : nil,
+                        ])
+                }
+                if let rr = totals.rewardToRisk { row(L("web_field_reward_to_risk"), formatRewardToRisk(rr)) }
+            }
+            Section {
+                Button { showingPnL = true } label: { Label(L("web_pnl_open"), systemImage: "chart.line.uptrend.xyaxis") }
+                    .accessibilityIdentifier("planning.pnl")
+            }
+        }
+        .navigationTitle(Text(L("web_planning_totals")))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .sheet(isPresented: $showingPnL) {
+            PnLSimulationSheet(trades: PnLSimulation.trades(board, scope: scope), deposit: balance, currency: currency)
+        }
+    }
+
+    private func row(_ title: String, _ value: String, tone: Color? = nil, sub: [String?] = []) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(value).fontWeight(.semibold).foregroundStyle(tone ?? .primary)
+            }
+            ForEach(sub.compactMap { $0 }, id: \.self) { Text($0).font(.footnote).foregroundStyle(.secondary) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The planning's insights over the trades in scope; the thresholds open from the toolbar.
+struct PlanningInsightsView: View {
+    @Environment(AppEnvironment.self) private var env
+    let model: TradeJournalViewModel
+    let watchlist: [WatchlistEntity]
+
+    @AppStorage("planning.scope") private var scopeRaw = PlanningScope.default.rawValue
+    @AppStorage("planning.insightThresholds") private var thresholdsRaw = ""
+    @State private var showingThresholds = false
+
+    private var thresholds: InsightThresholds { InsightThresholds.decode(thresholdsRaw.isEmpty ? nil : thresholdsRaw) }
+
+    var body: some View {
+        let scope = PlanningScope.of(scopeRaw)
+        let data = PlanningData(env: env, model: model, watchlist: watchlist, scope: scope)
+        let entries = InsightEntry.of(TradeInsights.of(exchange: data.exchange, board: data.board, scope: scope,
+                                                       deposit: data.deposit?.balance, now: .now, thresholds: thresholds))
+        let text = InsightText(currency: data.currency, limits: thresholds)
+        List {
+            Section {
+                PlanningScopePicker(scopeRaw: $scopeRaw)
+            }
+            Section {
+                if entries.isEmpty {
+                    Label(L("web_insights_none"), systemImage: "checkmark.circle").foregroundStyle(.green).font(.subheadline)
+                }
+                ForEach(Array(entries.enumerated()), id: \.offset) { _, entry in
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: Self.icon(entry.severity)).foregroundStyle(Self.tint(entry.severity))
+                        VStack(alignment: .leading, spacing: 4) {
+                            switch entry {
+                            case .general(let insight):
+                                let lines = text.general(insight)
+                                Text(lines.title).font(.subheadline.weight(.semibold))
+                                Text(lines.body).font(.footnote).foregroundStyle(.secondary)
+                            case .trade(_, let trade, let list):
+                                Text(text.tradeTitle(trade)).font(.subheadline.weight(.semibold))
+                                ForEach(Array(list.enumerated()), id: \.offset) { _, insight in
+                                    let line = text.tradeLine(insight)
+                                    Text("\(line.title): \(line.detail)").font(.footnote).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text(L("web_insights_note"))
+            }
+        }
+        .navigationTitle(Text(L("web_insights_title")))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { showingThresholds = true } label: { Image(systemName: "slider.horizontal.3") }
+                    .accessibilityLabel(L("web_insight_settings_title"))
+                    .accessibilityIdentifier("planning.insightSettings")
+            }
+        }
+        .sheet(isPresented: $showingThresholds) {
+            InsightThresholdsSheet(thresholds: thresholds) { thresholdsRaw = $0.encoded() ?? "" }
+        }
+    }
+
+    static func icon(_ severity: InsightSeverity) -> String {
+        switch severity {
+        case .critical: return "exclamationmark.octagon.fill"
+        case .warning: return "exclamationmark.triangle.fill"
+        case .info: return "info.circle.fill"
+        }
+    }
+
+    static func tint(_ severity: InsightSeverity) -> Color {
+        switch severity {
+        case .critical: return .red
+        case .warning: return .orange
+        case .info: return .blue
         }
     }
 }
@@ -460,55 +589,6 @@ struct PnLSimulationSheet: View {
             #endif
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button(L("action_close")) { dismiss() } }
-            }
-        }
-    }
-}
-
-/// The AI prompt: shown and copied, never sent anywhere.
-struct AiPromptSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let text: String?
-    @State private var copied = false
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let text {
-                        Text(L("ai_prompt_description")).font(.footnote).foregroundStyle(.secondary)
-                        Text(text)
-                            .font(.callout.monospaced())
-                            .textSelection(.enabled)
-                            .padding(12)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
-                    } else {
-                        Text(L("web_ai_empty")).foregroundStyle(.secondary)
-                    }
-                }
-                .padding()
-            }
-            .navigationTitle(Text(L("web_ai_title")))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("action_close")) { dismiss() } }
-                if let text {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(L(copied ? "web_ai_copied" : "web_ai_copy")) {
-                            #if os(iOS)
-                            UIPasteboard.general.string = text
-                            #else
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.setString(text, forType: .string)
-                            #endif
-                            copied = true
-                        }
-                        .accessibilityIdentifier("ai.copy")
-                    }
-                }
             }
         }
     }

@@ -91,7 +91,7 @@ Where things go:
   2026-12-20, product owner), extra bond
   portfolios (creation AND duplication), bond strategies and option strategy
   CREATION (existing strategies stay viewable/editable); on iOS also (2026-12-20) trade planning (with
-  its insights, P&L simulation and AI prompt), bond portfolio analytics (with the purchase preview),
+  its insights and P&L simulation; the AI prompt was dropped on iOS 2026-12-20), bond portfolio analytics (with the purchase preview),
   the screener and compare. Trade statuses, partial exits, take-profits, breakeven, the journal summary
   and the calculator modes stay free (the journal is free). Locked entry points are
   visibly marked and gate inside the action. The iOS paywall lists planning where trade

@@ -799,7 +799,6 @@
 
 /* Web features in iOS (2026-12-20) */
 "action_close" = "Chiudi";
-"ai_prompt_description" = "Copia il testo e incollalo in qualsiasi chatbot: ChatGPT, Claude, Gemini. L'app non lo invia da nessuna parte.";
 "error_exit_lots" = "Inserisci un numero intero di lotti da 1 a %d";
 "planning_locked_description" = "Prepara le tue operazioni in anticipo, non al momento dell'ingresso. Raccogli le idee sui contratti nei calcolatori e guarda quanto rischi e quanto margine impegnano tutte le posizioni insieme. Se il rischio supera i tuoi limiti, l'app ti avvisa. Incluso nell'abbonamento.";
 "planning_empty_description" = "Aggiungi futures ai calcolatori: ognuno avrà la sua colonna di operazioni.";

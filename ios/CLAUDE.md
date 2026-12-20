@@ -547,8 +547,13 @@ App          -> Features      @main, injects ModelContainer
   - Planning = the third futures segment (`FuturesSegment.planning`), PAID:
     columns per favorite (`PlanningSections`), scope (`planning.scope`),
     totals, insights (`TradeInsights`, thresholds in
-    `planning.insightThresholds`), P&L simulation sheet, AI prompt (copied,
-    never sent). Its gate reuses `AnalyticsFeature.pnlChart` for
+    `planning.insightThresholds`), P&L simulation sheet. Since 2026-12-20 (owner)
+    the totals ("Итоги", in the summary screen with the P&L simulation) and the
+    insights are their own pushed screens (`HomeRoute.planningSummary` /
+    `.planningInsights`) behind `PlanningBottomBar`, pinned via `safeAreaBar` on the
+    tab's List; the AI prompt button is REMOVED from iOS (`TradePrompt` stays, unused).
+    The trade dialog (`TradeEditorSheet`) has its own deposit row and, with none
+    selected yet, takes the exchange's first deposit (it used to show "no deposit"). Its gate reuses `AnalyticsFeature.pnlChart` for
     `paywall_blocked`: iOS adds no analytics events while Android isn't
     touched (`AnalyticsTest` compares the catalogs).
   - Tests: `TradeJournalViewModelTests.swift` ports `TradeJournal.test.ts`

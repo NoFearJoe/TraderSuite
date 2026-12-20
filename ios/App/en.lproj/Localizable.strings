@@ -799,7 +799,6 @@
 
 /* Web features in iOS (2026-12-20) */
 "action_close" = "Close";
-"ai_prompt_description" = "Copy the text and paste it into any chatbot: ChatGPT, Claude, Gemini. The app doesn't send it anywhere.";
 "error_exit_lots" = "Enter a whole number of lots from 1 to %d";
 "planning_locked_description" = "Prepare your trades in advance, not at the moment of entry. Collect ideas for the contracts in your calculators and see how much you risk and how much margin all positions take together. If the risk goes beyond your limits, the app warns you. Included in the subscription.";
 "planning_empty_description" = "Add futures to your calculators: each gets its own column of trades.";

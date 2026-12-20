@@ -799,7 +799,6 @@
 
 /* Web features in iOS (2026-12-20) */
 "action_close" = "Schließen";
-"ai_prompt_description" = "Kopiere den Text und füge ihn in einen beliebigen Chatbot ein: ChatGPT, Claude, Gemini. Die App sendet ihn nirgendwohin.";
 "error_exit_lots" = "Gib eine ganze Zahl an Kontrakten von 1 bis %d ein";
 "planning_locked_description" = "Bereite deine Trades vorab vor, nicht erst beim Einstieg. Sammle Ideen zu den Kontrakten in deinen Rechnern und sieh, wie viel du riskierst und wie viel Margin alle Positionen zusammen binden. Geht das Risiko über deine Grenzen, warnt dich die App. Im Abo enthalten.";
 "planning_empty_description" = "Füge Futures zu deinen Rechnern hinzu: Jeder bekommt eine eigene Spalte mit Trades.";

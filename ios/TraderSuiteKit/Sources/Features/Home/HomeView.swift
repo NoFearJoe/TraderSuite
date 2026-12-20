@@ -220,6 +220,18 @@ struct HomeView: View {
             // The 2026-07-29 redesign; the old `AveragingCalcView` stays in
             // the codebase but is no longer routed to.
             AveragingCalcV2View(detail: detail)
+        case .planningSummary:
+            if let model, let journalModel {
+                PlanningSummaryView(model: journalModel, watchlist: model.watchlist)
+            } else {
+                ProgressView()
+            }
+        case .planningInsights:
+            if let model, let journalModel {
+                PlanningInsightsView(model: journalModel, watchlist: model.watchlist)
+            } else {
+                ProgressView()
+            }
         }
     }
 
@@ -240,6 +252,9 @@ enum HomeRoute: Hashable {
     case info(InstrumentDetail)
     case calc(InstrumentDetail)
     case averaging(InstrumentDetail)
+    /// The planning's totals and insights, opened from its bottom bar.
+    case planningSummary
+    case planningInsights
 }
 
 // MARK: - Content
@@ -298,6 +313,12 @@ private struct HomeContent: View {
                         onPaywall: onPaywall
                     )
                 }
+            }
+        }
+        // Pinned, so the totals and the insights stay one tap away however long the board is.
+        .safeAreaBar(edge: .bottom) {
+            if segment == .planning, !isSearchActive, env.subscriptions.isSubscribed {
+                PlanningBottomBar(model: journalModel, watchlist: model.watchlist)
             }
         }
     }
