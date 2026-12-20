@@ -286,6 +286,7 @@ public final class LadderEditorViewModel {
                 accruedInterest: summary.accruedInterest,
                 listingLevel: summary.listingLevel ?? 0,
                 categoryRaw: summary.category?.rawValue ?? "",
+                couponTypeRaw: summary.couponType?.rawValue,
                 isFavorite: false
             )
         }

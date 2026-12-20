@@ -1,0 +1,9 @@
+{
+  "name": "TraderSuite",
+  "short_name": "TraderSuite",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfbfd",
+  "theme_color": "#fbfbfd",
+  "icons": [{ "src": "/app-icon.png", "sizes": "360x360", "type": "image/png", "purpose": "any" }]
+}

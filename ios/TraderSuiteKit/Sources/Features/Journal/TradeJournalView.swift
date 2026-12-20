@@ -2,109 +2,127 @@ import SwiftUI
 import Core
 import Persistence
 
-/// The journal segment of the futures tab: the period filter, aggregate
-/// statistics over closed trades, the open trades (closable with an exit
-/// price) and the closed ones with their money result and R-multiple.
-/// Rendered as SECTIONS inside the tab's single stable List (see the
-/// searchable/nav-bar gotcha); the close sheet and the P&L toolbar entry
-/// live on the host screen (`HomeView`).
+/// A request the journal hands to its host screen (`HomeView`), which presents the sheets.
+enum TradeAction: Identifiable {
+    /// Complete the trade (every held lot) with an optional exit price.
+    case complete(TradeEntity)
+    /// Close a part of an open trade.
+    case closePart(TradeEntity)
+    /// Edit the trade's plan in the trade dialog.
+    case edit(TradeEntity)
+
+    var id: String {
+        switch self {
+        case .complete(let trade): return "complete-\(trade.id)"
+        case .closePart(let trade): return "part-\(trade.id)"
+        case .edit(let trade): return "edit-\(trade.id)"
+        }
+    }
+}
+
+/// The journal segment of the futures tab (web rules, iOS 2026-12-20): the selected deposit's trades
+/// by status — in progress, planned, completed — with the summary over a period on top. Rendered as
+/// SECTIONS inside the tab's single stable List (see the searchable/nav-bar gotcha); the sheets and
+/// the P&L chart entry live on the host screen (`HomeView`).
 struct TradeJournalSections: View {
     @Environment(AppEnvironment.self) private var env
     let model: TradeJournalViewModel
     @Binding var period: JournalPeriod
-    /// An open trade asked to be closed — the host presents the sheet.
-    let onClose: (TradeEntity) -> Void
+    let onAction: (TradeAction) -> Void
     /// The P&L chart row was tapped — the host gates the subscription and pushes.
     let onOpenChart: () -> Void
+    /// "Open in calculator" — the host loads the trade into the lot calculator's draft and pushes it.
+    let onOpenInCalculator: (TradeEntity) -> Void
+
+    @State private var deleting: TradeEntity?
+
+    private var deposits: [DepositEntity] {
+        (try? env.deposits.deposits(forExchange: env.selectedExchange.rawValue)) ?? []
+    }
+
+    private var deposit: DepositEntity? { env.selectedDeposit() }
 
     var body: some View {
-        if model.count(for: env.selectedExchange) == 0 {
+        let trades = model.trades(for: env.selectedExchange, deposit: deposit, among: deposits)
+        JournalDepositSection(deposits: deposits)
+        if trades.isEmpty {
             emptyStateSection {
                 ContentUnavailableView {
                     Label(String(localized: "empty_journal_title"), systemImage: "book")
                 } description: {
-                    Text("empty_journal_description")
+                    Text(L("web_journal_empty_planned"))
                 }
-            }
-        } else {
-            // The filter row stays visible while a period comes up empty, so
-            // the user can always switch back to a wider window. A titled,
-            // carded section — a second chrome-less segmented control would
-            // read as another page switcher.
-            Section {
-                JournalPeriodPicker(period: $period)
-            } header: {
-                Text("journal_period_label")
-            }
-            periodSections
-        }
-    }
-
-    @ViewBuilder
-    private var periodSections: some View {
-        let open = model.openTrades(for: env.selectedExchange, period: period)
-        let closed = model.closedTrades(for: env.selectedExchange, period: period)
-        if open.isEmpty && closed.isEmpty {
-            emptyStateSection {
-                ContentUnavailableView(
-                    String(localized: "journal_period_empty"),
-                    systemImage: "calendar.badge.exclamationmark"
-                )
             }
         } else {
             if let error = model.errorMessage {
                 Section { Text(error).foregroundStyle(.red).font(.footnote) }
             }
-            if let stats = model.stats(for: env.selectedExchange, period: period) {
-                statsSection(stats)
-                chartSection
-            }
-            if !open.isEmpty {
-                Section(String(localized: "section_open_trades")) {
-                    ForEach(open) { trade in
-                        OpenTradeRow(trade: trade) { onClose(trade) }
-                    }
-                    .onDelete { offsets in delete(offsets, in: open) }
-                }
-            }
-            if !closed.isEmpty {
-                Section(String(localized: "section_closed_trades")) {
-                    ForEach(closed) { trade in
-                        ClosedTradeRow(trade: trade)
-                    }
-                    .onDelete { offsets in delete(offsets, in: closed) }
-                }
-            }
-        }
-    }
-
-    private func statsSection(_ stats: JournalStats) -> some View {
-        Section(String(localized: "section_statistics")) {
-            ResultRow(String(localized: "field_trades_count"), "\(stats.closedCount)")
-            ResultRow(
-                String(localized: "field_winrate"),
-                "\(stats.winCount) (\(formatDecimal(stats.winRatePercent)) %)"
+            JournalSummarySections(
+                summary: model.summary(for: env.selectedExchange, deposit: deposit, among: deposits, period: period),
+                period: $period,
+                currency: env.selectedExchange.currencyCode
             )
-            HStack {
-                Text("field_total_result")
-                Spacer()
-                Text(formatSignedMoney(stats.totalProfit, currencyCode: env.selectedExchange.currencyCode))
-                    .foregroundStyle(profitColor(stats.totalProfit))
+            chartSection
+            let board = JournalBoard.build(trades)
+            tradeSection("web_trade_section_open", board.open)
+            tradeSection("web_trade_section_planned", board.planned)
+            tradeSection("web_trade_section_closed", board.closed)
+        }
+        Color.clear.frame(height: 0)
+            .listRowBackground(Color.clear)
+            .confirmationDialog(L("web_delete_trade_title"), isPresented: deletingBinding, titleVisibility: .visible) {
+                Button(L("action_delete"), role: .destructive) {
+                    if let deleting {
+                        model.delete(deleting)
+                        env.analytics.log(.tradeDeleted, [.exchange: env.selectedExchange.rawValue])
+                    }
+                }
             }
-            if let averageR = stats.averageR {
-                HStack {
-                    Text("field_average_r")
-                    Spacer()
-                    Text("\(formatSignedDecimal(averageR)) R")
-                        .foregroundStyle(profitColor(averageR))
+    }
+
+    private var deletingBinding: Binding<Bool> {
+        Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+    }
+
+    @ViewBuilder
+    private func tradeSection(_ titleKey: String, _ list: [TradeEntity]) -> some View {
+        if !list.isEmpty {
+            Section(L(titleKey)) {
+                ForEach(list) { trade in
+                    JournalTradeRow(trade: trade, onStatus: { status in changeStatus(trade, to: status) },
+                                    onAction: onAction)
+                        .contextMenu { menu(trade) }
+                        .swipeActions(edge: .trailing) {
+                            Button(role: .destructive) { deleting = trade } label: {
+                                Label(L("action_delete"), systemImage: "trash")
+                            }
+                        }
                 }
             }
         }
     }
 
-    /// Entry to the P&L chart, right under the statistics it expands on.
-    /// Subscription-gated by the HOST inside the action (no `proGated`
-    /// overlay on list rows — the gesture gotcha); the badge shows the lock.
+    /// The row's "more" actions: edit (not once completed), breakeven (in progress), open in the
+    /// calculator, delete (confirmed).
+    @ViewBuilder
+    private func menu(_ trade: TradeEntity) -> some View {
+        TradeMenuItems(trade: trade, model: model, onAction: onAction, onOpenInCalculator: onOpenInCalculator,
+                       onDelete: { deleting = trade })
+    }
+
+    private func changeStatus(_ trade: TradeEntity, to status: TradeStatus) {
+        switch status {
+        case .open:
+            model.changeStatus(trade, to: .open)
+        case .closed:
+            onAction(.complete(trade))
+        case .planned:
+            break
+        }
+    }
+
+    /// Entry to the P&L chart, right under the summary it expands on. Subscription-gated by the HOST
+    /// inside the action (no `proGated` overlay on list rows — the gesture gotcha); the badge shows it.
     private var chartSection: some View {
         Section {
             Button(action: onOpenChart) {
@@ -131,13 +149,6 @@ struct TradeJournalSections: View {
         }
     }
 
-    private func delete(_ offsets: IndexSet, in displayed: [TradeEntity]) {
-        for index in offsets where displayed.indices.contains(index) {
-            model.delete(displayed[index])
-            env.analytics.log(.tradeDeleted, [.exchange: env.selectedExchange.rawValue])
-        }
-    }
-
     private func emptyStateSection(@ViewBuilder _ content: () -> some View) -> some View {
         Section {
             content()
@@ -149,40 +160,197 @@ struct TradeJournalSections: View {
     }
 }
 
-// MARK: - Period filter
-
-/// The time-window filter row shared by the journal and the P&L chart. One
-/// segmented control above everything it scopes.
-struct JournalPeriodPicker: View {
-    @Binding var period: JournalPeriod
+/// The deposit the journal and the planning show: ONE selection per exchange, shared with the
+/// calculators (`AppEnvironment.selectedDepositID`). Shown only with more than one deposit.
+struct JournalDepositSection: View {
+    @Environment(AppEnvironment.self) private var env
+    let deposits: [DepositEntity]
 
     var body: some View {
-        Picker(String(localized: "journal_period_label"), selection: $period) {
-            ForEach(JournalPeriod.allCases, id: \.self) { period in
-                Text(period.titleKey).tag(period)
+        if deposits.count > 1, let selected = env.selectedDeposit() {
+            Section {
+                Menu {
+                    ForEach(deposits) { deposit in
+                        Button {
+                            env.selectedDepositID = deposit.id
+                        } label: {
+                            if deposit.id == selected.id { Label(deposit.name, systemImage: "checkmark") } else { Text(deposit.name) }
+                        }
+                    }
+                } label: {
+                    HStack {
+                        Text(L("web_deposit"))
+                            .foregroundStyle(Color.primary)
+                        Spacer()
+                        Text(selected.name)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.footnote)
+                    }
+                }
+                .accessibilityIdentifier("journal.depositSwitch")
             }
         }
-        .pickerStyle(.segmented)
-        .accessibilityIdentifier("journal.period")
     }
 }
 
-extension JournalPeriod {
-    /// Segment label. Short on purpose — four segments share one row.
-    var titleKey: LocalizedStringKey {
-        switch self {
-        case .all: return "journal_period_all"
-        case .month: return "journal_period_month"
-        case .week: return "journal_period_week"
-        case .today: return "journal_period_today"
+/// The items of a trade's "more" menu, shared by the journal and the planning screen.
+struct TradeMenuItems: View {
+    let trade: TradeEntity
+    let model: TradeJournalViewModel
+    let onAction: (TradeAction) -> Void
+    let onOpenInCalculator: (TradeEntity) -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        if trade.isActive {
+            Button { onAction(.edit(trade)) } label: { Label(L("action_edit"), systemImage: "pencil") }
+        }
+        if trade.isOpen {
+            Button { model.setBreakeven(trade, !trade.stopAtBreakeven) } label: {
+                Label(L(trade.stopAtBreakeven ? "web_action_breakeven_undo" : "web_action_breakeven"),
+                      systemImage: trade.stopAtBreakeven ? "shield.slash" : "checkmark.shield")
+            }
+        }
+        Button { onOpenInCalculator(trade) } label: {
+            Label(L("web_action_open_in_calculator"), systemImage: "plus.forwardslash.minus")
+        }
+        Button(role: .destructive, action: onDelete) { Label(L("action_delete"), systemImage: "trash") }
+    }
+}
+
+/// A trade's status as a menu: the statuses it may move to; "Закрыть часть" for an open trade with
+/// more than one lot held.
+struct TradeStatusMenu: View {
+    let trade: TradeEntity
+    let onStatus: (TradeStatus) -> Void
+    let onClosePart: () -> Void
+
+    var body: some View {
+        Menu {
+            ForEach(trade.status.next, id: \.self) { status in
+                Button(L(status == .closed ? "web_action_complete_trade" : TradeStatusMenu.titleKey(status))) { onStatus(status) }
+            }
+            if trade.isOpen && trade.remainingLots > 1 {
+                Button(L("web_action_close_part"), action: onClosePart)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(L(Self.titleKey(trade.status)))
+                Image(systemName: "chevron.down").font(.caption2.weight(.semibold))
+            }
+            .font(.footnote.weight(.semibold))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Self.tint(trade.status).opacity(0.15), in: Capsule())
+            .foregroundStyle(Self.tint(trade.status))
+        }
+        .disabled(trade.status.next.isEmpty)
+        .accessibilityLabel(L("web_trade_status"))
+        .accessibilityIdentifier("trade.status")
+    }
+
+    static func titleKey(_ status: TradeStatus) -> String {
+        switch status {
+        case .planned: return "web_trade_status_planned"
+        case .open: return "web_trade_status_open"
+        case .closed: return "web_trade_status_closed"
         }
     }
+
+    static func tint(_ status: TradeStatus) -> Color {
+        switch status {
+        case .planned: return .orange
+        case .open: return .accentColor
+        case .closed: return .secondary
+        }
+    }
+}
+
+/// A journal row: the contract and the plan; the status (switchable) and, once completed, the result.
+private struct JournalTradeRow: View {
+    let trade: TradeEntity
+    let onStatus: (TradeStatus) -> Void
+    let onAction: (TradeAction) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TradeRowHeader(trade: trade)
+            TradePricesLine(trade: trade, showExit: trade.status == .closed)
+            if !trade.takeProfits.isEmpty {
+                Text("TP " + trade.takeProfits.map { formatPrice($0.price, tick: trade.tick) }.joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            if trade.exits.count > 1 || (trade.exits.count == 1 && trade.status != .closed) {
+                Text(L("web_trade_exits") + ": " + trade.exits.map { exit in
+                    lotsText(exit.lots) + " × " + (exit.price.map { formatPrice($0, tick: trade.tick) } ?? L("web_trade_exit_no_price"))
+                }.joined(separator: " · "))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("journal.trade.exits")
+            }
+            if trade.status != .closed { RealizedLine(trade: trade) }
+            HStack {
+                Text(formatDate(trade.status == .closed ? (trade.closedAt ?? trade.openedAt) : trade.openedAt))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if trade.status == .closed {
+                    Text(resultText)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(trade.profit.map(profitColor) ?? .secondary)
+                } else {
+                    TradeStatusMenu(trade: trade, onStatus: onStatus, onClosePart: { onAction(.closePart(trade)) })
+                }
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    /// "+2 970 RUB · +1,9 R", or "Без результата".
+    private var resultText: String {
+        guard let profit = trade.profit else { return L("web_trade_no_result") }
+        let money = formatSignedMoney(profit, currencyCode: trade.currencyCode)
+        guard let r = TradePerformance.rMultiple(profit: profit, plannedRisk: trade.plannedRisk) else { return money }
+        return "\(money) · \(formatSignedDecimal(r.rounded(scale: 2))) R"
+    }
+}
+
+/// An open trade closed in part: "Закрыто 3 из 10" and what those parts booked.
+struct RealizedLine: View {
+    let trade: TradeEntity
+
+    var body: some View {
+        if let realized = TradeJournal.realized(trade) {
+            HStack {
+                Text(String(format: L("web_trade_closed_part"), realized.lots, trade.lots))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                if let profit = realized.profit {
+                    Text(formatSignedMoney(profit, currencyCode: trade.currencyCode))
+                        .foregroundStyle(profitColor(profit))
+                }
+            }
+            .font(.footnote)
+            .accessibilityIdentifier("trade.realized")
+        }
+    }
+}
+
+/// "5 лотов", pluralized.
+func lotsText(_ lots: Int) -> String {
+    String.localizedStringWithFormat(NSLocalizedString("lots_count_format", comment: ""), lots)
+}
+
+extension TradeEntity {
+    /// The tick a trade's prices show with: its snapshot.
+    var tick: Decimal { minStep > 0 ? minStep : 1 }
 }
 
 // MARK: - Rows
 
 /// Shared first line of a journal row: instrument name, direction, symbol.
-private struct TradeRowHeader: View {
+struct TradeRowHeader: View {
     let trade: TradeEntity
 
     var body: some View {
@@ -264,7 +432,7 @@ private struct PriceTag: View {
 }
 
 /// The prices line of a journal row: tagged prices left, the lot count right.
-private struct TradePricesLine: View {
+struct TradePricesLine: View {
     let trade: TradeEntity
     /// Include the exit price (closed trades).
     let showExit: Bool
@@ -272,7 +440,13 @@ private struct TradePricesLine: View {
     var body: some View {
         HStack(spacing: 12) {
             PriceTag(kind: .entry, price: trade.entryPrice, tick: trade.minStep)
-            PriceTag(kind: .stop, price: trade.stopPrice, tick: trade.minStep)
+            if trade.atBreakeven {
+                Text(L("web_trade_breakeven"))
+                    .font(.subheadline)
+                    .foregroundStyle(.green)
+            } else {
+                PriceTag(kind: .stop, price: trade.stopPrice, tick: trade.minStep)
+            }
             if showExit, let exit = trade.exitPrice {
                 PriceTag(kind: .exit, price: exit, tick: trade.minStep)
             }
@@ -285,141 +459,6 @@ private struct TradePricesLine: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-    }
-}
-
-/// An open trade: the plan (tagged entry + stop prices, lots, planned risk) and
-/// a close button.
-private struct OpenTradeRow: View {
-    let trade: TradeEntity
-    let onClose: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TradeRowHeader(trade: trade)
-            TradePricesLine(trade: trade, showExit: false)
-            HStack {
-                Text("\(String(localized: "field_risk")) \(formatMoney(trade.plannedRisk, currencyCode: trade.currencyCode)) · \(formatDate(trade.openedAt))")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button(String(localized: "action_close_trade"), action: onClose)
-                    .fontWeight(.semibold)
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
-                    .accessibilityIdentifier("journal.closeTrade")
-            }
-        }
-        .padding(.vertical, 2)
-    }
-}
-
-/// A closed trade: tagged entry + stop + exit prices, then the money result
-/// (colored) with its R-multiple.
-private struct ClosedTradeRow: View {
-    let trade: TradeEntity
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            TradeRowHeader(trade: trade)
-            TradePricesLine(trade: trade, showExit: true)
-            HStack {
-                Text(formatDate(trade.openedAt))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Text(resultText)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(profitColor(trade.profit ?? 0))
-            }
-        }
-        .padding(.vertical, 2)
-    }
-
-    /// "+2 970 RUB · +1,9 R" — the R part only when the planned risk was positive.
-    private var resultText: String {
-        let money = formatSignedMoney(trade.profit ?? 0, currencyCode: trade.currencyCode)
-        guard let r = TradePerformance.rMultiple(profit: trade.profit ?? 0, plannedRisk: trade.plannedRisk) else {
-            return money
-        }
-        return "\(money) · \(formatSignedDecimal(r)) R"
-    }
-}
-
-// MARK: - Close sheet
-
-/// Asks for the exit price and shows the live money result (commission included)
-/// before persisting the close.
-struct TradeCloseSheet: View {
-    @Environment(AppEnvironment.self) private var env
-    @Environment(\.dismiss) private var dismiss
-    let model: TradeJournalViewModel
-    let trade: TradeEntity
-
-    @State private var exitText = ""
-    @FocusState private var exitFocused: Bool
-
-    private var preview: Decimal? {
-        model.previewProfit(for: trade, exitPriceText: exitText)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TradeRowHeader(trade: trade)
-                    ResultRow(String(localized: "field_entry_price"), formatPrice(trade.entryPrice, tick: trade.minStep))
-                    ResultRow(String(localized: "field_lots"), "\(trade.lots)")
-                }
-                Section {
-                    DecimalField(String(localized: "field_exit_price"), text: $exitText,
-                                 accessibilityID: "journal.exitPrice")
-                        .focused($exitFocused)
-                    if let preview {
-                        HStack {
-                            Text("field_result")
-                            Spacer()
-                            Text(formatSignedMoney(preview, currencyCode: trade.currencyCode))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(profitColor(preview))
-                        }
-                    }
-                } footer: {
-                    Text("journal_commission_note")
-                }
-            }
-            .navigationTitle(Text("close_trade_title"))
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(String(localized: "action_cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(String(localized: "action_save")) { save() }
-                        .disabled(preview == nil)
-                        .accessibilityIdentifier("journal.saveClose")
-                }
-            }
-        }
-        .task {
-            try? await Task.sleep(for: .milliseconds(400))
-            exitFocused = true
-        }
-        #if os(macOS)
-        .frame(minWidth: 380, minHeight: 360)
-        #endif
-    }
-
-    private func save() {
-        if model.close(trade, exitPriceText: exitText) {
-            env.analytics.log(.tradeClosed, [
-                .exchange: trade.exchangeIDRaw, .symbol: trade.symbol,
-            ])
-            dismiss()
-        }
     }
 }
 
@@ -458,8 +497,9 @@ func profitColor(_ value: Decimal) -> Color {
             TradeJournalSections(
                 model: TradeJournalViewModel(store: env.trades),
                 period: $period,
-                onClose: { _ in },
-                onOpenChart: {}
+                onAction: { _ in },
+                onOpenChart: {},
+                onOpenInCalculator: { _ in }
             )
         }
     }

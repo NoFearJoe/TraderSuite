@@ -275,3 +275,7 @@ struct InstrumentInfoView: View {
         }
     }
 }
+
+extension InstrumentDetail: Identifiable {
+    var id: String { "\(exchange.rawValue)/\(symbol)" }
+}

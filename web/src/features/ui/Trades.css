@@ -1,0 +1,246 @@
+/* The journal and the trade planning (web, product owner 2026-11-21). */
+
+.trades-page { min-width: 0; }
+.trades-title { display: flex; align-items: center; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
+.trades-title__end { margin-left: auto; }
+.trades-title h1 { font-size: clamp(19px, 5vw, 22px); margin: 0; }
+.trades-note { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+
+/* Sums: tiles that wrap; the amount large, its share of the deposit on a line below. */
+.trades-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 40%), 1fr)); gap: var(--space-2); }
+.trades-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px var(--space-3); border-radius: var(--radius-m);
+  background: var(--surface-2); min-width: 0; container-type: inline-size;
+}
+.trades-stat__label { font-size: 12px; line-height: 1.3; color: var(--text-2); }
+/*
+ * A long sum never clips: the font eases down in a narrow tile (container units), then the currency
+ * wraps to its own line (digit groups are joined by no-break spaces), and only then do digits break.
+ */
+.trades-stat__value {
+  font-size: clamp(14px, 10cqi, 18px); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.trades-stat__sub { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: pre-line; }
+
+/* Planning's sums: a card of their own above the board, so they read apart from the columns. */
+.planning-summary {
+  display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4);
+  border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.planning-summary__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3); flex-wrap: wrap; }
+.planning-summary__title { margin: 0 auto 0 0; font-size: 17px; font-weight: 600; }
+.planning-summary__scope { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.planning-summary__scope-label { font-size: 13px; color: var(--text-2); }
+.planning-summary .calc-chip { border-radius: var(--radius-m); padding: 10px var(--space-3); }
+.planning-summary .calc-chip__input { font-size: 18px; }
+.trades-deposit { min-height: 0; }
+
+/* The insights under the summary: one row per finding, its severity in the icon's colour. */
+.planning-insights {
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4);
+  border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+}
+.planning-insights__head { display: flex; align-items: center; gap: var(--space-2); }
+.planning-insights__icon { color: var(--accent); }
+.planning-insights__title { margin: 0; font-size: 17px; font-weight: 600; }
+.planning-insights__list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+}
+.planning-insight {
+  display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; padding: var(--space-3);
+  border-radius: var(--radius-m); background: var(--surface-2);
+}
+.planning-insight__icon { flex: none; margin-top: 1px; }
+.planning-insight--critical .planning-insight__icon { color: var(--sell); }
+.planning-insight--warning .planning-insight__icon { color: var(--warning); }
+.planning-insight--info .planning-insight__icon { color: var(--accent); }
+.planning-insight--ok .planning-insight__icon { color: var(--buy); }
+.planning-insight__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.planning-insight__title { font-size: 14px; font-weight: 600; }
+.planning-insight__body { font-size: 13px; color: var(--text-2); line-height: 1.4; overflow-wrap: anywhere; }
+.planning-insight__findings { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* One finding about the trade: a dot in its severity's colour, its name, then the figures. */
+.planning-insight__finding {
+  position: relative; display: flex; flex-direction: column; gap: 1px; padding-left: 14px;
+}
+.planning-insight__finding::before {
+  content: ''; position: absolute; left: 2px; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+.planning-insight__finding--critical::before { background: var(--sell); }
+.planning-insight__finding--warning::before { background: var(--warning); }
+.planning-insight__finding-title { font-size: 13px; font-weight: 500; }
+.planning-insights__note { margin: 0; font-size: 12px; }
+.planning-insights__settings { margin-left: auto; }
+/* The header toggles the list: collapsed by default, the count beside the title. */
+.planning-insights__toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding: 4px 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+}
+.planning-insights__ok { color: var(--buy); }
+.planning-insights__chevron { color: var(--text-2); transition: transform 0.15s; }
+.planning-insights__chevron--open { transform: rotate(180deg); }
+.planning-insights:has(.planning-insights__toggle[aria-expanded='false']) { gap: 0; }
+
+/* Deposits: the switch beside the exchange, the calculators' field caption, the dialog's list. */
+.deposit-switch {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 14px;
+  font-weight: 500; cursor: pointer; max-width: 100%;
+}
+.deposit-switch span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deposit-switch:hover { background: var(--surface-2); }
+
+/* The thresholds dialog: groups of fields, two per row where there is room. */
+.insight-settings { display: flex; flex-direction: column; gap: var(--space-3); }
+.insight-settings__note { margin: 0; font-size: 13px; }
+.insight-settings__group {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-2);
+  margin: 0; padding: 0; border: 0; min-width: 0;
+}
+.insight-settings__legend { padding: 0; margin-bottom: var(--space-2); font-size: 13px; font-weight: 600; color: var(--text-2); }
+.insight-settings__unit { color: var(--text-2); font-size: 14px; white-space: nowrap; }
+
+/* The board: a column per contract, side by side, scrolling sideways when they don't fit. */
+.planning-board {
+  display: flex; gap: var(--space-3); overflow-x: auto; align-items: flex-start;
+  padding-bottom: var(--space-2); scrollbar-width: thin;
+}
+.planning-column {
+  flex: 0 0 288px; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3);
+  border-radius: var(--radius-m); background: var(--surface-2); min-width: 0;
+}
+.planning-column__head { display: flex; align-items: center; gap: var(--space-2); }
+.planning-column__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.planning-column__name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planning-column__symbol { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+.planning-column__add { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.planning-column__totals { padding: 6px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.planning-column__trades { display: flex; flex-direction: column; gap: var(--space-2); }
+.planning-column__empty {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 64px; border-radius: var(--radius-s);
+  border: 1px dashed var(--border-strong); background: none; color: var(--text-2); font: inherit; cursor: pointer;
+}
+.planning-column__empty:hover { background: var(--surface); }
+
+/* A trade on the board. */
+.trade-cell {
+  display: flex; flex-direction: column; gap: 6px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-s);
+  background: var(--surface); border: 1px solid var(--border);
+}
+.trade-cell--hidden { opacity: 0.55; border-style: dashed; }
+.trade-cell__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.trade-cell__side { font-weight: 600; font-size: 14px; }
+.trade-cell__body {
+  display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer;
+}
+.trade-cell__lines { display: flex; flex-direction: column; gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.trade-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.trade-line > span:last-child { text-align: right; white-space: nowrap; }
+.trade-cell__figures { padding-top: 6px; border-top: 1px solid var(--border); }
+.trade-cell__actions { display: flex; align-items: center; justify-content: space-between; }
+.trade-cell__toggles { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); min-width: 0; }
+.trade-cell__hide {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; margin-left: -8px; border: 0; border-radius: var(--radius-s);
+  background: none; color: var(--text-2); font: inherit; font-size: 13px; cursor: pointer;
+}
+.trade-cell__hide:hover { background: var(--surface-2); color: var(--text); }
+
+/* The journal's rows. */
+.journal-list { display: flex; flex-direction: column; border-radius: var(--radius-m); background: var(--surface); border: 1px solid var(--border); }
+.journal-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); min-width: 0; }
+.journal-row + .journal-row { border-top: 1px solid var(--border); }
+.journal-row__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.journal-row__title { display: flex; gap: var(--space-2); font-weight: 600; }
+.journal-row__plan { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.journal-row__exits { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* An open trade closed in part: what is closed and what it booked. */
+.trade-realized {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-2);
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.journal-row__end { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; text-align: right; }
+.journal-row__exit { font-size: 12px; }
+
+/* A phone: the title and the help on one row, the exchange under them. */
+@media (max-width: 1023px) {
+  .trades-title { row-gap: var(--space-1); }
+  .trades-title h1 { order: 1; flex: 1; min-width: 0; }
+  .trades-title__end { order: 2; }
+  .trades-title .exchange-menu { order: 3; flex-basis: 100%; }
+}
+
+/* The P&L chart: the deposit over the trades, the bricks under the points as the X axis. */
+.pnl { display: flex; flex-direction: column; gap: var(--space-3); color: var(--text); }
+.pnl__hint { margin: 0; font-size: 13px; }
+.pnl-chart { display: flex; align-items: flex-start; min-width: 0; }
+.pnl-chart__axis { flex: none; }
+.pnl-chart__axis text { font-size: 11px; fill: var(--text-3); font-variant-numeric: tabular-nums; }
+.pnl-chart__scroll { flex: 1; min-width: 0; overflow-x: auto; padding-bottom: var(--space-2); scrollbar-width: thin; }
+.pnl-chart__plot { position: relative; }
+.pnl-chart__plot svg { display: block; overflow: visible; }
+.pnl-chart__grid { stroke: var(--border); stroke-width: 1; }
+.pnl-chart__start { stroke: var(--border-strong); stroke-width: 1; }
+.pnl-chart__line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pnl-chart__hit { fill: transparent; }
+.pnl-chart__dot { stroke: var(--surface); stroke-width: 2; transition: r 0.1s; pointer-events: none; }
+.pnl-chart__dot--start { fill: var(--accent); }
+.pnl-chart__dot--buy { fill: var(--buy); }
+.pnl-chart__dot--sell { fill: var(--sell); }
+
+.pnl-tooltip {
+  position: absolute; transform: translate(12px, -50%); z-index: 1; pointer-events: none;
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--radius-s);
+  background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow);
+  font-size: 12px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.pnl-tooltip strong { color: var(--text); font-weight: 600; }
+.pnl-tooltip--left { transform: translate(calc(-100% - 12px), -50%); }
+
+.pnl-bricks { display: flex; gap: 8px; padding: var(--space-2) 4px 0; }
+.pnl-brick {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 6px;
+  border-radius: var(--radius-s); border: 1px solid transparent; font: inherit; color: var(--text);
+  font-variant-numeric: tabular-nums; min-width: 0;
+}
+button.pnl-brick { cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.pnl-brick--start { background: var(--surface-2); color: var(--text-2); }
+.pnl-brick--buy { background: color-mix(in srgb, var(--buy) 18%, var(--surface)); border-color: color-mix(in srgb, var(--buy) 45%, var(--surface)); }
+.pnl-brick--sell { background: color-mix(in srgb, var(--sell) 18%, var(--surface)); border-color: color-mix(in srgb, var(--sell) 45%, var(--surface)); }
+button.pnl-brick:hover { filter: brightness(0.97); }
+button.pnl-brick:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pnl-brick__symbol { font-weight: 600; font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pnl-brick__price { font-size: 12px; color: var(--text-2); }
+
+.planning-summary__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* The AI prompt: the text as it will be pasted, in a read-only box. */
+.ai-prompt__note { margin: 0; font-size: 14px; }
+.ai-prompt__text {
+  width: 100%; min-height: 280px; resize: vertical; padding: var(--space-3); border-radius: var(--radius-m);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+  font: 13px/1.5 var(--mono); white-space: pre-wrap;
+}
+.ai-prompt__text:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* The journal's summary: the planning summary's card, plus the plan-versus-result bars. */
+.journal-summary { margin-bottom: var(--space-2); }
+.trades-stat__value--small { font-size: 14px; line-height: 1.3; }
+.trades-stat__sub.buy { color: var(--buy); }
+.trades-stat__sub.sell { color: var(--sell); }
+.journal-plan { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); }
+.journal-plan__head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.journal-plan__head strong { font-size: 18px; }
+.journal-plan__bars { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px var(--space-2); font-size: 13px; }
+.journal-plan__track { height: 8px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.journal-plan__bar { display: block; height: 100%; border-radius: 999px; }
+.journal-plan__bar--plan { background: var(--text-3); }
+.journal-plan__bar--made { background: var(--buy); }
+.journal-plan__bar--loss { background: var(--sell); }
+.journal-plan__value { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+
+/* The journal summary's period: the week or month shown between its arrows. */
+.journal-period { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+.journal-period__label { min-width: 12em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -8,7 +8,10 @@ extension MoexAdapter: BondProviding {
     private static let bondColumns =
         "SECID,ISIN,SHORTNAME,FACEVALUE,FACEUNIT,COUPONVALUE,"
         + "COUPONPERCENT,COUPONPERIOD,NEXTCOUPON,MATDATE,OFFERDATE,"
-        + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL,SECTYPE"
+        + "BUYBACKPRICE,ACCRUEDINT,LISTLEVEL,SECTYPE,BONDTYPE,COUPON_DETAILS"
+
+    /// The quoted yield figures: ~2.5k narrow rows on top of the list.
+    private static let yieldColumns = "SECID,EFFECTIVEYIELD,DURATION,GSPREADBP,YIELDDATETYPE"
 
     public func fetchBonds() async throws -> [BondSummary] {
         // No `iss.only`: the `marketdata` block rides along and provides
@@ -22,6 +25,7 @@ extension MoexAdapter: BondProviding {
                     name: "marketdata.columns",
                     value: "SECID,LAST,MARKETPRICE,LASTTOPREVPRICE"
                 ),
+                URLQueryItem(name: "marketdata_yields.columns", value: Self.yieldColumns),
             ]
         )
         return MoexBondParsing.parseBonds(document)
@@ -89,5 +93,38 @@ extension MoexAdapter: BondProviding {
             flows: flows.sorted { $0.date < $1.date },
             hasUndeterminedCoupons: undetermined > 0
         )
+    }
+}
+
+extension MoexAdapter: BondIssuerProviding {
+    /// One search per bond (`securities.json?q=<SECID>`, the only ISS document with the issuer's
+    /// name; verified live 2026-12-06). A bond whose lookup fails is left out, never the whole answer.
+    public func fetchBondIssuers(symbols: [String]) async throws -> [String: BondIssuer] {
+        var issuers: [String: BondIssuer] = [:]
+        for symbol in symbols {
+            guard let document = try? await client.fetchDocument(
+                path: "securities.json",
+                query: [
+                    URLQueryItem(name: "iss.meta", value: "off"),
+                    URLQueryItem(name: "iss.only", value: "securities"),
+                    URLQueryItem(name: "q", value: symbol),
+                    URLQueryItem(name: "securities.columns", value: "secid,emitent_id,emitent_title"),
+                ]
+            ) else { continue }
+            if let issuer = MoexBondParsing.parseIssuers(document)[symbol] { issuers[symbol] = issuer }
+        }
+        return issuers
+    }
+
+    /// The ОФЗ zero-coupon curve of the last trading day (`engines/stock/zcyc`, `yearyields`).
+    public func fetchYieldCurve() async throws -> YieldCurve? {
+        let document = try await client.fetchDocument(
+            path: "engines/stock/zcyc.json",
+            query: [
+                URLQueryItem(name: "iss.meta", value: "off"),
+                URLQueryItem(name: "iss.only", value: "yearyields"),
+            ]
+        )
+        return MoexBondParsing.parseYieldCurve(document)
     }
 }

@@ -4,8 +4,8 @@ import Core
 import ExchangeKit
 import Persistence
 
-/// Aggregate performance over the closed trades of one exchange. Money values
-/// are in the exchange currency (uniform within an exchange).
+/// Results of the trades with a booked result (the stats row of the journal). Money values are in
+/// the exchange currency (uniform within an exchange).
 public struct JournalStats: Equatable {
     public let closedCount: Int
     public let winCount: Int
@@ -21,44 +21,47 @@ public struct JournalStats: Equatable {
     }
 }
 
-/// Time window for browsing the journal and the P&L chart. Rolling windows
-/// (month/week) are anchored to "now"; "today" starts at local midnight.
-public enum JournalPeriod: String, CaseIterable, Hashable, Sendable {
-    case all
-    case month
-    case week
-    case today
-
-    /// Trades at or after this instant fall inside the period; `nil` = unbounded.
-    public func startDate(now: Date = Date(), calendar: Calendar = .current) -> Date? {
-        switch self {
-        case .all: return nil
-        case .month: return calendar.date(byAdding: .month, value: -1, to: now)
-        case .week: return calendar.date(byAdding: .day, value: -7, to: now)
-        case .today: return calendar.startOfDay(for: now)
-        }
-    }
-}
-
-/// One step of the cumulative P&L curve: a closed trade in close order and the
-/// running total after it.
+/// One step of the cumulative P&L curve: a booked result in close order and the running total.
 public struct EquityPoint: Identifiable, Equatable {
-    /// 1-based position in close order — the chart's x value, so trades are
-    /// evenly spaced regardless of how close dates cluster.
+    /// 1-based position in close order — the chart's x value.
     public let index: Int
     public let date: Date
-    /// This trade's signed money result.
     public let profit: Decimal
-    /// Running total of results up to and including this trade.
     public let cumulative: Decimal
 
     public var id: Int { index }
 }
 
-/// Drives the trade journal screen: lists saved trades, closes them with an
-/// exit price (the money result is computed by `Core.TradePerformance` from the
-/// contract snapshot stored on the trade), and aggregates statistics.
-/// SwiftUI-free for unit testing.
+/// The journal's trades of one deposit, grouped by status.
+public struct JournalBoard {
+    /// In progress, planning order.
+    public let open: [TradeEntity]
+    /// Planned, planning order.
+    public let planned: [TradeEntity]
+    /// Newest close first.
+    public let closed: [TradeEntity]
+
+    public static func build(_ trades: [TradeEntity]) -> JournalBoard {
+        JournalBoard(
+            open: trades.filter { $0.status == .open }.sorted(by: PlanningBoard.ordered),
+            planned: trades.filter { $0.status == .planned }.sorted(by: PlanningBoard.ordered),
+            closed: trades.filter { $0.status == .closed }.sorted { ($0.closedAt ?? .distantPast) > ($1.closedAt ?? .distantPast) }
+        )
+    }
+}
+
+/// Which trades belong to which deposit (the web's `Deposits.owns`): a trade with a known deposit id
+/// belongs to that deposit; one with none or an unknown id (saved before deposits, or its deposit was
+/// deleted — journal entries outlive their deposit on iOS) belongs to the FIRST deposit, the oldest.
+public enum DepositOwnership {
+    public static func owns(deposits: [DepositEntity], deposit: DepositEntity, trade: TradeEntity) -> Bool {
+        if let id = trade.depositID, deposits.contains(where: { $0.id == id }) { return id == deposit.id }
+        return deposits.min(by: { $0.createdAt < $1.createdAt })?.id == deposit.id
+    }
+}
+
+/// Drives the trade journal: lists the selected deposit's trades by status, moves them through their
+/// statuses (closing in parts too), and aggregates the summary. SwiftUI-free for unit testing.
 @MainActor
 @Observable
 public final class TradeJournalViewModel {
@@ -81,80 +84,116 @@ public final class TradeJournalViewModel {
         }
     }
 
-    /// Open trades of an exchange, filtered by when they were OPENED.
-    public func openTrades(
-        for exchange: ExchangeID, period: JournalPeriod = .all, now: Date = Date()
-    ) -> [TradeEntity] {
-        let start = period.startDate(now: now)
-        return trades.filter { trade in
-            trade.exchangeIDRaw == exchange.rawValue && trade.isOpen
-                && inPeriod(trade.openedAt, start: start)
+    /// The trades of `exchange`, narrowed to `deposit` among `deposits` when one is given.
+    public func trades(for exchange: ExchangeID, deposit: DepositEntity? = nil, among deposits: [DepositEntity] = []) -> [TradeEntity] {
+        trades.filter { trade in
+            trade.exchangeIDRaw == exchange.rawValue
+                && (deposit.map { DepositOwnership.owns(deposits: deposits, deposit: $0, trade: trade) } ?? true)
         }
     }
 
-    /// Closed trades of an exchange, filtered by when they were CLOSED — a trade
-    /// opened last month but closed today belongs to "today".
-    public func closedTrades(
-        for exchange: ExchangeID, period: JournalPeriod = .all, now: Date = Date()
-    ) -> [TradeEntity] {
-        let start = period.startDate(now: now)
-        return trades.filter { trade in
-            trade.exchangeIDRaw == exchange.rawValue && !trade.isOpen
-                && inPeriod(trade.closedAt ?? trade.openedAt, start: start)
+    public func board(for exchange: ExchangeID, deposit: DepositEntity? = nil, among deposits: [DepositEntity] = []) -> JournalBoard {
+        .build(trades(for: exchange, deposit: deposit, among: deposits))
+    }
+
+    public func summary(
+        for exchange: ExchangeID, deposit: DepositEntity? = nil, among deposits: [DepositEntity] = [],
+        period: JournalPeriod = .all, calendar: Calendar = JournalPeriod.calendar()
+    ) -> JournalSummary {
+        JournalSummary.of(trades(for: exchange, deposit: deposit, among: deposits),
+                          deposit: deposit?.balance, range: period.range(calendar: calendar))
+    }
+
+    /// Stats over the booked results within a period; nil without any.
+    public func stats(
+        for exchange: ExchangeID, deposit: DepositEntity? = nil, among deposits: [DepositEntity] = [],
+        period: JournalPeriod = .all, calendar: Calendar = JournalPeriod.calendar()
+    ) -> JournalStats? {
+        let results = trades(for: exchange, deposit: deposit, among: deposits)
+            .compactMap { TradeResult.of($0, range: period.range(calendar: calendar)) }
+        guard !results.isEmpty else { return nil }
+        let rs = results.compactMap { TradePerformance.rMultiple(profit: $0.profit, plannedRisk: $0.risk) }
+        return JournalStats(
+            closedCount: results.count,
+            winCount: results.filter { $0.profit > 0 }.count,
+            totalProfit: results.reduce(0) { $0 + $1.profit },
+            averageR: rs.isEmpty ? nil : rs.reduce(0, +) / Decimal(rs.count)
+        )
+    }
+
+    /// The cumulative P&L curve over the booked results within a period, oldest first.
+    public func equityCurve(
+        for exchange: ExchangeID, deposit: DepositEntity? = nil, among deposits: [DepositEntity] = [],
+        period: JournalPeriod = .all, calendar: Calendar = JournalPeriod.calendar()
+    ) -> [EquityPoint] {
+        let results = trades(for: exchange, deposit: deposit, among: deposits)
+            .compactMap { TradeResult.of($0, range: period.range(calendar: calendar)) }
+            .sorted { ($0.closedAt ?? .distantPast) < ($1.closedAt ?? .distantPast) }
+        var running: Decimal = 0
+        return results.enumerated().map { offset, result in
+            running += result.profit
+            return EquityPoint(index: offset + 1, date: result.closedAt ?? result.trade.openedAt,
+                               profit: result.profit, cumulative: running)
         }
     }
 
-    private func inPeriod(_ date: Date, start: Date?) -> Bool {
-        guard let start else { return true }
-        return date >= start
-    }
-
-    /// Number of journal entries on an exchange — the free-tier cap is per exchange.
-    public func count(for exchange: ExchangeID) -> Int {
-        trades.reduce(0) { $0 + ($1.exchangeIDRaw == exchange.rawValue ? 1 : 0) }
-    }
-
-    /// The money result a given exit price would produce for a trade, or `nil`
-    /// while the text does not parse. Used for the live preview when closing.
-    public func previewProfit(for trade: TradeEntity, exitPriceText: String) -> Decimal? {
+    /// The money result closing `lots` (all held by default) at a typed exit price would book, or nil
+    /// while the text does not parse.
+    public func previewProfit(for trade: TradeEntity, exitPriceText: String, lots: Int? = nil) -> Decimal? {
         guard let exit = parseDecimal(exitPriceText) else { return nil }
         return try? TradePerformance.profit(
-            direction: trade.tradeDirection,
-            entry: trade.entryPrice,
-            exit: exit,
-            lots: trade.lots,
-            minStep: trade.minStep,
-            stepPrice: trade.stepPrice,
+            direction: trade.tradeDirection, entry: trade.entryPrice, exit: exit,
+            lots: lots ?? trade.remainingLots, minStep: trade.minStep, stepPrice: trade.stepPrice,
             commissionRoundTripPerLot: trade.commissionRoundTripPerLot
         )
     }
 
-    /// Close a trade at the given exit price. Returns false (with an error
-    /// message) when the price does not parse or the trade snapshot is invalid.
+    /// Move a trade to `status`. Closing takes an optional exit price: blank closes without a result.
     @discardableResult
-    public func close(_ trade: TradeEntity, exitPriceText: String, now: Date = .now) -> Bool {
-        guard let exit = parseDecimal(exitPriceText) else {
+    public func changeStatus(_ trade: TradeEntity, to status: TradeStatus, exitPriceText: String = "", now: Date = .now) -> Bool {
+        let blank = exitPriceText.trimmingCharacters(in: .whitespaces).isEmpty
+        let exit = parseDecimal(exitPriceText)
+        if status == .closed && !blank && exit == nil {
             errorMessage = String(localized: "error_enter_exit_price")
             return false
         }
-        do {
-            let profit = try TradePerformance.profit(
-                direction: trade.tradeDirection,
-                entry: trade.entryPrice,
-                exit: exit,
-                lots: trade.lots,
-                minStep: trade.minStep,
-                stepPrice: trade.stepPrice,
-                commissionRoundTripPerLot: trade.commissionRoundTripPerLot
-            )
-            try store.close(trade, exitPrice: exit, profit: profit, closedAt: now)
-            errorMessage = nil
-            reload()
-            return true
-        } catch {
-            errorMessage = String(localized: "error_close_trade")
+        return perform { try TradeJournal.changeStatus(store, trade: trade, to: status, exitPrice: exit, now: now) }
+    }
+
+    /// Close `lots` of an open trade at an optional exit price (blank books no result for that part).
+    @discardableResult
+    public func exit(_ trade: TradeEntity, lotsText: String, exitPriceText: String, now: Date = .now) -> Bool {
+        guard let lots = Int(lotsText.trimmingCharacters(in: .whitespaces)), lots >= 1, lots <= trade.remainingLots else {
+            errorMessage = String(localized: "error_exit_lots")
             return false
         }
+        let blank = exitPriceText.trimmingCharacters(in: .whitespaces).isEmpty
+        let exit = parseDecimal(exitPriceText)
+        if !blank && exit == nil {
+            errorMessage = String(localized: "error_enter_exit_price")
+            return false
+        }
+        return perform { try TradeJournal.exit(store, trade: trade, lots: lots, exitPrice: exit, now: now) }
+    }
+
+    /// Kept for the old call sites: close every held lot at a typed exit price.
+    @discardableResult
+    public func close(_ trade: TradeEntity, exitPriceText: String, now: Date = .now) -> Bool {
+        guard parseDecimal(exitPriceText) != nil else {
+            errorMessage = String(localized: "error_enter_exit_price")
+            return false
+        }
+        return changeStatus(trade, to: .closed, exitPriceText: exitPriceText, now: now)
+    }
+
+    /// Mark the stop of a trade in progress as moved to the entry ("В безубыток") or undo it.
+    public func setBreakeven(_ trade: TradeEntity, _ value: Bool) {
+        perform { trade.stopAtBreakeven = value; try store.save() }
+    }
+
+    /// Hide a trade from the planning sums (it still shows, dimmed) or show it again.
+    public func setHidden(_ trade: TradeEntity, _ value: Bool) {
+        perform { trade.isHidden = value; try store.save() }
     }
 
     public func delete(_ trade: TradeEntity) {
@@ -166,53 +205,17 @@ public final class TradeJournalViewModel {
         }
     }
 
-    /// The cumulative P&L curve over the exchange's closed trades within a
-    /// period, in close order (oldest first). Empty while nothing is closed.
-    public func equityCurve(
-        for exchange: ExchangeID, period: JournalPeriod = .all, now: Date = Date()
-    ) -> [EquityPoint] {
-        let closed = closedTrades(for: exchange, period: period, now: now)
-            .sorted { ($0.closedAt ?? $0.openedAt) < ($1.closedAt ?? $1.openedAt) }
-        var running: Decimal = 0
-        return closed.enumerated().map { offset, trade in
-            let profit = trade.profit ?? 0
-            running += profit
-            return EquityPoint(
-                index: offset + 1,
-                date: trade.closedAt ?? trade.openedAt,
-                profit: profit,
-                cumulative: running
-            )
+    @discardableResult
+    private func perform(_ action: () throws -> Void) -> Bool {
+        do {
+            try action()
+            errorMessage = nil
+            reload()
+            return true
+        } catch {
+            errorMessage = String(localized: "error_close_trade")
+            return false
         }
-    }
-
-    /// Statistics over the exchange's closed trades within a period; `nil` when
-    /// there are none.
-    public func stats(
-        for exchange: ExchangeID, period: JournalPeriod = .all, now: Date = Date()
-    ) -> JournalStats? {
-        let closed = closedTrades(for: exchange, period: period, now: now)
-        guard !closed.isEmpty else { return nil }
-
-        var total: Decimal = 0
-        var wins = 0
-        var rSum: Decimal = 0
-        var rCount = 0
-        for trade in closed {
-            let profit = trade.profit ?? 0
-            total += profit
-            if profit > 0 { wins += 1 }
-            if let r = TradePerformance.rMultiple(profit: profit, plannedRisk: trade.plannedRisk) {
-                rSum += r
-                rCount += 1
-            }
-        }
-        return JournalStats(
-            closedCount: closed.count,
-            winCount: wins,
-            totalProfit: total,
-            averageR: rCount > 0 ? rSum / Decimal(rCount) : nil
-        )
     }
 }
 

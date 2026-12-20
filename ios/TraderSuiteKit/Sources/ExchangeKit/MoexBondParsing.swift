@@ -81,6 +81,7 @@ enum MoexBondParsing {
     static func parseBonds(_ document: ISSDocument) -> [BondSummary] {
         guard let block = document["securities"] else { return [] }
         let prices = parsePrices(document)
+        let yields = parseYields(document)
         var seen: Set<String> = []
         return block.rows().compactMap { row in
             guard let secid = row[Col.secid]?.stringValue, !secid.isEmpty,
@@ -110,7 +111,95 @@ enum MoexBondParsing {
                 lastPricePercent: prices[secid]?.price,
                 priceChangePercent: prices[secid]?.change
             )
+            .with(yields[secid], couponType: couponType(details: row["COUPON_DETAILS"]?.stringValue,
+                                                        bondType: row["BONDTYPE"]?.stringValue),
+                  isAmortizing: row["BONDTYPE"]?.stringValue.map { $0.lowercased().contains("амортиз") })
         }
+    }
+
+    /// Quoted yields beyond this (in percent, either sign) are dropped as noise: a bond days from
+    /// redemption at an off price quotes millions of percent (verified live 2026-12-06).
+    static let maxSaneYieldPercent: Decimal = 200
+
+    /// A bond's quoted yield figures (`marketdata_yields`).
+    struct MarketYield: Equatable {
+        let yieldPercent: Decimal?
+        let yieldToOffer: Bool
+        let durationDays: Int?
+        let spreadBp: Int?
+    }
+
+    /// The exchange's quoted yield, duration and G-spread per SECID from `marketdata_yields` (one row
+    /// per board too: the first row wins). `YIELDDATETYPE` = "OFFER" when the yield runs to the offer.
+    static func parseYields(_ document: ISSDocument) -> [String: MarketYield] {
+        guard let block = document["marketdata_yields"] else { return [:] }
+        var yields: [String: MarketYield] = [:]
+        for row in block.rows() {
+            guard let secid = row[Col.secid]?.stringValue, yields[secid] == nil else { continue }
+            let effective = row["EFFECTIVEYIELD"]?.decimalValue
+            let sane = effective.map { $0 != 0 && abs($0) <= maxSaneYieldPercent } ?? false
+            let duration = row["DURATION"]?.decimalValue.map(truncatedInt)
+            yields[secid] = MarketYield(
+                yieldPercent: sane ? effective : nil,
+                yieldToOffer: row["YIELDDATETYPE"]?.stringValue == "OFFER",
+                durationDays: duration.flatMap { $0 > 0 ? $0 : nil },
+                spreadBp: sane ? row["GSPREADBP"]?.decimalValue.map(truncatedInt) : nil
+            )
+        }
+        return yields
+    }
+
+    /// Toward zero, as Kotlin's `BigDecimal.toInt()`.
+    static func truncatedInt(_ value: Decimal) -> Int {
+        var input = value
+        var result = Decimal()
+        NSDecimalRound(&result, &input, 0, value < 0 ? .up : .down)
+        return NSDecimalNumber(decimal: result).intValue
+    }
+
+    /// How the coupon is set, from `COUPON_DETAILS` ("Ключевая ставка", "Ставка RUONIA", "ИПЦ",
+    /// "Фиксированный …") and, when that is empty, `BONDTYPE` ("Облигация с плавающим купоном",
+    /// "Линкер/…"). Nil when neither says.
+    static func couponType(details: String?, bondType: String?) -> BondCouponType? {
+        let d = details?.lowercased() ?? ""
+        if d.contains("ипц") { return .indexed }
+        if d.contains("ruonia") || d.contains("ключев") || d.contains("ставк") { return .floating }
+        if d.contains("фикс") { return .fixed }
+        let t = bondType?.lowercased() ?? ""
+        if t.contains("линкер") || t.contains("индексир") { return .indexed }
+        if t.contains("плавающ") { return .floating }
+        if t.contains("фиксирован") { return .fixed }
+        return nil
+    }
+
+    /// Issuers by SECID from the `securities` search (`securities.json?q=`, LOWERCASE columns).
+    static func parseIssuers(_ document: ISSDocument) -> [String: BondIssuer] {
+        guard let block = document["securities"] else { return [:] }
+        var issuers: [String: BondIssuer] = [:]
+        for row in block.rows() {
+            guard let secid = row["secid"]?.stringValue, issuers[secid] == nil,
+                  let id = row["emitent_id"]?.decimalValue,
+                  let name = row["emitent_title"]?.stringValue?.trimmingCharacters(in: .whitespaces), !name.isEmpty
+            else { continue }
+            issuers[secid] = BondIssuer(id: NSDecimalNumber(decimal: id).stringValue, name: name)
+        }
+        return issuers
+    }
+
+    /// The G-curve's `yearyields` block (term `period` in years, `value` in percent), ascending; nil
+    /// with fewer than two points.
+    static func parseYieldCurve(_ document: ISSDocument) -> YieldCurve? {
+        guard let block = document["yearyields"] else { return nil }
+        var points: [YieldCurve.Point] = []
+        var date: String?
+        for row in block.rows() {
+            guard let years = row["period"]?.decimalValue, let value = row["value"]?.decimalValue, years > 0 else { continue }
+            points.append(YieldCurve.Point(years: NSDecimalNumber(decimal: years).doubleValue,
+                                           yieldPercent: NSDecimalNumber(decimal: value).doubleValue))
+            if date == nil, let day = row["tradedate"]?.stringValue, MoexParsing.parseDate(day) != nil { date = day }
+        }
+        guard points.count >= 2 else { return nil }
+        return YieldCurve(points: points.sorted { $0.years < $1.years }, date: date)
     }
 
     /// One page of a `bondization` document. `rowCount` is the raw row count
@@ -170,5 +259,19 @@ enum MoexBondParsing {
             undeterminedCoupons: undetermined,
             lastKnownCouponValue: lastKnown
         )
+    }
+}
+
+extension BondSummary {
+    /// The summary with the exchange's quoted yield figures and coupon kind.
+    func with(_ yield: MoexBondParsing.MarketYield?, couponType: BondCouponType?, isAmortizing: Bool?) -> BondSummary {
+        var copy = self
+        copy.yieldPercent = yield?.yieldPercent
+        copy.yieldToOffer = yield?.yieldToOffer ?? false
+        copy.durationDays = yield?.durationDays
+        copy.spreadBp = yield?.spreadBp
+        copy.couponType = couponType
+        copy.isAmortizing = isAmortizing
+        return copy
     }
 }

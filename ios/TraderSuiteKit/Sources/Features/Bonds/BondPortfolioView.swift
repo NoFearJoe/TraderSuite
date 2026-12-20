@@ -8,6 +8,7 @@ import Persistence
 /// Screens pushed from the tool buttons under the summary.
 private enum PortfolioTool: String, Hashable {
     case calendar
+    case analytics
 }
 
 /// One portfolio: summary, the payment-calendar tool and the positions.
@@ -216,6 +217,10 @@ private struct PortfolioContent: View {
         .navigationDestination(item: $presentedTool) { tool in
             switch tool {
             case .calendar: PortfolioCalendarView(model: model)
+            case .analytics:
+                BondAnalyticsView(model: BondAnalyticsViewModel(
+                    base: model, bondStore: env.bonds, portfolioStore: env.portfolios, registry: env.registry
+                ))
             }
         }
         .navigationDestination(item: $presentedLadder) { ladder in
@@ -251,6 +256,17 @@ private struct PortfolioContent: View {
         guard !env.subscriptions.isSubscribed else { return true }
         env.analytics.log(.paywallBlocked, [
             .feature: AnalyticsFeature.strategies.rawValue,
+        ])
+        showStrategiesPaywall = true
+        return false
+    }
+
+    /// Portfolio analytics is paid; `paywall_blocked` reuses the bond portfolios feature (iOS adds no
+    /// analytics events while Android isn't touched).
+    private func requireAnalyticsSubscription() -> Bool {
+        guard !env.subscriptions.isSubscribed else { return true }
+        env.analytics.log(.paywallBlocked, [
+            .feature: AnalyticsFeature.bondPortfolios.rawValue,
         ])
         showStrategiesPaywall = true
         return false
@@ -344,6 +360,16 @@ private struct PortfolioContent: View {
                     icon: "calendar",
                     identifier: "portfolio.calendar"
                 ) { presentedTool = .calendar }
+                // Paid (iOS 2026-12-20): gated inside the action, marked while locked.
+                toolButton(
+                    "web_analytics_title",
+                    icon: "chart.pie",
+                    identifier: "portfolio.analytics",
+                    showsProBadge: !env.subscriptions.isSubscribed
+                ) {
+                    guard requireAnalyticsSubscription() else { return }
+                    presentedTool = .analytics
+                }
             }
             .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
             .listRowBackground(Color.clear)
@@ -579,31 +605,14 @@ private struct PortfolioAddBondView: View {
                     }
                 }
             }
-            .alert(
-                Text("portfolio_add_alert_title"),
-                isPresented: Binding(
-                    get: { pendingSummary != nil },
-                    set: { if !$0 { pendingSummary = nil } }
-                ),
-                presenting: pendingSummary
-            ) { summary in
-                TextField(String(localized: "portfolio_alert_quantity"), text: $quantityText)
-                    #if os(iOS)
-                    .keyboardType(.numberPad)
-                    #endif
-                TextField(
-                    // The market's currency is dynamic (MOEX ₽, UST $, Bunds €).
-                    String(format: String(localized: "portfolio_alert_price"),
-                           model.exchange.currencyCode),
-                    text: $priceText
-                )
-                    #if os(iOS)
-                    .keyboardType(.decimalPad)
-                    #endif
-                Button(String(localized: "portfolio_alert_add")) { confirmAdd(summary) }
-                Button(String(localized: "portfolio_alert_cancel"), role: .cancel) {}
-            } message: { summary in
-                Text(summary.displayName)
+            .sheet(isPresented: Binding(
+                get: { pendingSummary != nil },
+                set: { if !$0 { pendingSummary = nil } }
+            )) {
+                if let summary = pendingSummary {
+                    PortfolioPurchaseSheet(model: model, summary: summary, quantityText: $quantityText,
+                                           priceText: $priceText) { confirmAdd(summary) }
+                }
             }
             .navigationTitle(Text("portfolio_add_title"))
             #if os(iOS)
@@ -630,11 +639,12 @@ private struct PortfolioAddBondView: View {
         #endif
     }
 
-    /// The popup's "Добавить": quantity is mandatory — invalid input is a
-    /// no-op (the alert closes, nothing is added); price is optional.
+    /// The sheet's "Добавить": quantity is mandatory (the button is disabled
+    /// without it); price is optional.
     private func confirmAdd(_ summary: BondSummary) {
         guard let quantityDecimal = parseDecimal(quantityText),
               quantityDecimal >= 1 else { return }
+        pendingSummary = nil
         let quantity = NSDecimalNumber(decimal: quantityDecimal).intValue
         let price = parseDecimal(priceText).flatMap { $0 > 0 ? $0 : nil }
         if model.addPosition(summary, quantity: quantity, price: price) {
@@ -643,6 +653,100 @@ private struct PortfolioAddBondView: View {
             Task { await model.loadMissingSchedules() }
             dismiss()
         }
+    }
+}
+
+/// Quantity and price of a bond being added, plus the paid purchase preview (web 2026-12-06): what
+/// the portfolio's yield, duration and issuer shares become with this purchase.
+private struct PortfolioPurchaseSheet: View {
+    @Environment(AppEnvironment.self) private var env
+    @Environment(\.dismiss) private var dismiss
+    let model: BondPortfolioViewModel
+    let summary: BondSummary
+    @Binding var quantityText: String
+    @Binding var priceText: String
+    let onAdd: () -> Void
+    @State private var preview: PurchasePreviewModel?
+    @State private var showPaywall = false
+
+    private var isQuantityValid: Bool { (parseDecimal(quantityText) ?? 0) >= 1 }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(String(localized: "portfolio_alert_quantity"), text: $quantityText)
+                        #if os(iOS)
+                        .keyboardType(.numberPad)
+                        #endif
+                        .accessibilityIdentifier("portfolio.add.quantity")
+                    TextField(
+                        // The market's currency is dynamic (MOEX ₽, UST $, Bunds €).
+                        String(format: String(localized: "portfolio_alert_price"), model.exchange.currencyCode),
+                        text: $priceText
+                    )
+                        #if os(iOS)
+                        .keyboardType(.decimalPad)
+                        #endif
+                        .accessibilityIdentifier("portfolio.add.price")
+                } header: {
+                    Text(summary.displayName)
+                }
+                if let preview {
+                    PurchasePreviewSection(model: preview, quantityText: quantityText, priceText: priceText)
+                } else if !env.subscriptions.isSubscribed {
+                    Section {
+                        Button {
+                            env.analytics.log(.paywallBlocked, [.feature: AnalyticsFeature.bondPortfolios.rawValue])
+                            showPaywall = true
+                        } label: {
+                            HStack {
+                                Label(L("web_preview_title"), systemImage: "chart.pie")
+                                Spacer()
+                                ProBadge()
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("portfolio.add.previewLocked")
+                    }
+                }
+            }
+            .dismissKeyboardOnTap()
+            #if os(macOS)
+            .formStyle(.grouped)
+            #endif
+            .navigationTitle(Text("portfolio_add_alert_title"))
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "portfolio_alert_cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "portfolio_alert_add")) { onAdd() }
+                        .disabled(!isQuantityValid)
+                        .accessibilityIdentifier("portfolio.add.confirm")
+                }
+            }
+        }
+        .sheet(isPresented: $showPaywall) {
+            SubscriptionView()
+                .onAppear { env.analytics.log(.paywallShown, [.source: AnalyticsSource.proGate.rawValue]) }
+        }
+        .onChange(of: env.subscriptions.isSubscribed) { _, _ in Task { await startPreview() } }
+        .task { await startPreview() }
+        #if os(macOS)
+        .frame(minWidth: 380, minHeight: 420)
+        #endif
+    }
+
+    private func startPreview() async {
+        guard env.subscriptions.isSubscribed, preview == nil else { return }
+        let created = PurchasePreviewModel(registry: env.registry, portfolio: model)
+        preview = created
+        await created.select(summary)
     }
 }
 

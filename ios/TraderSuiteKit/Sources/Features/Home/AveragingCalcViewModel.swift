@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Core
+import Persistence
 
 /// Drives the position-averaging screen for one instrument. SwiftUI-free and
 /// pure: existing legs (entry + lots) plus a new leg entry, a common stop and a
@@ -24,6 +25,8 @@ public final class AveragingCalcViewModel {
     public var stopText: String = ""           // common stop for all legs
     public var riskChoice: RiskChoice = .preset(1)
     public var customRiskText: String = ""
+    /// Take-profit levels for the WHOLE position, from the average price (web rule).
+    public var takeProfits: [TakeProfitInput] = []
 
     public init() {}
 
@@ -44,7 +47,8 @@ public final class AveragingCalcViewModel {
             newEntryText: newEntryText,
             stopText: stopText,
             risk: riskChoice,
-            customRiskText: customRiskText
+            customRiskText: customRiskText,
+            takeProfits: TakeProfitInput.toDrafts(takeProfits)
         )
     }
 
@@ -59,6 +63,7 @@ public final class AveragingCalcViewModel {
         stopText = draft.stopText
         riskChoice = draft.risk
         customRiskText = draft.customRiskText
+        takeProfits = TakeProfitInput.fromDrafts(draft.takeProfits)
     }
 
     /// Reset every input to its default (the risk is re-seeded from the deposit
@@ -70,6 +75,24 @@ public final class AveragingCalcViewModel {
         stopText = ""
         riskChoice = .preset(1)
         customRiskText = ""
+        takeProfits = []
+    }
+
+    /// Update level `id`, or add one when nil; a level cleared of both fields is removed.
+    public func commitTakeProfit(id: UUID?, priceText: String, lotsText: String) {
+        takeProfits = TakeProfitInputs.commit(takeProfits, id: id, priceText: priceText, lotsText: lotsText)
+    }
+
+    public func removeTakeProfit(id: UUID) {
+        takeProfits.removeAll { $0.id == id }
+    }
+
+    /// The take-profit editor's live preview of level `id` (a new one when nil), over the whole position.
+    func takeProfitPreview(id: UUID?, priceText: String, lotsText: String, depositBalance: Decimal?, spec: ContractSpec?) -> TakeProfitInputs.Preview {
+        TakeProfitInputs.preview(takeProfits, id: id, priceText: priceText, lotsText: lotsText) { levels in
+            guard case .value(let result) = outcome(depositBalance: depositBalance, spec: spec, takeProfits: levels) else { return nil }
+            return (result.totalLots, result.takeProfit)
+        }
     }
 
     public func addLeg() {
@@ -96,9 +119,14 @@ public final class AveragingCalcViewModel {
         case empty
         case invalid(String)
         case value(AveragingDisplay)
+
+        public var value: AveragingDisplay? {
+            if case .value(let display) = self { return display }
+            return nil
+        }
     }
 
-    public func outcome(depositBalance: Decimal?, spec: ContractSpec?) -> Outcome {
+    public func outcome(depositBalance: Decimal?, spec: ContractSpec?, takeProfits levels: [TakeProfitInput]? = nil) -> Outcome {
         guard let spec else { return .empty }
         guard let depositBalance else { return .invalid(String(localized: "error_select_deposit")) }
         guard let whole = riskWholePercent, whole > 0 else { return .invalid(String(localized: "error_enter_risk")) }
@@ -133,7 +161,11 @@ public final class AveragingCalcViewModel {
                 lossAtStop: result.totalRiskAtStop,
                 margin: Decimal(result.totalLots) * spec.initialMargin,
                 canAdd: result.canAdd,
-                limitedByMargin: result.limitedByMargin
+                limitedByMargin: result.limitedByMargin,
+                newLegRisk: result.totalRiskAtStop - result.existingRisk,
+                takeProfit: TakeProfitInputs.display(
+                    levels ?? takeProfits, direction: direction, entry: result.newAveragePrice,
+                    lots: result.totalLots, risk: result.totalRiskAtStop, spec: spec)
             ))
         } catch CalculationError.stopOnWrongSide {
             return .invalid(direction == .long
@@ -160,4 +192,41 @@ public struct AveragingDisplay: Equatable {
     public let margin: Decimal       // total initial margin (ГО) for all lots
     public let canAdd: Bool
     public let limitedByMargin: Bool
+    /// Money the NEW leg loses at the common stop, commission included: what the journal saves.
+    public let newLegRisk: Decimal
+    /// The take-profit levels over the whole position from the average price.
+    public let takeProfit: TakeProfitDisplay
+}
+
+extension AveragingCalcViewModel {
+    /// What "save to journal" saves (web rule): the NEW leg, at its entry and the common stop, with
+    /// the risk it adds; the levels without lot counts, so they split its lots evenly. Nil while
+    /// nothing is added or a level is unfinished or wrong.
+    func plan(detail: InstrumentDetail, spec: ContractSpec?, depositBalance: Decimal?, depositID: UUID?) -> TradePlan? {
+        guard let spec, let entry = parseDecimal(newEntryText), let stop = parseDecimal(stopText),
+              let risk = riskWholePercent, risk > 0,
+              case .value(let result) = outcome(depositBalance: depositBalance, spec: spec), result.newLots > 0 else { return nil }
+        switch result.takeProfit {
+        case .none, .plan: break
+        case .incomplete, .invalid: return nil
+        }
+        return TradePlan(
+            exchange: detail.exchange, family: detail.family, symbol: detail.symbol, direction: direction,
+            entry: entry, stop: stop, lots: result.newLots, riskPercent: risk / 100,
+            plannedRisk: result.newLegRisk, spec: spec,
+            takeProfits: (TakeProfitInputs.targets(takeProfits) ?? []).map { TakeProfitLevel(price: $0.price, lots: nil) },
+            depositID: depositID
+        )
+    }
+
+    func applyDepositRisk(_ wholePercent: Decimal?) {
+        guard let risk = wholePercent, risk > 0 else { return }
+        if LotCalcViewModel.presetRiskPercents.contains(risk) {
+            riskChoice = .preset(risk)
+            customRiskText = ""
+        } else {
+            riskChoice = .custom
+            customRiskText = formatDecimal(risk)
+        }
+    }
 }

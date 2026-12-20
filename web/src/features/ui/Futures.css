@@ -1,0 +1,285 @@
+/* The futures tab (favorites, calculator workspace with the contract info, deposits). Tokens in index.css. */
+.accent { color: var(--accent); }
+.small { font-size: 13px; }
+
+/* Context menu (right click / long press on rows, chip menus) */
+.context-menu {
+  position: fixed; z-index: 50; min-width: 200px; max-width: 320px; padding: 4px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-m); box-shadow: var(--shadow);
+  display: flex; flex-direction: column;
+}
+.context-menu__item {
+  display: flex; align-items: center; gap: var(--space-2); padding: 8px 12px; border: 0; background: none;
+  border-radius: var(--radius-s); cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.context-menu__item:hover, .context-menu__item:focus-visible { background: var(--surface-2); outline: none; }
+.context-menu__item > svg { flex: none; }
+.context-menu__spacer { display: inline-block; width: 16px; flex: none; }
+
+/* Layout: favorites | workspace on a wide screen; on a phone the workspace, or the favorites over it */
+@media (max-width: 1023px) {
+  .futures-layout:not(.futures-layout--list) > .md__master { display: none; }
+  .futures-layout--list > .md__detail { display: none; }
+}
+
+/* Header + search */
+.futures-header { gap: var(--space-1); }
+.futures-header .exchange-menu { margin-left: calc(-1 * var(--space-2)); }
+.futures-header__title { flex: 1; min-width: 0; }
+.search-field {
+  display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-1) 0 var(--space-3);
+  min-height: 48px; border-radius: 999px; background: var(--surface-2); border: 1px solid transparent; color: var(--text-2);
+}
+.search-field:focus-within { border-color: var(--accent); background: var(--surface); }
+.search-field input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--text); min-height: 44px; }
+.search-field input::-webkit-search-cancel-button { display: none; }
+.search-field .icon-btn { width: 36px; height: 36px; }
+
+/* Watchlist */
+.watchlist__item[data-dragging] { opacity: 0.5; }
+.watchlist__item { border-bottom: 1px solid var(--border); }
+.watchlist__item:last-child { border-bottom: 0; }
+.watchlist-row { border-bottom: 0; padding-left: var(--space-2); gap: var(--space-2); }
+.watchlist-row .instrument-icon { margin-right: var(--space-1); }
+.watchlist-row__grip { color: var(--text-3); cursor: grab; display: grid; place-items: center; }
+.watchlist-row__name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.watchlist-row__sub { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; white-space: normal; }
+.watchlist-row__delete { display: none; flex: none; }
+@media (hover: hover) {
+  .watchlist-row__delete { display: inline-grid; opacity: 0; color: var(--text-2); }
+  .watchlist-row:hover .watchlist-row__delete, .watchlist-row:focus-within .watchlist-row__delete { opacity: 1; }
+  .watchlist-row__delete:hover { color: var(--sell); }
+}
+@media (hover: none) { .watchlist-row__grip { display: none; } }
+
+.search-group { border-bottom: 1px solid var(--border); padding-bottom: var(--space-1); }
+.search-group:last-child { border-bottom: 0; }
+.search-group__header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); }
+.search-group__title { flex: 1; min-width: 0; font-weight: 600; }
+.search-group__title .muted { font-weight: 400; margin-left: 6px; }
+.search-contract {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; padding: 10px var(--space-4); border: 0;
+  background: none; cursor: pointer; text-align: left;
+}
+.search-contract:hover { background: var(--surface-2); }
+.search-contract__text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+/* Contract info (beside the calculator, or below it) */
+.instrument-info { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.instrument-info__hero { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-1); }
+.instrument-info__hero p { margin: 0; font-size: 14px; }
+.result-block { padding: var(--space-2) var(--space-4); }
+.result-block--flush { padding: 0; }
+.info-expiration { display: inline-flex; align-items: center; gap: var(--space-2); }
+.loading-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; }
+.spinner.spinner--inline { width: 18px; height: 18px; margin: 0; border-width: 2px; display: inline-block; }
+
+
+/* Workspace: the contract, the calculator picker, then the calculator with the contract's info. */
+.calc-page { gap: var(--space-3); }
+.contract-header {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 48px; padding: 0; min-width: 0;
+  border: 0; background: none; text-align: left; color: var(--text);
+}
+.contract-header--button { cursor: pointer; border-radius: var(--radius-m); padding: var(--space-1) var(--space-2); margin: 0 calc(-1 * var(--space-2)); }
+.contract-header--button:hover { background: var(--surface-2); }
+.contract-header__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contract-header__name { font-size: 20px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contract-header__symbol { display: flex; align-items: center; gap: var(--space-2); color: var(--text-2); font-size: 13px; }
+.contract-header__chevron { flex: none; color: var(--text-2); }
+.calc-toolbar { display: flex; align-items: center; gap: var(--space-2); }
+.calc-toolbar .segmented { flex: 1 1 260px; max-width: 480px; }
+.calc-toolbar__end { margin-left: auto; }
+.tool-picker { flex: 1 1 260px; max-width: 640px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.tool-picker::-webkit-scrollbar { display: none; }
+.tool-picker .segmented { width: max-content; min-width: 100%; max-width: none; }
+.tool-picker .segmented__item { padding: 0 9px; font-size: 14px; }
+.calc-topbar { display: flex; align-items: center; gap: var(--space-2); }
+.calc-topbar .contract-header { flex: 1; }
+.calc-page--empty .empty { flex: 1; justify-content: center; }
+
+/*
+ * The calculator page: the contract and the help button on top, the picker, the calculator; the
+ * contract's info below it. With room the info is a column from the top, under the help button.
+ */
+.calc-page { container-type: inline-size; }
+.calc-grid {
+  flex: 1; display: grid; column-gap: var(--space-5); row-gap: var(--space-3); align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "head help" "tools tools" "calc calc" "info info";
+}
+.calc-grid__head { grid-area: head; min-width: 0; }
+.calc-grid__help { grid-area: help; justify-self: end; align-self: center; }
+.calc-grid__tools { grid-area: tools; }
+.calc-grid__calc { grid-area: calc; align-self: start; }
+.calc-grid__info { grid-area: info; min-width: 0; margin-top: var(--space-3); }
+@container (min-width: 760px) {
+  .calc-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "head help" "tools info" "calc info";
+  }
+  .calc-grid__info { margin-top: 0; }
+}
+@container (min-width: 1100px) {
+  .calc-grid { grid-template-columns: minmax(0, 1fr) 340px; }
+}
+.calc { container-type: inline-size; display: flex; flex-direction: column; }
+.calc__body { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-4); }
+.calc__result, .calc__inputs { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+@media (max-width: 1023px) {
+  /* The apps' no-scroll calculator: it fills the screen between the bars, result on top, inputs at the
+     bottom; the contract's info follows below. */
+  .calc { min-height: calc(100dvh - 300px); }
+}
+@media (min-width: 1024px) {
+  .calc__result {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); padding: var(--space-4) var(--space-5);
+  }
+}
+/* Room for the inputs left, the result right. */
+@container (min-width: 700px) {
+  .calc__body { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; }
+  .calc__inputs { flex: 1 1 340px; }
+  .calc__side { flex: 1 1 300px; }
+}
+.calc-readout { display: flex; flex-direction: column; align-items: flex-end; }
+.calc-readout__caption { color: var(--text-2); font-size: 13px; }
+.calc-readout__value {
+  font: 700 64px/68px var(--mono); letter-spacing: -0.02em; animation: readout-in 0.18s ease-out;
+}
+.calc-readout__value--long { font-size: 44px; line-height: 68px; }
+/* A monospace space is a whole digit wide: narrow the group and "%" spaces of a price or a share. */
+.calc-readout__value { word-spacing: -0.35em; }
+@keyframes readout-in { from { opacity: 0.3; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.calc-details { display: flex; flex-direction: column; gap: 6px; }
+.calc-detail { display: flex; justify-content: space-between; gap: var(--space-3); font-size: 14px; }
+.calc-detail > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-detail__value { flex: none; text-align: right; font-weight: 500; white-space: nowrap; }
+.calc-warning { display: flex; align-items: center; gap: 6px; color: var(--warning); font-size: 13px; }
+.calc-note { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.calc-status { display: flex; align-items: center; gap: 6px; font-size: 13px; min-height: 20px; }
+.calc-status > svg { flex: none; }
+.calc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* The position calculator: the entry and the two values the mode takes, in one row. */
+.calc-fields--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* The risk among the fields: a menu, not a text box. */
+.calc-field--menu { text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.calc-field__menu-value { word-spacing: -0.35em; }
+.calc-field__menu-value { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.calc-field__menu-value svg { flex: none; color: var(--text-2); }
+/* The lot calculator's mode: a labelled, compact switch right over the result card. */
+.calc__side { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.calc__mode { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-2); flex-wrap: wrap; }
+.calc__mode-label { color: var(--text-2); font-size: 13px; }
+.calc__mode .segmented { display: inline-flex; }
+.calc__mode .segmented__item { flex: none; min-height: 30px; padding: 0 12px; font-size: 13px; }
+.calc-field {
+  display: flex; flex-direction: column; padding: 8px 12px; border-radius: var(--radius-m); background: var(--surface-2);
+  border: 1px solid transparent; cursor: text; min-width: 0;
+}
+.calc-field:focus-within { border-color: var(--accent); background: var(--surface); }
+.calc-field__label { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-field__input {
+  border: 0; background: none; outline: none; padding: 0; width: 100%; min-width: 0;
+  font: 500 22px/1.3 var(--mono); color: var(--text);
+}
+.calc-field__input::placeholder { color: var(--text-3); opacity: 0.6; }
+/* Deposit half the row, as wide as the entry field above it; risk and trade type share the other half. */
+.calc-chips { display: grid; grid-template-columns: calc((100% - 10px) / 2) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+/* No risk chip (the lot calculator's risk mode): the trade type takes the other half. */
+.calc-chips--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.calc-chip {
+  display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 8px 10px; min-width: 0;
+  border-radius: var(--radius-m); background: var(--surface-2); border: 1px solid transparent; cursor: pointer; text-align: left;
+}
+.calc-chip:hover { border-color: var(--border-strong); }
+.calc-chip--input { cursor: text; }
+.calc-chip--input:focus-within { border-color: var(--accent); background: var(--surface); }
+.calc-chip__input {
+  border: 0; background: none; outline: none; padding: 0; width: 100%; min-width: 0;
+  font: 600 14px/1.45 var(--mono); color: var(--text);
+}
+.calc-chip__input::placeholder { color: var(--text-3); opacity: 0.6; }
+.calc-chip__caption { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-chip__value { display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 14px; }
+.calc-chip__value > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calc-chip__value > svg { flex: none; color: var(--text-2); }
+.calc-legs { display: flex; flex-direction: column; gap: 6px; }
+.calc-legs__row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.calc-leg {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 9px 12px; border: 0; border-radius: var(--radius-m);
+  background: var(--surface-2); font: 600 14px var(--mono); cursor: pointer; white-space: nowrap;
+}
+.calc-leg:last-child { font-family: var(--sans); font-weight: 500; }
+.calc-leg:hover { background: var(--surface-3); }
+
+/* Phone favorites: the bottom tab already names the section; the exchange, deposits and close need the row. */
+@media (max-width: 1023px) {
+  .futures-header__title { visibility: hidden; }
+}
+
+/* Take-profits and the journal block in the calculators (web, 2026-11-21). */
+.calc-legs__hint { font-size: 12px; }
+.calc-tp { padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.calc-tp-note { min-height: 0; }
+.calc-tp--wrap .calc-detail > span:first-child { white-space: normal; }
+/* "All lots" inside the take-profit dialog's lots field. */
+.tp-all {
+  padding: 4px 10px; border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent-soft-ink);
+  font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.tp-all--on { background: var(--accent); color: var(--accent-ink); }
+.calc-journal { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.calc-journal__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); width: 100%; font-size: 14px; }
+.calc-journal__delete { margin-left: auto; }
+.calc-journal__hint { font-size: 12px; }
+
+/* A saved trade's status: a small pill that opens the statuses it may move to. */
+.trade-status {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 10px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.trade-status:hover { background: var(--surface-2); }
+.trade-status--open { background: var(--accent-soft); color: var(--accent-soft-ink); border-color: transparent; }
+
+/* The planning screen's trade dialog. */
+.trade-editor { display: flex; flex-direction: column; gap: var(--space-3); min-width: min(440px, 100%); }
+.trade-editor__row { display: flex; align-items: center; gap: var(--space-2); }
+.trade-editor__direction {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: var(--radius-s);
+  border: 0; background: var(--surface-2); font: inherit; font-weight: 600; cursor: pointer;
+}
+.trade-editor__status {
+  margin-left: auto; padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: inherit;
+}
+.trade-editor__fields { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.trade-editor__result { display: flex; flex-direction: column; gap: var(--space-2); }
+.trade-editor__note { font-size: 12px; }
+
+/* The phone's way between the futures pages; the sidebar lists them on a wide screen. */
+.futures-pages { padding: var(--space-3) var(--space-4) 0; }
+@media (min-width: 1024px) { .futures-pages { display: none; } }
+
+/* The deposit field: its name is a button that switches the deposit (see ui/Deposits.tsx). */
+.deposit-field__name {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; padding: 0; border: 0; background: none;
+  font-family: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.deposit-field__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deposit-field__name:hover { color: var(--accent); }
+.deposit-menu__spacer { display: inline-block; width: 16px; }
+.deposits__note { margin: 0; font-size: 13px; }
+.deposits__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.deposits__row { display: flex; align-items: center; gap: 4px; border-radius: var(--radius-m); background: var(--surface-2); padding: 4px 4px 4px 0; }
+.deposits__main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); padding: 8px; border: 0; background: none;
+  color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-m);
+}
+.deposits__check { flex: none; width: 18px; color: var(--accent); }
+.deposits__text { display: flex; flex-direction: column; min-width: 0; }
+.deposits__name { font-weight: 600; overflow-wrap: anywhere; }
+.deposits__meta { font-size: 13px; }
+.deposits__unit { color: var(--text-2); }

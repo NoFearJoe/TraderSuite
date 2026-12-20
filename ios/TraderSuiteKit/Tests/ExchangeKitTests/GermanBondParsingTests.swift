@@ -182,4 +182,25 @@ struct GermanBondParsingTests {
         #expect(change != nil && abs(change! - Decimal(string: "-0.7030")!) < Decimal(string: "0.001")!)
         #expect(prices["DE000BU22064"]?.changePercent == nil)   // single observation
     }
+
+    // URLSession sends the device's Accept-Language, and in English the feed is comma-separated
+    // with quoted titles that contain commas (verified live 2026-11-07).
+    @Test("Prices: English comma-separated CSV with quoted titles")
+    func englishCommaSeparatedPrices() {
+        let csv = """
+        \u{FEFF}DATAFLOW,BBK_STD_FREQ,BBK_SEIS_ITEM,BBK_STD_CURRENCY,BBK_SEIS_SECURITY_CLASS,BBK_SEIS_ISIN,BBK_SEIS_RATING,TIME_PERIOD,OBS_VALUE,BBK_TITLE_ENG
+        BBK:BBSSY(1.0),D,KCP,EUR,A640,DE0001102341,A,2026-10-23,83.400,"DE0001102341 / Price / 2,500 / Anl.v.2014 (2046)"
+        BBK:BBSSY(1.0),D,KCP,EUR,A640,DE0001102341,A,2026-10-26,83.540,"DE0001102341 / Price / 2,500 / Anl.v.2014 (2046)"
+        """
+        let bund = GermanBondParsing.parsePrices(csv: csv)["DE0001102341"]
+        #expect(bund?.percent == Decimal(string: "83.540"))
+        #expect(bund?.changePercent != nil)
+    }
+
+    @Test("CSV line split honours quotes and escaped quotes")
+    func csvLineSplit() {
+        #expect(GermanBondParsing.splitCSVLine(#"a,"b,c",d"#, delimiter: ",") == ["a", "b,c", "d"])
+        #expect(GermanBondParsing.splitCSVLine(#""x""y",,z"#, delimiter: ",") == [#"x"y"#, "", "z"])
+        #expect(GermanBondParsing.splitCSVLine("a;b;", delimiter: ";") == ["a", "b", ""])
+    }
 }

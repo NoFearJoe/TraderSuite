@@ -1,0 +1,70 @@
+.shell { display: grid; grid-template-columns: var(--nav-width) 1fr; height: 100%; }
+.shell__sidebar {
+  display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--border); background: var(--surface); overflow-y: auto;
+}
+.shell__brand { display: flex; align-items: center; gap: var(--space-2); font-weight: 700; font-size: 17px; padding: 0 var(--space-2); }
+/* The app icon's rounded corners, as on a home screen (22.5% of the side). */
+.shell__brand img { border-radius: 22.5%; }
+.shell__nav { display: flex; flex-direction: column; gap: 2px; }
+.shell__nav-item {
+  display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-3); border-radius: 999px;
+  color: var(--text-2); text-decoration: none; font-weight: 500;
+}
+.shell__nav-item:hover { background: var(--surface-2); color: var(--text); }
+.shell__nav-item.active { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.shell__subnav { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px 22px; }
+.shell__subnav-item {
+  display: flex; align-items: center; gap: var(--space-2); padding: 7px var(--space-3); border-radius: 999px;
+  color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 500;
+}
+.shell__subnav-item:hover { background: var(--surface-2); color: var(--text); }
+.shell__subnav-item.active { background: var(--surface-2); color: var(--accent); font-weight: 600; }
+.shell__sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-3); }
+.shell__main { overflow-y: auto; min-width: 0; height: 100%; }
+.shell__mobile-bar, .shell__tabs, .shell__mobile-footer { display: none; }
+
+.prefs { display: flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); }
+.prefs__language select {
+  border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface);
+  padding: 6px 10px; cursor: pointer;
+}
+.footer-links { display: flex; flex-direction: column; gap: 6px; padding: 0 var(--space-2); font-size: 13px; }
+.footer-links a { color: var(--text-2); text-decoration: none; }
+.footer-links a:hover { color: var(--accent); }
+.footer-links__disclaimer { color: var(--text-3); font-size: 11px; line-height: 1.35; margin-top: var(--space-1); }
+
+/* List + detail */
+.md { display: grid; grid-template-columns: var(--master-width) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; }
+.md--single { grid-template-columns: minmax(0, 1fr); }
+.md__master { border-right: 1px solid var(--border); min-width: 0; height: 100%; overflow-y: auto; }
+.md__detail { min-width: 0; height: 100%; overflow-y: auto; }
+.md-placeholder { display: grid; place-items: center; height: 100%; color: var(--text-3); padding: var(--space-6); text-align: center; }
+.shell__main:has(> .md) { overflow: hidden; }
+.hide-wide { display: none; }
+
+@media (max-width: 1023px) {
+  .shell { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+  .shell__sidebar { display: none; }
+  .shell__main, .shell__main:has(> .md) { overflow-y: auto; }
+  .shell__mobile-bar {
+    display: flex; align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .shell__mobile-footer { display: block; padding: var(--space-5) var(--space-4) var(--space-6); }
+  .shell__tabs {
+    display: flex; border-top: 1px solid var(--border); background: var(--surface-2);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .shell__tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 12px;
+    color: var(--text-2); text-decoration: none; font-size: 12px; font-weight: 500;
+  }
+  .shell__tab-icon { display: grid; place-items: center; width: 56px; height: 30px; border-radius: 999px; }
+  .shell__tab.active { color: var(--text); }
+  .shell__tab.active .shell__tab-icon { background: var(--accent-soft); color: var(--accent-soft-ink); }
+  .md { display: block; height: auto; }
+  .md__master, .md__detail { height: auto; overflow: visible; border: 0; }
+  .md--base .md__detail, .md--detail .md__master { display: none; }
+  .hide-wide { display: inline-grid; }
+}

@@ -26,6 +26,12 @@ struct AveragingCalcV2View: View {
     @State private var showSaveTradeError = false
     /// The custom-risk popup (a Menu can't host a text field).
     @State private var showCustomRisk = false
+    @State private var editingLevel: EditedLevel?
+
+    private struct EditedLevel: Identifiable {
+        let level: TakeProfitInput?
+        var id: String { level?.id.uuidString ?? "new" }
+    }
     /// The leg being edited in the popup; `legID == nil` adds a new one.
     @State private var legEditor: LegEditorTarget?
     @State private var legEntryText = ""
@@ -45,6 +51,7 @@ struct AveragingCalcV2View: View {
             statusRow
             legsBlock
             fieldsRow
+            takeProfitRow
             controlsRow
         }
         .padding(.top, 8)
@@ -70,9 +77,19 @@ struct AveragingCalcV2View: View {
         }
         .sheet(isPresented: $showingDepositPicker) {
             DepositPickerSheet(selectedID: selectedDepositID) { id in
-                selectedDepositID = id
-                env.selectedDepositID = id
+                selectDeposit(id)
             }
+        }
+        .sheet(item: $editingLevel) { edited in
+            TakeProfitEditorSheet(
+                level: edited.level, currency: currency,
+                preview: { id, price, lots in
+                    model.takeProfitPreview(id: id, priceText: price, lotsText: lots,
+                                            depositBalance: selectedDeposit?.balance, spec: spec)
+                },
+                onCommit: { price, lots in model.commitTakeProfit(id: edited.level?.id, priceText: price, lotsText: lots) },
+                hint: L("web_take_profit_averaging_hint")
+            )
         }
         .alert(Text("field_risk_percent"), isPresented: $showCustomRisk) {
             TextField("0", text: $model.customRiskText)
@@ -97,9 +114,9 @@ struct AveragingCalcV2View: View {
         }
         .onChange(of: selectedDepositID) { _, _ in refreshSavedToJournal() }
         .onAppear {
+            prepareDeposit()
             loadDraft()
             stripBlankLegs()
-            prepareDeposit()
             refreshSavedToJournal()
         }
         .onDisappear {
@@ -179,6 +196,10 @@ struct AveragingCalcV2View: View {
                 L("field_margin_short"),
                 result.map { moneyWithDepositShare($0.margin) } ?? "—"
             )
+            if let plan = result?.takeProfit.plan, case .plan(_, let rr) = result?.takeProfit {
+                CalcV2DetailRow(L(model.takeProfits.count > 1 ? "web_field_profit_at_take_profits" : "web_field_profit_at_take_profit"),
+                                moneyWithDepositShare(plan.totalProfit) + (rr.map { " · \(formatRewardToRisk($0))" } ?? ""))
+            }
             if let result {
                 if !result.canAdd {
                     CalcV2WarningRow("warning_risk_budget_exhausted")
@@ -197,12 +218,12 @@ struct AveragingCalcV2View: View {
         return "\(money) · \(formatDecimal(amount / balance * 100)) %"
     }
 
-    /// Save the averaged position as one open trade — under the details,
-    /// hidden while there is nothing to add.
+    /// Save the NEW leg as a planned trade (web rule, 2026-12-20) — under the details, hidden while
+    /// there is nothing to add. Once saved it reads "Сохранено".
     @ViewBuilder
     private var saveToJournalButton: some View {
-        if let result, result.newLots > 0 {
-            Button(action: { saveTrade(result) }) {
+        if let plan = currentPlan {
+            Button(action: { saveTrade(plan) }) {
                 Label(
                     savedToJournal ? L("trade_saved") : L("action_save_trade"),
                     systemImage: savedToJournal ? "checkmark" : "book"
@@ -214,6 +235,36 @@ struct AveragingCalcV2View: View {
             .buttonBorderShape(.roundedRectangle(radius: 12))
             .disabled(savedToJournal)
             .accessibilityIdentifier("averaging.saveTrade")
+        }
+    }
+
+    /// The take-profit levels for the whole position from the average price, as compact chips.
+    private var takeProfitRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(model.takeProfits.enumerated()), id: \.element.id) { index, level in
+                    Button { editingLevel = EditedLevel(level: level) } label: {
+                        Text("\(String(format: L("web_take_profit_short"), index + 1)) · \(level.priceText)"
+                             + (level.lotsText.isEmpty ? "" : " × \(level.lotsText)"))
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.green.opacity(0.15), in: Capsule())
+                            .foregroundStyle(.green)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("takeProfit.level.\(index)")
+                }
+                Button { editingLevel = EditedLevel(level: nil) } label: {
+                    Label(L("web_action_add_take_profit"), systemImage: "plus")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.fill.tertiary, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("takeProfit.add")
+            }
         }
     }
 
@@ -380,8 +431,7 @@ struct AveragingCalcV2View: View {
             Menu {
                 ForEach(deposits) { deposit in
                     Button {
-                        selectedDepositID = deposit.id
-                        env.selectedDepositID = deposit.id
+                        selectDeposit(deposit.id)
                     } label: {
                         if deposit.id == selectedDeposit?.id {
                             Label(depositMenuTitle(deposit), systemImage: "checkmark")
@@ -510,14 +560,20 @@ struct AveragingCalcV2View: View {
 
     // MARK: Journal (same rules as the old screen)
 
+    private var currentPlan: TradePlan? {
+        model.plan(detail: detail, spec: spec, depositBalance: selectedDeposit?.balance, depositID: selectedDeposit?.id)
+    }
+
+    /// The deposit's planned or in-progress trade on the new leg's entry and the common stop.
     private var journaledTrade: TradeEntity? {
-        guard let result, let stop = parseDecimal(model.stopText) else { return nil }
-        return try? env.trades.openTrade(
+        guard let entry = parseDecimal(model.newEntryText), let stop = parseDecimal(model.stopText) else { return nil }
+        return try? env.trades.activeTrade(
             exchangeIDRaw: detail.exchange.rawValue,
             symbol: detail.symbol,
             directionRaw: model.direction.journalRawValue,
-            entryPrice: result.averagePrice,
-            stopPrice: stop
+            entryPrice: entry,
+            stopPrice: stop,
+            depositID: selectedDeposit?.id
         )
     }
 
@@ -525,42 +581,29 @@ struct AveragingCalcV2View: View {
         savedToJournal = journaledTrade != nil
     }
 
-    private func saveTrade(_ result: AveragingDisplay) {
-        guard let spec,
-              let deposit = selectedDeposit,
-              let stop = parseDecimal(model.stopText),
-              let whole = model.riskWholePercent
-        else { return }
+    private func saveTrade(_ plan: TradePlan) {
         guard journaledTrade == nil else {
             savedToJournal = true
             return
         }
         do {
-            try env.trades.add(
-                exchangeIDRaw: detail.exchange.rawValue,
-                family: detail.family,
-                symbol: detail.symbol,
-                depositID: deposit.id,
-                currencyCode: currency,
-                directionRaw: model.direction.journalRawValue,
-                entryPrice: result.averagePrice,
-                stopPrice: stop,
-                lots: result.totalLots,
-                riskPercent: whole / 100,
-                plannedRisk: result.lossAtStop,
-                minStep: spec.minStep,
-                stepPrice: spec.stepPrice,
-                commissionRoundTripPerLot: CommissionModel(spec: spec, brokerFeePerSide: 0).roundTripPerLot
-            )
+            try TradeJournal.save(env.trades, plan: plan)
             savedToJournal = true
             env.analytics.log(.tradeSaved, [
                 .exchange: detail.exchange.rawValue,
                 .symbol: detail.symbol,
-                .lots: String(result.totalLots),
+                .lots: String(plan.lots),
             ])
         } catch {
             showSaveTradeError = true
         }
+    }
+
+    /// Size from another deposit, taking its default risk when it has one.
+    private func selectDeposit(_ id: UUID) {
+        selectedDepositID = id
+        env.selectedDepositID = id
+        model.applyDepositRisk(selectedDeposit?.defaultRiskPercent)
     }
 
     // MARK: Deposits
@@ -592,7 +635,10 @@ struct AveragingCalcV2View: View {
                 symbol: detail.symbol,
                 kindRaw: CalcKind.averaging.rawValue),
               let draft = try? JSONDecoder().decode(AveragingCalcDraft.self, from: entity.payload)
-        else { return }
+        else {
+            model.applyDepositRisk(selectedDeposit?.defaultRiskPercent)
+            return
+        }
         model.apply(draft)
         draftLoaded = true
     }

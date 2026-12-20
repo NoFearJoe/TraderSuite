@@ -46,5 +46,215 @@
 			<string>%d months</string>
 		</dict>
 	</dict>
+	<!-- BEGIN plurals imported from the website (ios/scripts/import-web-strings.py) -->
+	<key>web_action_close_lots</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Close %d lot</string>
+			<key>other</key>
+			<string>Close %d lots</string>
+		</dict>
+	</dict>
+	<key>web_analytics_bonds_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d bond</string>
+			<key>other</key>
+			<string>%d bonds</string>
+		</dict>
+	</dict>
+	<key>web_deposit_delete_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Its %d trade is deleted from the journal and planning too.</string>
+			<key>other</key>
+			<string>Its %d trades are deleted from the journal and planning too.</string>
+		</dict>
+	</dict>
+	<key>web_deposit_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d trade</string>
+			<key>other</key>
+			<string>%d trades</string>
+		</dict>
+	</dict>
+	<key>web_insight_expiring_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$@: %1$d day to expiration. Close its trades or roll them to the next contract.</string>
+			<key>other</key>
+			<string>%2$@: %1$d days to expiration. Close its trades or roll them to the next contract.</string>
+		</dict>
+	</dict>
+	<key>web_insight_no_take_profit_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d trade has no take profit: %2$@. Its profit and reward/risk can't be counted.</string>
+			<key>other</key>
+			<string>%1$d trades have no take profit: %2$@. Their profit and reward/risk can't be counted.</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d of them partly closed</string>
+			<key>other</key>
+			<string>%d of them partly closed</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_plan_note</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Over %d trade with take profits: the R it made against the R planned.</string>
+			<key>other</key>
+			<string>Over %d trades with take profits: the R they made on average against the R planned.</string>
+		</dict>
+	</dict>
+	<key>web_planning_breakeven_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d at breakeven</string>
+			<key>other</key>
+			<string>%d at breakeven</string>
+		</dict>
+	</dict>
+	<key>web_planning_hidden_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d hidden</string>
+			<key>other</key>
+			<string>%d hidden</string>
+		</dict>
+	</dict>
+	<key>web_planning_without_take_profit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d trade without a take profit</string>
+			<key>other</key>
+			<string>%d trades without a take profit</string>
+		</dict>
+	</dict>
+	<key>web_status_days_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d day left</string>
+			<key>other</key>
+			<string>%d days left</string>
+		</dict>
+	</dict>
+	<key>web_ticks_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d tick</string>
+			<key>other</key>
+			<string>%d ticks</string>
+		</dict>
+	</dict>
+	<!-- END plurals imported from the website -->
 </dict>
 </plist>

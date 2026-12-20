@@ -6,7 +6,7 @@ public actor ISSClient {
     private let session: URLSession
     private let baseURL = URL(string: "https://iss.moex.com/iss/")!
 
-    public init(session: URLSession = .shared) {
+    public init(session: URLSession = MoexTrust.session) {
         self.session = session
     }
 

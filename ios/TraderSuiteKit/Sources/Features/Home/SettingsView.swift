@@ -101,6 +101,25 @@ struct SettingsView: View {
                 SubscriptionView()
             }
 
+            #if DEBUG
+            // Debug builds only: test the paid features on a device without buying.
+            Section {
+                Toggle(isOn: Binding(
+                    get: { env.subscriptions.debugUnlocked },
+                    set: { env.subscriptions.debugUnlocked = $0 }
+                )) {
+                    Label {
+                        Text(verbatim: "Все платные функции (отладка)")
+                    } icon: {
+                        Image(systemName: "hammer.fill").foregroundStyle(Color.proGold)
+                    }
+                }
+                .accessibilityIdentifier("settings.debugPro")
+            } footer: {
+                Text(verbatim: "Есть только в Debug-сборке. В TestFlight и App Store этого переключателя нет.")
+            }
+            #endif
+
             Section {
                 ShareLink(item: appStoreURL) {
                     Label {

@@ -45,6 +45,7 @@ public struct DepositStore {
         assetClass: DepositAssetClass = .futures,
         balance: Decimal,
         currencyCode: String,
+        defaultRiskPercent: Decimal? = nil,
         now: Date = .now
     ) throws -> DepositEntity {
         let deposit = DepositEntity(
@@ -55,6 +56,7 @@ public struct DepositStore {
             currencyCode: currencyCode,
             createdAt: now
         )
+        deposit.defaultRiskPercent = defaultRiskPercent
         context.insert(deposit)
         try context.save()
         return deposit

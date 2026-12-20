@@ -14,6 +14,18 @@ public final class SubscriptionStore {
     /// Whether the user currently has an active Premium entitlement.
     public private(set) var isSubscribed = false
 
+    #if DEBUG
+    /// DEBUG BUILDS ONLY (compiled out of Release, so never in TestFlight or the App Store): unlocks
+    /// every paid feature on a developer's device, toggled in Settings. Persisted across launches.
+    public static let debugUnlockKey = "debug.proUnlocked"
+    public var debugUnlocked = UserDefaults.standard.bool(forKey: SubscriptionStore.debugUnlockKey) {
+        didSet {
+            UserDefaults.standard.set(debugUnlocked, forKey: Self.debugUnlockKey)
+            Task { await refresh() }
+        }
+    }
+    #endif
+
     @ObservationIgnored private nonisolated(unsafe) var updatesTask: Task<Void, Never>?
 
     public init() {}
@@ -41,6 +53,9 @@ public final class SubscriptionStore {
                 active = true
             }
         }
+        #if DEBUG
+        if debugUnlocked { active = true }
+        #endif
         isSubscribed = active
     }
 

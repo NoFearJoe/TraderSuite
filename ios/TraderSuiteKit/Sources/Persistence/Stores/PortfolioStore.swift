@@ -249,6 +249,12 @@ public struct PortfolioStore {
         try context.save()
     }
 
+    /// When the position was bought (the tax's holding period); nil = the day it was added.
+    public func setPurchaseDate(_ position: BondPositionEntity, date: Date?) throws {
+        position.purchaseDate = date
+        try context.save()
+    }
+
     public func deletePosition(_ position: BondPositionEntity) throws {
         context.delete(position)
         try context.save()

@@ -60,5 +60,267 @@
 			<string>%d месяца</string>
 		</dict>
 	</dict>
+	<!-- BEGIN plurals imported from the website (ios/scripts/import-web-strings.py) -->
+	<key>web_action_close_lots</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Закрыть %d лот</string>
+			<key>few</key>
+			<string>Закрыть %d лота</string>
+			<key>many</key>
+			<string>Закрыть %d лотов</string>
+			<key>other</key>
+			<string>Закрыть %d лота</string>
+		</dict>
+	</dict>
+	<key>web_analytics_bonds_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d бумага</string>
+			<key>few</key>
+			<string>%d бумаги</string>
+			<key>many</key>
+			<string>%d бумаг</string>
+			<key>other</key>
+			<string>%d бумаги</string>
+		</dict>
+	</dict>
+	<key>web_deposit_delete_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Вместе с ним удалится %d сделка из журнала и планирования.</string>
+			<key>few</key>
+			<string>Вместе с ним удалятся %d сделки из журнала и планирования.</string>
+			<key>many</key>
+			<string>Вместе с ним удалятся %d сделок из журнала и планирования.</string>
+			<key>other</key>
+			<string>Вместе с ним удалятся %d сделки из журнала и планирования.</string>
+		</dict>
+	</dict>
+	<key>web_deposit_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d сделка</string>
+			<key>few</key>
+			<string>%d сделки</string>
+			<key>many</key>
+			<string>%d сделок</string>
+			<key>other</key>
+			<string>%d сделки</string>
+		</dict>
+	</dict>
+	<key>web_insight_expiring_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$@: до экспирации %1$d день. Сделки по нему стоит закрыть или перенести на следующий контракт.</string>
+			<key>few</key>
+			<string>%2$@: до экспирации %1$d дня. Сделки по нему стоит закрыть или перенести на следующий контракт.</string>
+			<key>many</key>
+			<string>%2$@: до экспирации %1$d дней. Сделки по нему стоит закрыть или перенести на следующий контракт.</string>
+			<key>other</key>
+			<string>%2$@: до экспирации %1$d дня. Сделки по нему стоит закрыть или перенести на следующий контракт.</string>
+		</dict>
+	</dict>
+	<key>web_insight_no_take_profit_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>У %1$d сделки нет тейк-профита: %2$@. Её прибыль и соотношение прибыль / риск не посчитать.</string>
+			<key>few</key>
+			<string>У %1$d сделок нет тейк-профита: %2$@. Их прибыль и соотношение прибыль / риск не посчитать.</string>
+			<key>many</key>
+			<string>У %1$d сделок нет тейк-профита: %2$@. Их прибыль и соотношение прибыль / риск не посчитать.</string>
+			<key>other</key>
+			<string>У %1$d сделки нет тейк-профита: %2$@. Их прибыль и соотношение прибыль / риск не посчитать.</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d из них закрыта частично</string>
+			<key>few</key>
+			<string>%d из них закрыты частично</string>
+			<key>many</key>
+			<string>%d из них закрыто частично</string>
+			<key>other</key>
+			<string>%d из них закрыты частично</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_plan_note</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>По %d сделке с тейк-профитами: сколько R в среднем она дала против запланированных.</string>
+			<key>few</key>
+			<string>По %d сделкам с тейк-профитами: сколько R в среднем они дали против запланированных.</string>
+			<key>many</key>
+			<string>По %d сделкам с тейк-профитами: сколько R в среднем они дали против запланированных.</string>
+			<key>other</key>
+			<string>По %d сделки с тейк-профитами: сколько R в среднем они дали против запланированных.</string>
+		</dict>
+	</dict>
+	<key>web_planning_breakeven_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d в безубытке</string>
+			<key>few</key>
+			<string>%d в безубытке</string>
+			<key>many</key>
+			<string>%d в безубытке</string>
+			<key>other</key>
+			<string>%d в безубытке</string>
+		</dict>
+	</dict>
+	<key>web_planning_hidden_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d скрыта</string>
+			<key>few</key>
+			<string>%d скрыты</string>
+			<key>many</key>
+			<string>%d скрыто</string>
+			<key>other</key>
+			<string>%d скрыты</string>
+		</dict>
+	</dict>
+	<key>web_planning_without_take_profit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d сделка без тейк-профита</string>
+			<key>few</key>
+			<string>%d сделки без тейк-профита</string>
+			<key>many</key>
+			<string>%d сделок без тейк-профита</string>
+			<key>other</key>
+			<string>%d сделки без тейк-профита</string>
+		</dict>
+	</dict>
+	<key>web_status_days_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d день до экспирации</string>
+			<key>few</key>
+			<string>%d дня до экспирации</string>
+			<key>many</key>
+			<string>%d дней до экспирации</string>
+			<key>other</key>
+			<string>%d дня до экспирации</string>
+		</dict>
+	</dict>
+	<key>web_ticks_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d шаг</string>
+			<key>few</key>
+			<string>%d шага</string>
+			<key>many</key>
+			<string>%d шагов</string>
+			<key>other</key>
+			<string>%d шага</string>
+		</dict>
+	</dict>
+	<!-- END plurals imported from the website -->
 </dict>
 </plist>

@@ -2,6 +2,7 @@ import SwiftUI
 import Charts
 import Core
 import ExchangeKit
+import Persistence
 
 /// Cumulative P&L over the closed trades of the selected exchange (Pro-only,
 /// gated at the journal's toolbar button). A KPI row leads with the total; the
@@ -42,7 +43,7 @@ struct PnLChartView: View {
 
     @ViewBuilder
     private func content(_ model: TradeJournalViewModel) -> some View {
-        if model.closedTrades(for: env.selectedExchange).isEmpty {
+        if model.equityCurve(for: env.selectedExchange, deposit: deposit, among: deposits).isEmpty {
             // Nothing closed at all — no period will have data, so no filter row.
             ContentUnavailableView {
                 Label(String(localized: "pnl_chart_empty_title"), systemImage: "chart.line.uptrend.xyaxis")
@@ -51,7 +52,7 @@ struct PnLChartView: View {
             }
         } else {
             VStack(spacing: 0) {
-                JournalPeriodPicker(period: $period)
+                JournalPeriodControl(period: $period)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                 periodContent(model)
@@ -61,7 +62,7 @@ struct PnLChartView: View {
 
     @ViewBuilder
     private func periodContent(_ model: TradeJournalViewModel) -> some View {
-        let points = model.equityCurve(for: env.selectedExchange, period: period)
+        let points = model.equityCurve(for: env.selectedExchange, deposit: deposit, among: deposits, period: period)
         if points.isEmpty {
             ContentUnavailableView(
                 String(localized: "journal_period_empty"),
@@ -70,7 +71,7 @@ struct PnLChartView: View {
         } else {
             ScrollView {
                 VStack(spacing: 16) {
-                    if let stats = model.stats(for: env.selectedExchange, period: period) {
+                    if let stats = model.stats(for: env.selectedExchange, deposit: deposit, among: deposits, period: period) {
                         kpiRow(stats)
                     }
                     chartCard(points)
@@ -79,6 +80,13 @@ struct PnLChartView: View {
             }
         }
     }
+
+    /// The journal is per deposit: the chart shows the selected deposit's results.
+    private var deposits: [DepositEntity] {
+        (try? env.deposits.deposits(forExchange: env.selectedExchange.rawValue)) ?? []
+    }
+
+    private var deposit: DepositEntity? { env.selectedDeposit() }
 
     // MARK: KPI row
 

@@ -9,18 +9,51 @@ enum CalcKind: String {
     case option
 }
 
-/// A snapshot of the lot-sizing screen's input fields, persisted between visits.
+/// A snapshot of the lot-sizing screen's input fields, persisted between visits. Fields added later
+/// (mode, lots, take-profits) decode with defaults from older drafts.
 struct LotCalcDraft: Codable, Equatable {
     var isLong: Bool = true
+    /// What the calculator solves for (iOS 2026-12-20, as on the web).
+    var mode: LotCalcMode = .lots
     var entryText: String = ""
     var stopText: String = ""
+    /// The typed lots, an input of the risk and stop modes.
+    var lotsText: String = ""
     var risk: RiskChoice = .preset(1)
     var customRiskText: String = ""
+    var takeProfits: [TakeProfitDraft] = []
 
-    /// Nothing worth restoring — the price fields are blank.
+    init(isLong: Bool = true, mode: LotCalcMode = .lots, entryText: String = "", stopText: String = "",
+         lotsText: String = "", risk: RiskChoice = .preset(1), customRiskText: String = "",
+         takeProfits: [TakeProfitDraft] = []) {
+        self.isLong = isLong
+        self.mode = mode
+        self.entryText = entryText
+        self.stopText = stopText
+        self.lotsText = lotsText
+        self.risk = risk
+        self.customRiskText = customRiskText
+        self.takeProfits = takeProfits
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        isLong = try c.decodeIfPresent(Bool.self, forKey: .isLong) ?? true
+        mode = (try? c.decodeIfPresent(LotCalcMode.self, forKey: .mode)) ?? .lots
+        entryText = try c.decodeIfPresent(String.self, forKey: .entryText) ?? ""
+        stopText = try c.decodeIfPresent(String.self, forKey: .stopText) ?? ""
+        lotsText = try c.decodeIfPresent(String.self, forKey: .lotsText) ?? ""
+        risk = try c.decodeIfPresent(RiskChoice.self, forKey: .risk) ?? .preset(1)
+        customRiskText = try c.decodeIfPresent(String.self, forKey: .customRiskText) ?? ""
+        takeProfits = try c.decodeIfPresent([TakeProfitDraft].self, forKey: .takeProfits) ?? []
+    }
+
+    /// Nothing worth restoring — the price and lot fields are blank and no take-profit is typed.
     var isEmpty: Bool {
         entryText.trimmingCharacters(in: .whitespaces).isEmpty
             && stopText.trimmingCharacters(in: .whitespaces).isEmpty
+            && lotsText.trimmingCharacters(in: .whitespaces).isEmpty
+            && takeProfits.allSatisfy(\.isBlank)
     }
 }
 
@@ -82,11 +115,36 @@ struct AveragingCalcDraft: Codable, Equatable {
     var stopText: String = ""
     var risk: RiskChoice = .preset(1)
     var customRiskText: String = ""
+    /// Levels for the WHOLE position from the average price (iOS 2026-12-20, as on the web).
+    var takeProfits: [TakeProfitDraft] = []
 
-    /// Nothing worth restoring — no new entry, no stop, and no filled legs.
+    init(isLong: Bool = true, legs: [AveragingLegDraft] = [], newEntryText: String = "", stopText: String = "",
+         risk: RiskChoice = .preset(1), customRiskText: String = "", takeProfits: [TakeProfitDraft] = []) {
+        self.isLong = isLong
+        self.legs = legs
+        self.newEntryText = newEntryText
+        self.stopText = stopText
+        self.risk = risk
+        self.customRiskText = customRiskText
+        self.takeProfits = takeProfits
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        isLong = try c.decodeIfPresent(Bool.self, forKey: .isLong) ?? true
+        legs = try c.decodeIfPresent([AveragingLegDraft].self, forKey: .legs) ?? []
+        newEntryText = try c.decodeIfPresent(String.self, forKey: .newEntryText) ?? ""
+        stopText = try c.decodeIfPresent(String.self, forKey: .stopText) ?? ""
+        risk = try c.decodeIfPresent(RiskChoice.self, forKey: .risk) ?? .preset(1)
+        customRiskText = try c.decodeIfPresent(String.self, forKey: .customRiskText) ?? ""
+        takeProfits = try c.decodeIfPresent([TakeProfitDraft].self, forKey: .takeProfits) ?? []
+    }
+
+    /// Nothing worth restoring — no new entry, no stop, no filled legs and no take-profit.
     var isEmpty: Bool {
         newEntryText.trimmingCharacters(in: .whitespaces).isEmpty
             && stopText.trimmingCharacters(in: .whitespaces).isEmpty
+            && takeProfits.allSatisfy(\.isBlank)
             && legs.allSatisfy {
                 $0.entryText.trimmingCharacters(in: .whitespaces).isEmpty
                     && $0.lotsText.trimmingCharacters(in: .whitespaces).isEmpty

@@ -100,6 +100,18 @@ public struct BondsView: View {
                         )
                     }
                 }
+                // The screener (and compare behind it) is paid: gated INSIDE the action.
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        guard passesBondAnalyticsGate() else { return }
+                        path.append(BondsToolDestination.screener)
+                    } label: {
+                        Image(systemName: "line.3.horizontal.decrease.circle")
+                            .proTinted(!env.subscriptions.isSubscribed)
+                    }
+                    .accessibilityLabel(Text(L("web_screener_title")))
+                    .accessibilityIdentifier("bonds.screener")
+                }
                 if segment == .portfolios {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -177,6 +189,21 @@ public struct BondsView: View {
             }
             .navigationDestination(for: BondPortfolioEntity.self) { portfolio in
                 BondPortfolioDetailView(portfolio: portfolio)
+            }
+            .navigationDestination(for: BondsToolDestination.self) { destination in
+                switch destination {
+                case .screener:
+                    BondScreenerView(
+                        model: BondScreenerViewModel(registry: env.registry, exchange: exchange),
+                        onOpen: { path.append(BondDetail(summary: $0, exchange: exchange)) },
+                        onCompare: { path.append(BondsToolDestination.compare($0)) }
+                    )
+                case .compare(let symbols):
+                    BondCompareView(
+                        model: BondCompareViewModel(registry: env.registry, exchange: exchange, symbols: symbols),
+                        onOpen: { path.append(BondDetail(summary: $0, exchange: exchange)) }
+                    )
+                }
             }
             .searchable(
                 text: $query,
@@ -283,6 +310,17 @@ public struct BondsView: View {
         guard !env.subscriptions.isSubscribed else { return true }
         env.analytics.log(.paywallBlocked, [
             .feature: AnalyticsFeature.strategies.rawValue,
+        ])
+        showPaywall = true
+        return false
+    }
+
+    /// The screener, compare and portfolio analytics are paid (iOS 2026-12-20). iOS adds no analytics
+    /// events while Android isn't touched, so `paywall_blocked` reuses the bond portfolios feature.
+    private func passesBondAnalyticsGate() -> Bool {
+        guard !env.subscriptions.isSubscribed else { return true }
+        env.analytics.log(.paywallBlocked, [
+            .feature: AnalyticsFeature.bondPortfolios.rawValue,
         ])
         showPaywall = true
         return false

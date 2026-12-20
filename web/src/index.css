@@ -1,0 +1,108 @@
+/*
+ * TraderSuite web design tokens. The accent is the iOS app's: the system blue (#007AFF, dark #0A84FF;
+ * product owner, 2026-11-22), with iOS's neutral grays for surfaces, borders and secondary text. Dark
+ * mode has its own steps, not an automatic inversion.
+ */
+:root {
+  color-scheme: light;
+  --bg: #fbfbfd;
+  --surface: #ffffff;
+  --surface-2: #f2f2f7;
+  --surface-3: #e5e5ea;
+  --border: #e0e0e5;
+  --border-strong: #c7c7cc;
+  --text: #1c1c1e;
+  --text-2: #48484d;
+  --text-3: #76767b;
+  --accent: #007aff;
+  --accent-ink: #ffffff;
+  --accent-soft: #e1edff;
+  --accent-soft-ink: #003d99;
+  --buy: #1e8e3e;
+  --sell: #c5221f;
+  --warning: #b26a00;
+  --pro: #c58b00;
+  /* Categorical chart colours after the accent (iOS system colours). */
+  --chart-2: #34c759;
+  --chart-3: #ff9f0a;
+  --chart-4: #af52de;
+  --chart-5: #5ac8fa;
+  --focus: #007aff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 16px rgb(0 0 0 / 0.06);
+
+  --radius-s: 8px;
+  --radius-m: 12px;
+  --radius-l: 20px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --nav-width: 232px;
+  --master-width: 400px;
+
+  font: 15px/1.45 var(--sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --surface-3: #3a3a3c;
+  --border: #38383a;
+  --border-strong: #48484a;
+  --text: #f2f2f7;
+  --text-2: #c7c7cc;
+  --text-3: #8e8e93;
+  --accent: #0a84ff;
+  --accent-ink: #ffffff;
+  --accent-soft: #0c2d55;
+  --accent-soft-ink: #cce3ff;
+  --buy: #6dd58c;
+  --sell: #ffb4ab;
+  --warning: #ffb95c;
+  --pro: #f0c14b;
+  --chart-2: #30d158;
+  --chart-3: #ffd60a;
+  --chart-4: #bf5af2;
+  --chart-5: #64d2ff;
+  --focus: #0a84ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--bg); }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+h1 { font-size: 22px; }
+h2 { font-size: 17px; }
+h3 { font-size: 15px; }
+p { margin: 0; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--text-2); }
+.faint { color: var(--text-3); }
+.buy { color: var(--buy); }
+.sell { color: var(--sell); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* The static page text search engines read (scripts/prerender.ts); the app replaces it when it starts. */
+.seo-static { max-width: 760px; margin: 0 auto; padding: var(--space-4); font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.seo-static__header { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding-bottom: var(--space-4); }
+.seo-static__brand { font-weight: 600; color: var(--text); text-decoration: none; }
+.seo-static nav { display: flex; gap: var(--space-3); }
+.seo-static a { color: var(--accent); }
+.seo-static h1, .seo-static h2, .seo-static h3 { color: var(--text); }

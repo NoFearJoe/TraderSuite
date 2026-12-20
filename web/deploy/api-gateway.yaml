@@ -1,0 +1,46 @@
+openapi: 3.0.0
+info:
+  title: tradersuite-web
+  version: 1.0.0
+# The whole site on one domain: the built app from the Object Storage bucket, /api/* through the
+# proxy function (proxy/yandex.ts). deploy.sh substitutes the ${…} values from config.env.
+# The service account needs storage.viewer on the bucket and functions.functionInvoker on the function;
+# the bucket itself stays private.
+x-yc-apigateway:
+  service_account_id: ${SERVICE_ACCOUNT_ID}
+paths:
+  /:
+    get:
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${BUCKET}
+        object: index.html
+  /api/{route+}:
+    x-yc-apigateway-any-method:
+      parameters:
+        - name: route
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: ${FUNCTION_ID}
+        payload_format_version: "1.0"
+  /{file+}:
+    get:
+      parameters:
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      x-yc-apigateway-integration:
+        type: object_storage
+        bucket: ${BUCKET}
+        object: '{file}'
+        # The pages are objects under their paths (`futures`, `bonds/portfolio`, …, see deploy.sh);
+        # anything else is a real 404 with the app's "not found" page.
+        error_object:
+          object: 404.html
+          statusCode: 404

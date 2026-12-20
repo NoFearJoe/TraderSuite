@@ -13,7 +13,7 @@ extension TradeDirection {
     /// Negative  => the leg is in PROFIT at `stop` (e.g. when averaging up).
     ///
     /// For a long, loss happens when the stop is below entry; for a short, above.
-    func adverseTicks(entry: Decimal, stop: Decimal, minStep: Decimal) -> Decimal {
+    public func adverseTicks(entry: Decimal, stop: Decimal, minStep: Decimal) -> Decimal {
         switch self {
         case .long:  return (entry - stop) / minStep
         case .short: return (stop - entry) / minStep

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraderSuite Web — Privacy Policy</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f5f5f7;
+    --text: #1d1d1f;
+    --muted: #6e6e73;
+    --accent: #0071e3;
+    --border: #e3e3e6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000;
+      --surface: #1c1c1e;
+      --text: #f5f5f7;
+      --muted: #98989d;
+      --accent: #2997ff;
+      --border: #2c2c2e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 2rem; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 1.3rem; margin: 40px 0 8px; letter-spacing: -0.01em; }
+  p, li { color: var(--text); }
+  .lead { color: var(--muted); font-size: 1.1rem; margin-top: 8px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .updated { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .contact { display: inline-block; margin-top: 8px; font-size: 1.1rem; font-weight: 600; }
+  .lang-toggle { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 980px; padding: 4px; }
+  .lang-toggle button {
+    border: 0; background: transparent; color: var(--muted);
+    font-size: 0.9rem; font-weight: 600; padding: 6px 14px; border-radius: 980px; cursor: pointer;
+  }
+  .lang-toggle button.active { background: var(--accent); color: #fff; }
+  .back { display: inline-block; margin-top: 8px; font-size: 0.95rem; }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.85rem; }
+  [data-lang] { display: none; }
+  [data-lang].show { display: block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>TraderSuite Web</h1>
+    <div class="lang-toggle">
+      <button id="btn-en" class="active" onclick="setLang('en')">EN</button>
+      <button id="btn-ru" onclick="setLang('ru')">RU</button>
+    </div>
+  </header>
+
+  <!-- DRAFT 2026-11-07: the ad network is not chosen yet. Fill in the [bracketed] parts of the
+       advertising sections and have the owner read the whole text before publishing (RELEASE_TODO). -->
+
+  <!-- ====================== RU ====================== -->
+  <div data-lang="ru">
+    <p class="lead">Политика конфиденциальности сайта</p>
+
+    <p>Эта политика описывает, как сайт TraderSuite («сайт», «мы») обращается с вашими данными.
+    Она относится только к сайту. Для приложений TraderSuite для iPhone, iPad, Mac и Android действует
+    <a href="https://nofearjoe.github.io/TraderSuite/privacy.html">отдельная политика</a>. Коротко:
+    сайт бесплатный, не требует регистрации и хранит ваши данные только в вашем браузере. Сайт
+    показывает рекламу.</p>
+
+    <h2>Какие данные мы собираем</h2>
+    <p>У сайта нет учётных записей, регистрации и входа. Мы не запрашиваем имя, e-mail, номер телефона
+    или платёжные данные. Мы не используем сервисы аналитики.</p>
+
+    <h2>Данные, которые вы создаёте на сайте</h2>
+    <p>Размер депозита, введённый в калькуляторы, списки инструментов, журнал сделок, портфели облигаций, стратегии и
+    черновики расчётов хранятся только в вашем браузере (IndexedDB и localStorage). Там же хранятся выбранные
+    язык и тема. Эти данные не отправляются на наши серверы, и мы не можем их увидеть.</p>
+
+    <h2>Сетевые запросы</h2>
+    <p>Чтобы показать биржевые данные, ваш браузер запрашивает публичные сведения о торговых
+    инструментах. К API Deutsche Bundesbank браузер обращается напрямую. Запросы к Московской бирже
+    (MOEX ISS), Cboe, TreasuryDirect и ESMA идут через наш промежуточный сервер, потому что эти
+    сервисы не принимают запросы прямо со страниц сайтов. Этот сервер передаёт дальше только запрос об инструменте, не
+    передаёт cookie и ничего не сохраняет. Как и при посещении любого сайта, эти сервисы и наш
+    хостинг-провайдер видят ваш IP-адрес и время запроса и могут хранить их в технических журналах
+    по своим правилам.</p>
+
+    <h2>Реклама</h2>
+    <p>Сайт показывает рекламу сети [название рекламной сети]. Рекламная сеть может использовать
+    cookie и похожие технологии, получать ваш IP-адрес и сведения о браузере и устройстве, чтобы
+    показывать рекламу и измерять её эффективность. Эти данные обрабатывает рекламная сеть по своей
+    политике конфиденциальности: [ссылка на политику рекламной сети]. [Если реклама персонализирована:
+    как дать или отозвать согласие и как отказаться от персонализированной рекламы.] Реклама не
+    получает данные, которые вы вводите в калькуляторы и портфели.</p>
+
+    <h2>Cookie</h2>
+    <p>Сам сайт не устанавливает cookie. Cookie может устанавливать рекламная сеть (см. раздел
+    «Реклама»).</p>
+
+    <h2>Дети</h2>
+    <p>Сайт не предназначен для детей и сознательно не собирает данные детей.</p>
+
+    <h2>Удаление данных</h2>
+    <p>Все ваши данные лежат в вашем браузере. Чтобы удалить их, очистите данные этого сайта в
+    настройках браузера. Удалить их у нас не нужно: у нас их нет.</p>
+
+    <h2>Изменения политики</h2>
+    <p>Мы можем обновлять эту политику. Актуальная версия всегда доступна на этой странице.</p>
+
+    <h2>Связаться с нами</h2>
+    <p>По вопросам о конфиденциальности напишите нам:</p>
+    <a class="contact" href="mailto:mesterra.co@gmail.com">mesterra.co@gmail.com</a>
+
+    <footer>
+      <p>TraderSuite · 2026</p>
+    </footer>
+  </div>
+
+  <!-- ====================== EN ====================== -->
+  <div data-lang="en" class="show">
+    <p class="lead">Website Privacy Policy</p>
+
+    <p>This policy describes how the TraderSuite website ("the website", "we") handles your data. It
+    covers the website only; the TraderSuite apps for iPhone, iPad, Mac and Android have
+    <a href="https://nofearjoe.github.io/TraderSuite/privacy.html">their own policy</a>. In short: the
+    website is free, needs no account, and keeps your data in your browser only. The website shows
+    ads.</p>
+
+    <h2>Data we collect</h2>
+    <p>The website has no accounts, sign-up or sign-in. We don't ask for your name, email, phone
+    number or payment details. We use no analytics services.</p>
+
+    <h2>Data you create on the website</h2>
+    <p>The deposit amount you type into the calculators, watchlists, the trade journal, bond portfolios, strategies and
+    calculator drafts are stored only in your browser (IndexedDB and localStorage), along with your chosen language and
+    theme. This data is never sent to our servers and we cannot see it.</p>
+
+    <h2>Network requests</h2>
+    <p>To show exchange data, your browser requests public information about trading instruments. It
+    calls the Deutsche Bundesbank API directly. Requests to the Moscow Exchange (MOEX ISS), Cboe,
+    TreasuryDirect and ESMA go through our relay server, because those services don't accept requests
+    straight from web pages. The relay forwards only the instrument request, passes on no cookies and stores nothing.
+    As with any website, these services and our hosting provider see your IP address and the time of
+    the request and may keep them in technical logs under their own rules.</p>
+
+    <h2>Advertising</h2>
+    <p>The website shows ads from [ad network name]. The ad network may use cookies and similar
+    technologies and receive your IP address and information about your browser and device to show
+    ads and measure them. It processes this data under its own privacy policy: [link to the ad
+    network's policy]. [If ads are personalized: how to give or withdraw consent and how to opt out
+    of personalized ads.] Ads never receive what you enter in the calculators or the
+    portfolios.</p>
+
+    <h2>Cookies</h2>
+    <p>The website itself sets no cookies. The ad network may set cookies (see "Advertising").</p>
+
+    <h2>Children</h2>
+    <p>The website is not intended for children and does not knowingly collect children's data.</p>
+
+    <h2>Deleting your data</h2>
+    <p>All your data lives in your browser. To delete it, clear this website's data in your browser
+    settings. There is nothing to delete on our side: we don't have it.</p>
+
+    <h2>Changes to this policy</h2>
+    <p>We may update this policy. The current version is always available on this page.</p>
+
+    <h2>Contact us</h2>
+    <p>For privacy questions, write to us:</p>
+    <a class="contact" href="mailto:mesterra.co@gmail.com">mesterra.co@gmail.com</a>
+
+    <footer>
+      <p>TraderSuite · 2026</p>
+    </footer>
+  </div>
+
+</div>
+<script>
+  function setLang(lang) {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-lang]').forEach(function (el) {
+      el.classList.toggle('show', el.getAttribute('data-lang') === lang);
+    });
+    document.getElementById('btn-ru').classList.toggle('active', lang === 'ru');
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+  }
+  // Default to the browser language when it is English.
+  if ((navigator.language || '').slice(0, 2).toLowerCase() === 'en') setLang('en');
+</script>
+</body>
+</html>

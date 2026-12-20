@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/app-icon.png" />
+    <link rel="apple-touch-icon" href="/app-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fbfbfd" />
+    <!-- The static pages' title, description, canonical URL and text: scripts/prerender.ts. -->
+    <!-- Safari on iOS shows Apple's Smart App Banner for the app; other browsers get the site's own (AppPromo.tsx). -->
+    <meta name="apple-itunes-app" content="app-id=6782816260" />
+    <meta name="description" content="TraderSuite: калькулятор лотов и усреднения для фьючерсов, портфель облигаций и опционный калькулятор для Мосбиржи, CME, Eurex и SGX." />
+    <title>TraderSuite</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

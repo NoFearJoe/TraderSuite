@@ -1,0 +1,9 @@
+.instrument-icon { display: inline-grid; place-items: center; color: #fff; font-weight: 600; flex: none; }
+.exchange-menu {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px;
+  border-radius: 999px; font-weight: 600; color: var(--accent); cursor: pointer; white-space: nowrap;
+}
+.exchange-menu:hover { background: var(--surface-2); }
+.exchange-menu select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.exchange-menu[data-disabled] { color: var(--text); cursor: default; }
+.exchange-menu[data-disabled] svg { display: none; }

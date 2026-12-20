@@ -40,8 +40,9 @@ struct DepositsListView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
-                    DepositCreateView(initialExchange: exchange, exchanges: exchanges) { name, exchange, balance in
-                        create(name: name, exchange: exchange, balance: balance)
+                    DepositCreateView(initialExchange: exchange, exchanges: exchanges,
+                                      showsRisk: assetClass == .futures) { name, exchange, balance, risk in
+                        create(name: name, exchange: exchange, balance: balance, risk: risk)
                     }
                 } label: {
                     Label(String(localized: "action_add_deposit"), systemImage: "plus")
@@ -78,8 +79,8 @@ struct DepositsListView: View {
                 Section {
                     ForEach(model.deposits) { deposit in
                         NavigationLink {
-                            DepositEditView(deposit: deposit) { name, balance in
-                                model.updateDeposit(deposit, name: name, balanceText: balance)
+                            DepositEditView(deposit: deposit) { name, balance, risk in
+                                model.updateDeposit(deposit, name: name, balanceText: balance, riskText: risk)
                             }
                         } label: {
                             row(deposit)
@@ -103,7 +104,9 @@ struct DepositsListView: View {
     private func row(_ deposit: DepositEntity) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(deposit.name)
-            Text("\(formatMoney(deposit.balance, currencyCode: deposit.currencyCode))")
+            Text([formatMoney(deposit.balance, currencyCode: deposit.currencyCode),
+                  deposit.defaultRiskPercent.map { String(format: L("web_deposit_risk_value"), "\(formatDecimal($0)) %") }]
+                .compactMap { $0 }.joined(separator: " · "))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
@@ -114,9 +117,9 @@ struct DepositsListView: View {
         return (model?.deposits.count ?? 0) >= SubscriptionLimit.depositsPerExchange
     }
 
-    private func create(name: String, exchange: ExchangeID, balance: String) -> Bool {
+    private func create(name: String, exchange: ExchangeID, balance: String, risk: String) -> Bool {
         guard let model,
-              model.addDeposit(name: name, exchange: exchange, balanceText: balance) != nil
+              model.addDeposit(name: name, exchange: exchange, balanceText: balance, riskText: risk) != nil
         else { return false }
         env.analytics.log(.depositCreated, [.exchange: exchange.rawValue])
         return true

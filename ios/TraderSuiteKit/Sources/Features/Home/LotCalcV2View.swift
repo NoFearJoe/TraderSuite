@@ -30,6 +30,16 @@ struct LotCalcV2View: View {
     @State private var showDeleteTradeError = false
     /// The custom-risk popup (a Menu can't host a text field).
     @State private var showCustomRisk = false
+    /// The take-profit level being edited (nil id = a new one).
+    @State private var editingLevel: EditedLevel?
+    /// Completing the journaled trade from here asks for the exit price.
+    @State private var completing: TradeEntity?
+    @State private var journalModel: TradeJournalViewModel?
+
+    private struct EditedLevel: Identifiable {
+        let level: TakeProfitInput?
+        var id: String { level?.id.uuidString ?? "new" }
+    }
     @FocusState private var entryFocused: Bool
 
     var body: some View {
@@ -38,8 +48,10 @@ struct LotCalcV2View: View {
             detailRows
             saveToJournalButton
             Spacer(minLength: 0)
+            modePicker
             statusRow
             fieldsRow
+            takeProfitRow
             controlsRow
         }
         .padding(.top, 8)
@@ -67,9 +79,21 @@ struct LotCalcV2View: View {
         }
         .sheet(isPresented: $showingDepositPicker) {
             DepositPickerSheet(selectedID: selectedDepositID) { id in
-                selectedDepositID = id
-                env.selectedDepositID = id
+                selectDeposit(id)
             }
+        }
+        .sheet(item: $editingLevel) { edited in
+            TakeProfitEditorSheet(
+                level: edited.level, currency: currency,
+                preview: { id, price, lots in
+                    model.takeProfitPreview(id: id, priceText: price, lotsText: lots,
+                                            depositBalance: selectedDeposit?.balance, spec: spec)
+                },
+                onCommit: { price, lots in model.commitTakeProfit(id: edited.level?.id, priceText: price, lotsText: lots) }
+            )
+        }
+        .sheet(item: $completing, onDismiss: refreshSavedToJournal) { trade in
+            if let journalModel { TradeCompleteSheet(model: journalModel, trade: trade, partial: false) }
         }
         .alert(Text("field_risk_percent"), isPresented: $showCustomRisk) {
             TextField("0", text: $model.customRiskText)
@@ -104,8 +128,9 @@ struct LotCalcV2View: View {
         }
         .onChange(of: selectedDepositID) { _, _ in refreshSavedToJournal() }
         .onAppear {
-            loadDraft()
+            if journalModel == nil { journalModel = TradeJournalViewModel(store: env.trades) }
             prepareDeposit()
+            loadDraft()
             refreshSavedToJournal()
         }
         .onDisappear {
@@ -123,18 +148,50 @@ struct LotCalcV2View: View {
     /// rather than clipping so the no-scroll layout always fits.
     private var resultDisplay: some View {
         VStack(alignment: .trailing, spacing: 2) {
-            Text("field_lots_count")
+            Text(readoutCaption)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            Text("\(result?.lots ?? 0)")
+            Text(readoutValue)
                 .font(.system(size: 72, weight: .bold, design: .monospaced))
                 .lineLimit(1)
                 .minimumScaleFactor(0.3)
                 .contentTransition(.numericText())
-                .animation(.snappy, value: result?.lots ?? 0)
+                .animation(.snappy, value: readoutValue)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityIdentifier("calc.result")
+    }
+
+    /// What the mode solves for: the lots, the risk the typed lots take, or the stop they allow.
+    private var readoutCaption: String {
+        switch model.mode {
+        case .lots: return L("field_lots_count")
+        case .risk: return L("web_field_risk_share")
+        case .stop: return L("field_stop_loss_price")
+        }
+    }
+
+    private var readoutValue: String {
+        switch model.mode {
+        case .lots: return "\(result?.lots ?? 0)"
+        case .risk: return result.map { "\(formatDecimal(($0.riskShare * 100).rounded(scale: 2))) %" } ?? "0 %"
+        case .stop: return result.map { formatPrice($0.stop, tick: spec?.minStep ?? 1) } ?? "—"
+        }
+    }
+
+    /// "Что считать": Лоты | Риск | Стоп-лосс (web 2026-11-22). Switching carries what the current
+    /// mode solved into its field.
+    private var modePicker: some View {
+        Picker(L("web_calc_mode"), selection: Binding(
+            get: { model.mode },
+            set: { next in withAnimation(.snappy) { model.switchMode(next, current: result) } }
+        )) {
+            Text(L("field_lots")).tag(LotCalcMode.lots)
+            Text(L("field_risk")).tag(LotCalcMode.risk)
+            Text(L("field_stop_loss_price")).tag(LotCalcMode.stop)
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("calc.mode")
     }
 
     /// What blocks the calculation, if anything.
@@ -159,10 +216,18 @@ struct LotCalcV2View: View {
                 .foregroundStyle(.red)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if result == nil {
-            Label(L("empty_lot_calc_prompt"), systemImage: "info.circle")
+            Label(L(emptyPromptKey), systemImage: "info.circle")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var emptyPromptKey: String {
+        switch model.mode {
+        case .lots: return "empty_lot_calc_prompt"
+        case .risk: return "web_empty_risk_calc_prompt"
+        case .stop: return "web_empty_stop_calc_prompt"
         }
     }
 
@@ -184,8 +249,29 @@ struct LotCalcV2View: View {
                 L("field_margin_short"),
                 result.map { moneyWithDepositShare($0.margin) } ?? "—"
             )
+            if model.mode == .lots {
+                if let plan = result?.takeProfit.plan, case .plan(_, let rr) = result?.takeProfit {
+                    CalcV2DetailRow(L(model.takeProfits.count > 1 ? "web_field_profit_at_take_profits" : "web_field_profit_at_take_profit"),
+                                    moneyWithDepositShare(plan.totalProfit) + (rr.map { " · \(formatRewardToRisk($0))" } ?? ""))
+                }
+            } else {
+                CalcV2DetailRow(
+                    model.mode == .risk ? L("web_field_stop_distance") : L("field_lots"),
+                    result.map { model.mode == .risk
+                        ? String.localizedStringWithFormat(L("web_ticks_count"), NSDecimalNumber(decimal: $0.adverseTicks).intValue)
+                        : "\($0.lots)" } ?? "—"
+                )
+            }
             if let result, result.limitedByMargin {
                 CalcV2WarningRow("warning_margin_limited")
+            }
+            if let result, result.exceedsMargin {
+                CalcV2WarningRow(LocalizedStringKey(L("web_warning_margin_exceeds_deposit")))
+            }
+            if let setRisk = result?.setRisk {
+                CalcV2WarningRow(LocalizedStringKey(String(
+                    format: L(setRisk.relation == .roundedDown ? "web_risk_rounded_down" : "web_warning_risk_over_set"),
+                    formatDecimal(setRisk.percent))))
             }
         }
     }
@@ -198,32 +284,49 @@ struct LotCalcV2View: View {
         return "\(money) · \(formatDecimal(amount / balance * 100)) %"
     }
 
-    /// Save the displayed sizing as an open trade — under the details, hidden
-    /// while the recommendation is zero lots (nothing to record). Once the
-    /// inputs are in the journal the button turns into the destructive
-    /// "remove from journal" (re-saving restores it, so no confirmation).
+    /// The journal row under the details (web rules, 2026-12-20): "Сохранить в журнал" saves the
+    /// sizing as a PLANNED trade; once these inputs are in the deposit's journal (planned or in
+    /// progress) the row shows the trade's status (switchable), "Обновить в журнале" when the inputs
+    /// changed since, and the destructive remove (re-saving restores it, so no confirmation).
     @ViewBuilder
     private var saveToJournalButton: some View {
-        if let result, result.lots > 0 {
-            if savedToJournal {
+        if let trade = journaledTrade {
+            HStack(spacing: 10) {
+                TradeStatusMenu(trade: trade, onStatus: { status in
+                    if status == .closed { completing = trade } else {
+                        journalModel?.changeStatus(trade, to: status)
+                        refreshSavedToJournal()
+                    }
+                }, onClosePart: {})
+                if let plan = currentPlan, plan.differs(from: trade) {
+                    Button { updateTrade(trade, plan) } label: {
+                        Label(L("web_action_update_trade"), systemImage: "arrow.triangle.2.circlepath")
+                            .fontWeight(.semibold)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
+                    .accessibilityIdentifier("calc.updateTrade")
+                } else {
+                    Spacer()
+                }
                 Button(role: .destructive, action: deleteTrade) {
-                    Label(L("action_remove_from_journal"), systemImage: "trash")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
+                    Image(systemName: "trash")
                 }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.roundedRectangle(radius: 12))
+                .accessibilityLabel(L("action_remove_from_journal"))
                 .accessibilityIdentifier("calc.deleteTrade")
-            } else {
-                Button(action: { saveTrade(result) }) {
-                    Label(L("action_save_trade"), systemImage: "book")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.roundedRectangle(radius: 12))
-                .accessibilityIdentifier("calc.saveTrade")
             }
+        } else if let plan = currentPlan {
+            Button(action: { saveTrade(plan) }) {
+                Label(L("action_save_trade"), systemImage: "book")
+                    .fontWeight(.semibold)
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .accessibilityIdentifier("calc.saveTrade")
         }
     }
 
@@ -237,12 +340,59 @@ struct LotCalcV2View: View {
                 accessibilityID: "calc.entry",
                 focus: $entryFocused
             )
-            CalcV2PriceField(
-                label: L("field_stop_loss_price"),
-                text: $model.stopText,
-                accessibilityID: "calc.stop"
-            )
+            if model.mode != .stop {
+                CalcV2PriceField(
+                    label: L("field_stop_loss_price"),
+                    text: $model.stopText,
+                    accessibilityID: "calc.stop"
+                )
+            }
+            if model.mode != .lots {
+                CalcV2PriceField(
+                    label: L("field_lots"),
+                    text: $model.lotsText,
+                    accessibilityID: "calc.lots",
+                    wholeNumbers: true
+                )
+            }
         }
+    }
+
+    /// The take-profit levels as one scrollable row of compact chips ("TP 1 · 110 × 2"), then "+".
+    /// A tap edits the level in a sheet with its live profit.
+    private var takeProfitRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(model.takeProfits.enumerated()), id: \.element.id) { index, level in
+                    Button { editingLevel = EditedLevel(level: level) } label: {
+                        Text(takeProfitChipText(level, index: index))
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(Color.green.opacity(0.15), in: Capsule())
+                            .foregroundStyle(.green)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("takeProfit.level.\(index)")
+                }
+                Button { editingLevel = EditedLevel(level: nil) } label: {
+                    Label(L("web_action_add_take_profit"), systemImage: "plus")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(.fill.tertiary, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("takeProfit.add")
+            }
+        }
+    }
+
+    private func takeProfitChipText(_ level: TakeProfitInput, index: Int) -> String {
+        let name = String(format: L("web_take_profit_short"), index + 1)
+        let price = parseDecimal(level.priceText).map { formatPrice($0, tick: spec?.minStep ?? 1) } ?? level.priceText
+        let lots = result?.takeProfit.plan.flatMap { $0.legs.indices.contains(index) ? $0.legs[index].lots : nil }
+        return lots.map { "\(name) · \(price) × \($0)" } ?? "\(name) · \(price)"
     }
 
     // MARK: Compact controls (deposit / risk / trade type)
@@ -268,8 +418,7 @@ struct LotCalcV2View: View {
             Menu {
                 ForEach(deposits) { deposit in
                     Button {
-                        selectedDepositID = deposit.id
-                        env.selectedDepositID = deposit.id
+                        selectDeposit(deposit.id)
                     } label: {
                         if deposit.id == selectedDeposit?.id {
                             Label(depositMenuTitle(deposit), systemImage: "checkmark")
@@ -403,68 +552,59 @@ struct LotCalcV2View: View {
 
     // MARK: Journal (same rules as the old screen)
 
+    /// What "save to journal" saves: the sized trade with its levels (nil at 0 lots or while a level
+    /// is unfinished or wrong).
+    private var currentPlan: TradePlan? {
+        model.plan(detail: detail, spec: spec, depositBalance: selectedDeposit?.balance, depositID: selectedDeposit?.id)
+    }
+
+    /// The deposit's planned or in-progress trade on these inputs: entry, stop (typed or found) and
+    /// direction.
     private var journaledTrade: TradeEntity? {
+        _ = savedToJournal // re-read when the journal changes from here
         guard let entry = parseDecimal(model.entryText),
-              let stop = parseDecimal(model.stopText) else { return nil }
-        return try? env.trades.openTrade(
+              let stop = model.mode == .stop ? result?.stop : parseDecimal(model.stopText) else { return nil }
+        return try? env.trades.activeTrade(
             exchangeIDRaw: detail.exchange.rawValue,
             symbol: detail.symbol,
             directionRaw: model.direction.journalRawValue,
             entryPrice: entry,
-            stopPrice: stop
+            stopPrice: stop,
+            depositID: selectedDeposit?.id
         )
     }
 
     private func refreshSavedToJournal() {
-        savedToJournal = journaledTrade != nil
+        savedToJournal.toggle()
     }
 
-    private func saveTrade(_ result: LotCalcResult) {
-        guard let spec,
-              let deposit = selectedDeposit,
-              let entry = parseDecimal(model.entryText),
-              let stop = parseDecimal(model.stopText),
-              let whole = model.riskWholePercent
-        else { return }
-        guard journaledTrade == nil else {
-            savedToJournal = true
-            return
-        }
+    private func saveTrade(_ plan: TradePlan) {
         do {
-            try env.trades.add(
-                exchangeIDRaw: detail.exchange.rawValue,
-                family: detail.family,
-                symbol: detail.symbol,
-                depositID: deposit.id,
-                currencyCode: currency,
-                directionRaw: model.direction.journalRawValue,
-                entryPrice: entry,
-                stopPrice: stop,
-                lots: result.lots,
-                riskPercent: whole / 100,
-                plannedRisk: result.lossAtStop,
-                minStep: spec.minStep,
-                stepPrice: spec.stepPrice,
-                commissionRoundTripPerLot: CommissionModel(spec: spec, brokerFeePerSide: 0).roundTripPerLot
-            )
-            savedToJournal = true
+            try TradeJournal.save(env.trades, plan: plan)
             env.analytics.log(.tradeSaved, [
                 .exchange: detail.exchange.rawValue,
                 .symbol: detail.symbol,
-                .lots: String(result.lots),
+                .lots: String(plan.lots),
             ])
         } catch {
             showSaveTradeError = true
         }
+        refreshSavedToJournal()
     }
 
-    /// Remove the open trade matching the current inputs. The row flips back
-    /// to "Сохранить в журнал"; the next save re-creates it.
-    private func deleteTrade() {
-        guard let trade = journaledTrade else {
-            savedToJournal = false
-            return
+    private func updateTrade(_ trade: TradeEntity, _ plan: TradePlan) {
+        if plan.lots < trade.closedLots { return showSaveTradeError = true }
+        do {
+            try TradeJournal.update(env.trades, trade: trade, plan: plan)
+        } catch {
+            showSaveTradeError = true
         }
+        refreshSavedToJournal()
+    }
+
+    /// Remove the trade matching the current inputs; the next save re-creates it.
+    private func deleteTrade() {
+        guard let trade = journaledTrade else { return refreshSavedToJournal() }
         do {
             try env.trades.delete(trade)
             env.analytics.log(.tradeDeleted, [.exchange: detail.exchange.rawValue])
@@ -488,6 +628,13 @@ struct LotCalcV2View: View {
         selectedDeposit?.currencyCode ?? detail.exchange.currencyCode
     }
 
+    /// Size from another deposit, taking its default risk when it has one.
+    private func selectDeposit(_ id: UUID) {
+        selectedDepositID = id
+        env.selectedDepositID = id
+        model.applyDepositRisk(selectedDeposit?.defaultRiskPercent)
+    }
+
     private func prepareDeposit() {
         if selectedDepositID == nil {
             selectedDepositID = env.selectedDepositID ?? deposits.first?.id
@@ -503,7 +650,11 @@ struct LotCalcV2View: View {
                 symbol: detail.symbol,
                 kindRaw: CalcKind.lot.rawValue),
               let draft = try? JSONDecoder().decode(LotCalcDraft.self, from: entity.payload)
-        else { return }
+        else {
+            // No draft: the deposit's default risk, when it has one.
+            model.applyDepositRisk(selectedDeposit?.defaultRiskPercent)
+            return
+        }
         model.apply(draft)
         draftLoaded = true
     }

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Core
 
 /// CRUD access to the trade journal, backed by a SwiftData `ModelContext`.
 ///
@@ -55,6 +56,26 @@ public struct TradeJournalStore {
         return try trades(forExchange: exchangeIDRaw).first { $0.isOpen && $0.planKey == key }
     }
 
+    /// A not-yet-closed trade (planned or open) with the same plan within `depositID` — what a
+    /// calculator shows as "in the journal" (web rule: matched by planKey among active trades). A nil
+    /// `depositID` matches any deposit.
+    public func activeTrade(
+        exchangeIDRaw: String,
+        symbol: String,
+        directionRaw: String,
+        entryPrice: Decimal,
+        stopPrice: Decimal,
+        depositID: UUID?
+    ) throws -> TradeEntity? {
+        let key = TradeEntity.planKey(
+            symbol: symbol, directionRaw: directionRaw,
+            entryPrice: entryPrice, stopPrice: stopPrice
+        )
+        return try trades(forExchange: exchangeIDRaw).first {
+            $0.isActive && $0.planKey == key && (depositID == nil || $0.depositID == depositID)
+        }
+    }
+
     /// Insert a new open trade and persist it.
     @discardableResult
     public func add(
@@ -72,6 +93,9 @@ public struct TradeJournalStore {
         minStep: Decimal,
         stepPrice: Decimal,
         commissionRoundTripPerLot: Decimal,
+        initialMargin: Decimal = 0,
+        takeProfits: [TakeProfitLevel] = [],
+        status: TradeStatus = .open,
         now: Date = .now
     ) throws -> TradeEntity {
         let trade = TradeEntity(
@@ -89,8 +113,11 @@ public struct TradeJournalStore {
             minStep: minStep,
             stepPrice: stepPrice,
             commissionRoundTripPerLot: commissionRoundTripPerLot,
+            statusRaw: status.rawValue,
             openedAt: now
         )
+        trade.initialMargin = initialMargin
+        trade.takeProfits = takeProfits
         trade.planKey = TradeEntity.planKey(
             symbol: symbol, directionRaw: directionRaw,
             entryPrice: entryPrice, stopPrice: stopPrice
@@ -113,6 +140,22 @@ public struct TradeJournalStore {
         trade.profit = profit
         trade.closedAt = closedAt
         trade.status = .closed
+        try context.save()
+    }
+
+    /// Move a planned trade to open ("В работе"), restamping `openedAt`.
+    public func markOpen(_ trade: TradeEntity, now: Date = .now) throws {
+        trade.status = .open
+        trade.openedAt = now
+        try context.save()
+    }
+
+    /// Close a trade with no result (an exit price left blank): the stats skip it.
+    public func closeWithoutResult(_ trade: TradeEntity, now: Date = .now) throws {
+        trade.status = .closed
+        trade.closedAt = now
+        trade.exitPrice = nil
+        trade.profit = nil
         try context.save()
     }
 

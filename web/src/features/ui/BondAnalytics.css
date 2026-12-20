@@ -1,0 +1,123 @@
+/* Portfolio analytics, the screener and the compare screen (web, product owner 2026-12-06). */
+
+.analytics__body { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+
+/* Figure tiles that wrap; the value never clips (it eases down, then wraps). */
+.ba-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 42%), 1fr)); gap: var(--space-2); }
+.ba-stat {
+  display: flex; flex-direction: column; gap: 2px; padding: 10px var(--space-3); border-radius: var(--radius-m);
+  background: var(--surface-2); min-width: 0; container-type: inline-size;
+}
+.ba-stat__label { font-size: 12px; line-height: 1.3; color: var(--text-2); }
+.ba-stat__value {
+  font-size: clamp(14px, 10cqi, 18px); font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ba-stat__value { white-space: normal; }
+.ba-stat__value.warning { color: var(--warning); }
+.ba-stat__sub { font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+/* Categorical colours: the theme's chart tokens. */
+.ba-c0 { background: var(--accent); }
+.ba-c1 { background: var(--chart-2); }
+.ba-c2 { background: var(--chart-3); }
+.ba-c3 { background: var(--chart-4); }
+.ba-c4 { background: var(--chart-5); }
+.ba-c5 { background: var(--text-3); }
+
+.ba-breakdowns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); padding: var(--space-3); }
+.ba-breakdown { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.ba-breakdown__title { font-size: 13px; font-weight: 600; }
+.ba-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-3); gap: 2px; }
+.ba-bar__part { min-width: 3px; }
+.ba-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ba-legend li { display: flex; align-items: center; gap: var(--space-2); }
+.ba-legend__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ba-legend__value { font-variant-numeric: tabular-nums; color: var(--text-2); white-space: nowrap; }
+.ba-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+
+.ba-warning { color: var(--warning); margin: var(--space-2) var(--space-3) 0; }
+.ba-issuers { list-style: none; margin: var(--space-3) 0 0; padding: 0 var(--space-3) var(--space-3); display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.ba-issuer { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ba-issuer__head { display: flex; gap: var(--space-2); justify-content: space-between; font-size: 14px; }
+.ba-issuer__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ba-issuer__share { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.ba-meter { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.ba-meter__fill { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.ba-meter__fill--warn { background: var(--warning); }
+
+/* Charts: SVG by hand, the text in the UI's colours. */
+.ba-chart-scroll { overflow-x: auto; padding: var(--space-3); }
+.ba-chart { padding: var(--space-3); }
+.ba-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ba-chart__axis-title { text-align: center; font-size: 12px; color: var(--text-2); }
+.ba-axis { fill: var(--text-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+.ba-grid { stroke: var(--border); stroke-width: 1; }
+.ba-years__bar { fill: var(--accent); opacity: 0.85; }
+.ba-years__bar--on { opacity: 1; }
+.ba-curve { fill: none; stroke: var(--text-3); stroke-width: 2; stroke-dasharray: 6 4; }
+.ba-point { fill: var(--accent); fill-opacity: 0.55; stroke: var(--accent); stroke-width: 1.5; cursor: pointer; }
+.ba-point--below { fill: var(--warning); stroke: var(--warning); }
+.ba-point--on { fill-opacity: 0.9; }
+/* The map's viewBox is 640 wide: on a phone its labels would shrink to ~6 px, so they grow in user units. */
+@media (max-width: 600px) { .ba-chart .ba-axis { font-size: 20px; } }
+.ba-hover-note { margin: 0 var(--space-3) var(--space-2); color: var(--text-2); }
+
+.ba-scenarios { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-4); padding: var(--space-3); }
+.ba-subtitle { font-size: 15px; font-weight: 600; margin: 0 0 var(--space-2); }
+.ba-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
+.ba-controls .segmented { max-width: 100%; }
+.ba-shock td, .ba-shock th { white-space: nowrap; }
+
+.ba-goal-input { max-width: 320px; padding: var(--space-3) var(--space-3) 0; }
+.ba-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; padding: var(--space-3); align-items: end; }
+.ba-month { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+.ba-month__track { position: relative; width: 100%; height: 90px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.ba-month__bar { position: absolute; left: 15%; right: 15%; bottom: 0; background: var(--text-3); border-radius: 3px 3px 0 0; }
+.ba-month__bar--ok { background: var(--buy); }
+.ba-month__target { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--accent); z-index: 1; }
+.ba-month__value, .ba-month__label { font-size: 10px; color: var(--text-2); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+.ba-tax-hint { display: flex; gap: 6px; align-items: flex-start; margin: 0 var(--space-3) var(--space-3); }
+.analytics .section__body > .ba-stats, .analytics .section__body > .ba-controls { padding: var(--space-3); margin: 0; }
+.analytics .section__body > .table-wrap { padding: 0 var(--space-3) var(--space-3); }
+
+/* The purchase preview inside the add dialog. */
+.purchase-preview { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-m); background: var(--surface-2); font-size: 13px; }
+.purchase-preview__title { font-weight: 600; }
+.purchase-preview__row { display: flex; justify-content: space-between; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.purchase-preview__row span:first-child { color: var(--text-2); }
+
+/* The screener: filters on top (a panel on a wide screen), results below. */
+.screener__filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); padding: var(--space-3); }
+.screener__group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.screener__label { font-size: 12px; color: var(--text-2); }
+.screener__checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.screener__check {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-strong);
+  font-size: 13px; cursor: pointer; background: var(--surface); color: var(--text);
+}
+.screener__check--on { background: var(--accent-soft); color: var(--accent-soft-ink); border-color: transparent; }
+.screener__range { display: flex; gap: 6px; }
+.screener__range input, .screener__select {
+  width: 100%; min-width: 0; padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 14px;
+}
+.screener__bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; padding: 0 var(--space-3) var(--space-3); }
+.screener__actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.screener__results td.check, .screener__results th.check { width: 36px; text-align: center; }
+.screener__row-sub { font-size: 12px; color: var(--text-2); }
+.screener__results .cell-bond__name, .screener__results .screener__row-sub { display: block; }
+.screener__actions .screener__select { width: auto; }
+.screener__cards { display: flex; flex-direction: column; }
+@media (min-width: 1024px) { .screener__cards { display: none; } }
+.screener__card { display: flex; gap: var(--space-3); align-items: center; padding: 10px var(--space-3); border-top: 1px solid var(--border); }
+.screener__card:first-child { border-top: none; }
+.screener__card-main { flex: 1; min-width: 0; cursor: pointer; }
+.screener__card-figures { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+
+/* Compare: a column per bond. */
+.compare__table th[scope='row'] { font-weight: 400; color: var(--text-2); white-space: nowrap; }
+.compare__table td { min-width: 140px; }
+.compare__head { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.compare__best { color: var(--buy); font-weight: 600; }

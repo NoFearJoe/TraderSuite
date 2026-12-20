@@ -9,6 +9,7 @@ US options and German federal bonds.
 ```
 ios/        iOS + macOS app (SwiftUI, Swift 6), the reference; see ios/CLAUDE.md
 android/    Android app (Kotlin, Compose), being ported; see android/CLAUDE.md
+web/        browser version (TypeScript, React), planned; see web/CLAUDE.md
 docs/       public website + privacy policy
 .claude/    Claude Code skills: store screenshots/previews for iOS and Google Play (run from the root)
 CLAUDE.md   this file: everything that holds on EVERY platform
@@ -66,9 +67,21 @@ Where things go:
   selection the registry no longer has falls back to the region default.
 - Navigation: asset-class tabs Фьючерсы | Облигации | Опционы | Настройки
   (Settings last). Each asset class keeps its own journal.
-- Deposits are scoped per (exchange, instrument class) and carry no risk: risk
-  lives on the calculators. They open from the futures and options tabs, not
-  from Settings — they are the calculators' input, not a setting.
+- Deposits are scoped per (exchange, instrument class). They open from the futures and options tabs,
+  not from Settings — they are the calculators' input, not a setting. The risk is chosen on the
+  calculators; a futures deposit may carry an optional DEFAULT risk that picking it (or opening a
+  calculator with no draft) applies (web 2026-11-22, iOS 2026-12-20; Android still has none).
+- Web features in iOS (product owner, 2026-12-20): iOS gets everything the website has beyond the apps
+  (`web/CLAUDE.md` "Product decisions": trade statuses + planning, partial exits, take-profits, stop at
+  breakeven, the journal summary, insights, the AI prompt, the lot calculator's three modes, bond
+  portfolio analytics + taxes, screener, compare, purchase preview), with the web's rules. NOT ported:
+  the interactive tutorials (later) and anything web-only (ads, SEO, proxy, app promo). Android is NOT
+  touched, so iOS adds no analytics events (`AnalyticsTest` checks the catalogs match). The ИИС-Б/ИИС-3
+  tax exemption assumes the account's terms are met (confirmed).
+- The website is free for everyone and earns from ads; it has no accounts, no settings tab, no
+  reminders, no MOEX region restriction and its own privacy policy (product owner, 2026-11-07). Its
+  futures deposits (name, balance, optional default risk) live in the browser's preferences, several
+  per exchange (2026-11-22; before that a single typed amount). Details in `web/CLAUDE.md`.
 - Distribution decides the money: a build from RuStore has EVERY paid feature free and sells nothing
   (product owner, 2026-11-04: no legal entity to take payments in Russia). The App Store and Google
   Play builds sell the subscription under the rules below. It's a build choice, never a region check.
@@ -76,7 +89,10 @@ Where things go:
   the options board/chain/card. PAID (limits: 1 deposit per exchange per
   instrument class, 1 bond portfolio): more deposits, PnL analytics, extra bond
   portfolios (creation AND duplication), bond strategies and option strategy
-  CREATION (existing strategies stay viewable/editable). Locked entry points are
+  CREATION (existing strategies stay viewable/editable); on iOS also (2026-12-20) trade planning (with
+  its insights, P&L simulation and AI prompt), bond portfolio analytics (with the purchase preview),
+  the screener and compare. Trade statuses, partial exits, take-profits, breakeven, the journal summary
+  and the calculator modes stay free (the journal is free). Locked entry points are
   visibly marked and gate inside the action.
 - Expiration reminders fire at 9:00 in the device's time zone: the setup screen promises that time.
 - Analytics: iPhone/iPad and Android (both stores) report to AppMetrica with the SAME event catalog
@@ -163,6 +179,18 @@ expiration         <- LASTTRADEDATE   (YYYY-MM-DD, Europe/Moscow)
 ISS JSON is a dict of blocks, each with `columns` + `data`. Numbers are decoded as
 `Decimal`. All FORTS contracts are dated (perpetual support is for future exchanges).
 
+GOTCHA (verified 2026-11-25, also from SSL Labs in the US): every MOEX host (iss.moex.com,
+www.moex.com, apim.moex.com, …) serves a `*.moex.com` certificate issued by the Russian Trusted Sub CA
+(Минцифры), whose root browsers, Node and, by default, iOS and Android don't trust. ISS itself answers
+fine. A client must trust that root for `*.moex.com` only (keeping the public roots: MOEX also holds
+HARICA/GlobalSign certificates and may switch back). Root SHA-256
+`D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31`, as
+Gosuslugi publishes it, valid until 2032-02-27. The website goes through its proxy (`web/CLAUDE.md`);
+iOS trusts it in `ExchangeKit/MoexTrust.swift` (2026-12-20, `ISSClient`'s default session) AND needs an ATS
+exception for `moex.com` in `ios/App/Info.plist`: ATS checks system trust BEFORE the session delegate, so
+without it the app fails with -1200/-9802 while package tests (no ATS) pass; Android is
+NOT fixed yet.
+
 ## Verified MOEX ISS mapping — bonds & options (2026-07-04)
 
 Bonds (`engines/stock/markets/bonds/securities`, parsed in `MoexBondParsing`):
@@ -173,6 +201,14 @@ nextCoupon/NEXTCOUPON, maturity/MATDATE, offer/OFFERDATE + BUYBACKPRICE, НКД/
 ```
 - The list has one row PER TRADING BOARD — dedupe by SECID (first wins).
 - "No date" is the string `"0000-00-00"`, not null.
+- Web analytics (verified live 2026-12-06): `marketdata_yields` (one row per board, first wins):
+  EFFECTIVEYIELD (% ; 0 = not quoted; a bond days from redemption can quote millions of %),
+  DURATION (days), GSPREADBP, YIELDDATETYPE MATDATE | OFFER | MBS. BONDTYPE ("Облигация с плавающим
+  купоном", "Амортизируемая облигация", …) and COUPON_DETAILS ("Ключевая ставка", "Ставка RUONIA",
+  "ИПЦ", "Фиксированный …") give the coupon type. BUYBACKPRICE is a PERCENT of face (100), not money.
+  Issuer: `securities.json?q=<SECID>` with lowercase `secid`, `emitent_id`, `emitent_title` (the legal
+  form spelled out). ОФЗ zero-coupon curve: `engines/stock/zcyc.json?iss.only=yearyields` (`period`
+  years, `value` %, `tradedate`). Perpetuals have MATDATE "0000-00-00" and no principal in bondization.
 - SECTYPE (verified live): 3=ОФЗ, 4=субфедеральные, C=муниципальные,
   6=корпоративные, 7=МФО, 8=биржевые -> mapped to the coarse
   `BondCategory` (government/regional/corporate), which drives `BondIcon`.
@@ -260,6 +296,10 @@ name <- gnr_full_name (INCONSISTENT: "DBR 2 1/2 08/15/46", "Bund 41",
 
 Prices — Bundesbank SDMX (`api.statistiken.bundesbank.de/rest/data/BBSSY/`,
 key `D.KCP.EUR..{isin1}+{isin2}.`): KCP = clean % of face, KDP = dirty.
+- GOTCHA (verified live 2026-11-07): the CSV follows `Accept-Language` — German (and no header) is
+  `;`-separated with German titles, English is `,`-separated with quoted titles that contain commas.
+  Browsers (and URLSession) send the header: detect the delimiter and honour quotes (web
+  `GermanBondParsing.parsePrices`).
 - GOTCHAS: exact SDMX Accept header required (else 406); `lastNObservations`
   ignored — bound with `startPeriod` (~10 days for last price + day change);
   holidays come as "." observations (skip); HTTP 404 = "series not tracked",

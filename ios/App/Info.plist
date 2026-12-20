@@ -6,5 +6,25 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<!--
+	MOEX serves a certificate from the Russian Trusted Sub CA, which the system doesn't trust. ATS
+	evaluates system trust BEFORE the session delegate sees the challenge, so without this exception
+	the request fails with -1200/-9802 and MoexTrust never runs. The exception only moves the
+	decision to the delegate: MoexTrustDelegate still validates the chain against the Russian root
+	plus the system roots and cancels the connection otherwise. All MOEX URLs are https.
+	-->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>moex.com</key>
+			<dict>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

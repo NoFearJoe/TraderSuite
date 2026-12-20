@@ -31,8 +31,8 @@ struct DepositPickerSheet: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink {
-                        DepositCreateView(initialExchange: env.selectedExchange) { name, exchange, balance in
-                            create(name: name, exchange: exchange, balance: balance)
+                        DepositCreateView(initialExchange: env.selectedExchange, showsRisk: true) { name, exchange, balance, risk in
+                            create(name: name, exchange: exchange, balance: balance, risk: risk)
                         }
                     } label: {
                         Label(String(localized: "action_add_deposit"), systemImage: "plus")
@@ -99,12 +99,13 @@ struct DepositPickerSheet: View {
     }
 
     /// Persist a new deposit and select it. Returns success.
-    private func create(name: String, exchange: ExchangeID, balance: String) -> Bool {
+    private func create(name: String, exchange: ExchangeID, balance: String, risk: String) -> Bool {
         guard let model,
               let created = model.addDeposit(
                 name: name,
                 exchange: exchange,
-                balanceText: balance
+                balanceText: balance,
+                riskText: risk
               )
         else { return false }
         env.analytics.log(.depositCreated, [.exchange: exchange.rawValue])
@@ -118,23 +119,28 @@ struct DepositPickerSheet: View {
 /// comes from the hosting screen's `DepositsViewModel`.
 struct DepositCreateView: View {
     /// Persist the deposit; returns true on success so the screen can dismiss.
-    let onCreate: (_ name: String, _ exchange: ExchangeID, _ balance: String) -> Bool
+    let onCreate: (_ name: String, _ exchange: ExchangeID, _ balance: String, _ risk: String) -> Bool
     /// Exchanges offered — the ones supporting the host screen's class.
     let exchanges: [ExchangeID]
+    /// Futures deposits carry an optional default risk the calculators apply.
+    let showsRisk: Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var exchange: ExchangeID
     @State private var balance = ""
+    @State private var risk = ""
     @State private var error: String?
 
     init(
         initialExchange: ExchangeID = .moex,
         exchanges: [ExchangeID] = ExchangeID.allCases,
-        onCreate: @escaping (String, ExchangeID, String) -> Bool
+        showsRisk: Bool = false,
+        onCreate: @escaping (String, ExchangeID, String, String) -> Bool
     ) {
         self.onCreate = onCreate
         self.exchanges = exchanges
+        self.showsRisk = showsRisk
         _exchange = State(initialValue: initialExchange)
     }
 
@@ -168,6 +174,10 @@ struct DepositCreateView: View {
                 Text(String(format: String(localized: "deposit_currency_note"), exchange.currencyCode))
             }
 
+            if showsRisk {
+                DepositRiskSection(text: $risk)
+            }
+
             if let error {
                 Section { Text(error).foregroundStyle(.red) }
             }
@@ -188,7 +198,11 @@ struct DepositCreateView: View {
             error = L("error_deposit_balance_invalid")
             return
         }
-        if onCreate(name, exchange, balance) {
+        if showsRisk, case .failure = DepositsViewModel.parseRisk(risk) {
+            error = L("web_deposit_risk_error")
+            return
+        }
+        if onCreate(name, exchange, balance, risk) {
             dismiss()
         } else {
             error = L("error_save_deposit_inline")
@@ -201,18 +215,23 @@ struct DepositCreateView: View {
 struct DepositEditView: View {
     let deposit: DepositEntity
     /// Persist the edits; returns true on success so the screen can dismiss.
-    let onSave: (_ name: String, _ balance: String) -> Bool
+    /// `risk` is nil when the deposit has no default risk to edit (options money).
+    let onSave: (_ name: String, _ balance: String, _ risk: String?) -> Bool
 
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
     @State private var balance: String
+    @State private var risk: String
     @State private var error: String?
 
-    init(deposit: DepositEntity, onSave: @escaping (String, String) -> Bool) {
+    private var showsRisk: Bool { deposit.assetClassRaw == DepositAssetClass.futures.rawValue }
+
+    init(deposit: DepositEntity, onSave: @escaping (String, String, String?) -> Bool) {
         self.deposit = deposit
         self.onSave = onSave
         _name = State(initialValue: deposit.name)
         _balance = State(initialValue: NSDecimalNumber(decimal: deposit.balance).stringValue)
+        _risk = State(initialValue: deposit.defaultRiskPercent.map { NSDecimalNumber(decimal: $0).stringValue } ?? "")
     }
 
     private var exchange: ExchangeID? { ExchangeID(rawValue: deposit.exchangeIDRaw) }
@@ -238,6 +257,10 @@ struct DepositEditView: View {
                 }
             }
 
+            if showsRisk {
+                DepositRiskSection(text: $risk)
+            }
+
             if let error {
                 Section { Text(error).foregroundStyle(.red) }
             }
@@ -254,10 +277,39 @@ struct DepositEditView: View {
     }
 
     private func save() {
-        if onSave(name, balance) {
+        if showsRisk, case .failure = DepositsViewModel.parseRisk(risk) {
+            error = L("web_deposit_risk_error")
+            return
+        }
+        if onSave(name, balance, showsRisk ? risk : nil) {
             dismiss()
         } else {
             error = L("error_deposit_invalid")
+        }
+    }
+}
+
+/// A futures deposit's optional default risk per trade: the calculators apply it when the deposit is
+/// picked or a calculator opens with no draft (web 2026-11-22, iOS 2026-12-20).
+struct DepositRiskSection: View {
+    @Binding var text: String
+
+    var body: some View {
+        Section {
+            HStack {
+                Text(L("web_deposit_risk"))
+                Spacer()
+                TextField("—", text: $text)
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 80)
+                    #if os(iOS)
+                    .keyboardType(.decimalPad)
+                    #endif
+                    .accessibilityIdentifier("deposit.risk")
+                Text("%").foregroundStyle(.secondary)
+            }
+        } footer: {
+            Text(L("web_deposit_risk_hint"))
         }
     }
 }

@@ -67,7 +67,7 @@ struct OptionCardView: View {
             NavigationStack {
                 // The card's market is fixed — a deposit for another exchange
                 // would not show up here, so the picker offers only this one.
-                DepositCreateView(initialExchange: exchange, exchanges: [exchange]) { name, exchange, balance in
+                DepositCreateView(initialExchange: exchange, exchanges: [exchange]) { name, exchange, balance, _ in
                     createDeposit(name: name, exchange: exchange, balance: balance)
                 }
             }

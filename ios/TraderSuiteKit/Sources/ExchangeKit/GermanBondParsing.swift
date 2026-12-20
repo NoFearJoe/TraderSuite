@@ -185,7 +185,10 @@ enum GermanBondParsing {
 
         let lines = csv.split(whereSeparator: \.isNewline)
         guard let header = lines.first else { return [:] }
-        let columns = header.split(separator: ";").map {
+        // German responses (and no Accept-Language) use ';'; English ones (URLSession sends the
+        // device's Accept-Language) use ',' with quoted titles that contain commas.
+        let delimiter: Character = header.contains(";") ? ";" : ","
+        let columns = splitCSVLine(header, delimiter: delimiter).map {
             $0.trimmingCharacters(in: CharacterSet(charactersIn: "\u{FEFF}\" "))
         }
         guard let isinIndex = columns.firstIndex(of: "BBK_SEIS_ISIN"),
@@ -194,7 +197,7 @@ enum GermanBondParsing {
               let valueIndex = columns.firstIndex(of: "OBS_VALUE") else { return [:] }
 
         for line in lines.dropFirst() {
-            let cells = line.split(separator: ";", omittingEmptySubsequences: false)
+            let cells = splitCSVLine(line, delimiter: delimiter)
             let maxIndex = max(isinIndex, itemIndex, dateIndex, valueIndex)
             guard cells.count > maxIndex else { continue }
             guard cells[itemIndex] == "KCP" else { continue }
@@ -217,5 +220,37 @@ enum GermanBondParsing {
             prices[isin] = BondPrice(percent: last.value, changePercent: change)
         }
         return prices
+    }
+
+    /// One CSV line split on `delimiter`, quotes removed ("" inside quotes is a literal quote).
+    static func splitCSVLine<S: StringProtocol>(_ line: S, delimiter: Character) -> [String] {
+        var cells: [String] = []
+        var cell = ""
+        var quoted = false
+        var iterator = line.makeIterator()
+        var pending: Character? = nil
+        while let char = pending ?? iterator.next() {
+            pending = nil
+            if quoted {
+                if char == "\"" {
+                    if let next = iterator.next() {
+                        if next == "\"" { cell.append("\"") } else { quoted = false; pending = next }
+                    } else {
+                        quoted = false
+                    }
+                } else {
+                    cell.append(char)
+                }
+            } else if char == "\"" {
+                quoted = true
+            } else if char == delimiter {
+                cells.append(cell)
+                cell = ""
+            } else {
+                cell.append(char)
+            }
+        }
+        cells.append(cell)
+        return cells
     }
 }

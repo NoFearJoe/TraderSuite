@@ -45,6 +45,18 @@ public struct BondSummary: Sendable, Hashable {
     public let lastPricePercent: Decimal?
     /// Day change of the price in percent; nil when unknown.
     public let priceChangePercent: Decimal?
+    /// The yield the exchange quotes at the market price, in percent, to the offer when
+    /// `yieldToOffer` else to maturity (MOEX `marketdata_yields.EFFECTIVEYIELD`); nil when not quoted.
+    public var yieldPercent: Decimal?
+    public var yieldToOffer: Bool = false
+    /// Macaulay duration in days as the exchange quotes it (MOEX `DURATION`); nil when not quoted.
+    public var durationDays: Int?
+    /// Spread to the government zero-coupon curve in basis points (MOEX `GSPREADBP`).
+    public var spreadBp: Int?
+    /// How the coupon is set; nil when the exchange doesn't say.
+    public var couponType: BondCouponType?
+    /// True when the face is repaid in parts before maturity; nil when the exchange doesn't say.
+    public var isAmortizing: Bool?
 
     public init(
         symbol: String,
@@ -82,6 +94,43 @@ public struct BondSummary: Sendable, Hashable {
         self.category = category
         self.lastPricePercent = lastPricePercent
         self.priceChangePercent = priceChangePercent
+    }
+}
+
+/// How a bond's coupon is set: known/fixed, tied to a rate (key rate, RUONIA), or indexed to CPI.
+public enum BondCouponType: String, Sendable, Hashable, CaseIterable {
+    case fixed, floating, indexed
+}
+
+/// Who owes a bond: the exchange's own issuer id and the name it publishes.
+public struct BondIssuer: Sendable, Hashable {
+    public let id: String
+    public let name: String
+
+    public init(id: String, name: String) {
+        self.id = id
+        self.name = name
+    }
+}
+
+/// A government zero-coupon yield curve: (term in years, yield in percent) points ascending by term
+/// (MOEX: the ОФЗ G-curve, `engines/stock/zcyc` `yearyields`).
+public struct YieldCurve: Sendable, Hashable {
+    public struct Point: Sendable, Hashable {
+        public let years: Double
+        public let yieldPercent: Double
+        public init(years: Double, yieldPercent: Double) {
+            self.years = years
+            self.yieldPercent = yieldPercent
+        }
+    }
+    public let points: [Point]
+    /// The trading day the curve is for ("yyyy-MM-dd").
+    public let date: String?
+
+    public init(points: [Point], date: String?) {
+        self.points = points
+        self.date = date
     }
 }
 
@@ -142,4 +191,13 @@ public protocol BondProviding: Sendable {
 public extension BondProviding {
     /// Most markets in the app quote effective annual yields.
     var yieldCompounding: YieldCompounding { .annual }
+}
+
+/// Optional bond-market extras (MOEX): the issuers, for the portfolio's concentration, and the
+/// government curve. A market without them shows no issuer split and no curve.
+public protocol BondIssuerProviding: Sendable {
+    /// The issuer of each of `symbols`; symbols the exchange doesn't know are absent.
+    func fetchBondIssuers(symbols: [String]) async throws -> [String: BondIssuer]
+    /// The market's government zero-coupon curve; nil when it publishes none.
+    func fetchYieldCurve() async throws -> YieldCurve?
 }

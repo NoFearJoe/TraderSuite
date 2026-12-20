@@ -51,9 +51,14 @@ public final class DepositsViewModel {
     public func addDeposit(
         name: String,
         exchange: ExchangeID,
-        balanceText: String
+        balanceText: String,
+        riskText: String = ""
     ) -> DepositEntity? {
         guard let balance = validate(balanceText) else { return nil }
+        guard case .success(let risk) = Self.parseRisk(riskText) else {
+            errorMessage = L("web_deposit_risk_error")
+            return nil
+        }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         do {
             let deposit = try store.add(
@@ -61,7 +66,8 @@ public final class DepositsViewModel {
                 exchangeIDRaw: exchange.rawValue,
                 assetClass: assetClass,
                 balance: balance,
-                currencyCode: exchange.currencyCode
+                currencyCode: exchange.currencyCode,
+                defaultRiskPercent: risk
             )
             errorMessage = nil
             reload()
@@ -77,9 +83,17 @@ public final class DepositsViewModel {
     public func updateDeposit(
         _ deposit: DepositEntity,
         name: String,
-        balanceText: String
+        balanceText: String,
+        riskText: String? = nil
     ) -> Bool {
         guard let balance = validate(balanceText) else { return false }
+        if let riskText {
+            guard case .success(let risk) = Self.parseRisk(riskText) else {
+                errorMessage = L("web_deposit_risk_error")
+                return false
+            }
+            deposit.defaultRiskPercent = risk
+        }
         let trimmedName = name.trimmingCharacters(in: .whitespaces)
         deposit.name = trimmedName.isEmpty ? deposit.name : trimmedName
         deposit.balance = balance
@@ -107,6 +121,17 @@ public final class DepositsViewModel {
         for index in offsets where deposits.indices.contains(index) {
             delete(deposits[index])
         }
+    }
+
+    public struct InvalidRisk: Error {}
+
+    /// A deposit's optional default risk per trade, in whole percent: blank is none; otherwise above 0
+    /// and at most 100 (web 2026-11-22).
+    public static func parseRisk(_ text: String) -> Result<Decimal?, InvalidRisk> {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return .success(nil) }
+        guard let value = parseDecimal(trimmed), value > 0, value <= 100 else { return .failure(InvalidRisk()) }
+        return .success(value)
     }
 
     private func validate(_ balanceText: String) -> Decimal? {

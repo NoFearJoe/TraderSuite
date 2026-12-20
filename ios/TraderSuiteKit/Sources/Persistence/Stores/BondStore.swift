@@ -70,6 +70,7 @@ public struct BondStore {
         accruedInterest: Decimal?,
         listingLevel: Int = 0,
         categoryRaw: String = "",
+        couponTypeRaw: String? = nil,
         isFavorite: Bool = true,
         now: Date = .now
     ) throws -> BondEntity {
@@ -90,6 +91,7 @@ public struct BondStore {
             existing.accruedInterest = accruedInterest
             existing.listingLevel = listingLevel
             existing.categoryRaw = categoryRaw
+            if let couponTypeRaw { existing.couponTypeRaw = couponTypeRaw }
             existing.snapshotUpdatedAt = now
             try context.save()
             return existing
@@ -115,9 +117,17 @@ public struct BondStore {
             snapshotUpdatedAt: now,
             createdAt: now
         )
+        bond.couponTypeRaw = couponTypeRaw ?? ""
         context.insert(bond)
         try context.save()
         return bond
+    }
+
+    /// Remember a bond's issuer (fetched by the analytics).
+    public func saveIssuer(_ bond: BondEntity, id: String, name: String) throws {
+        bond.issuerID = id
+        bond.issuerName = name
+        try context.save()
     }
 
     /// Cache a freshly fetched payment schedule on the entity.

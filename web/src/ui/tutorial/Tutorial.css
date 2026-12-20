@@ -1,0 +1,52 @@
+.tutorial { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg); text-align: start; }
+.tutorial__bar {
+  display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border); background: var(--surface); color: var(--accent);
+}
+.tutorial__bar strong { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tutorial__note { flex: 1; color: var(--text-3); font-size: 13px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tutorial__stage { position: relative; flex: 1; overflow-y: auto; }
+.tutorial__stage * { scroll-margin-top: 16px; }
+.tutorial__stage > .page { max-width: 1200px; margin: 0 auto; }
+.tutorial__spotlight {
+  position: absolute; z-index: 2; border-radius: var(--radius-m); pointer-events: none;
+  box-shadow: 0 0 0 3px var(--accent), 0 0 0 9999px rgb(0 0 0 / 0.45);
+  transition: top 0.2s, left 0.2s, width 0.2s, height 0.2s;
+}
+.tutorial__scrim { position: fixed; inset: 0; z-index: 61; background: rgb(0 0 0 / 0.45); }
+.tutorial__card {
+  position: fixed; z-index: 62; width: 380px; max-width: calc(100vw - 32px); max-height: calc(100vh - 96px); overflow-y: auto;
+  display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5);
+  background: var(--surface); border-radius: var(--radius-l); box-shadow: var(--shadow), 0 8px 32px rgb(0 0 0 / 0.25);
+}
+.tutorial__card--center { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 480px; }
+.tutorial__counter { font-size: 12px; color: var(--text-3); }
+.tutorial__body { white-space: pre-line; color: var(--text-2); line-height: 1.5; }
+.tutorial__actions { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); flex-wrap: wrap; }
+.tutorial__spacer { flex: 1; }
+.how-to { white-space: nowrap; }
+@media (max-width: 1023px) {
+  .tutorial__note { display: none; }
+  .tutorial__card:not(.tutorial__card--center) {
+    top: auto !important; left: 8px !important; right: 8px; bottom: 8px !important; width: auto; max-width: none; max-height: 46vh;
+  }
+  .tutorial__card--center { width: calc(100vw - 32px); }
+  .tutorial__stage { padding-bottom: 48vh; }
+}
+/* A stage's dialogs are non-modal (the coach mark stays usable): float them under the bar. */
+.tutorial__stage .dialog--inline[open] {
+  position: fixed; z-index: 1; inset: 72px 0 auto; margin: 0 auto; max-height: calc(100vh - 96px); overflow-y: auto;
+  box-shadow: var(--shadow), 0 8px 32px rgb(0 0 0 / 0.3);
+}
+@media (min-width: 1024px) {
+  /* Right-aligned: the coach mark fits beside it on the left. */
+  .tutorial__stage .dialog--inline[open] { margin: 0 24px 0 auto; }
+}
+@media (max-width: 1023px) {
+  .tutorial__stage .dialog--inline[open] {
+    inset: 60px 8px auto; width: auto; max-width: none; border-radius: var(--radius-l); max-height: calc(54vh - 72px);
+  }
+}
+@media (max-width: 599px) {
+  .how-to--compact > span { display: none; }
+}

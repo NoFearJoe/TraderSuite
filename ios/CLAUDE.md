@@ -191,6 +191,10 @@ App          -> Features      @main, injects ModelContainer
   CLIPPED by the toolbar button capsule) on icon-only toolbar buttons, and
   duplicate swipe/context actions swap their icon to a crown — all in
   `SubscriptionGate.swift`, shown only while the specific cap is hit.
+  DEBUG UNLOCK (2026-12-20, owner's request): Debug builds show a Settings toggle
+  "Все платные функции (отладка)" (`SubscriptionStore.debugUnlocked`, UserDefaults
+  `debug.proUnlocked`) that makes `isSubscribed` true on a device. It is `#if DEBUG` — Release
+  (TestFlight/App Store) has neither the toggle nor the key; keep it that way.
 - Phase 7 (localization, dark mode, macOS polish): DONE — five languages at
   full key parity: RU, EN, DE, FR, IT (`App/{ru,en,de,fr,it}.lproj/
   Localizable.strings` + `.stringsdict` plurals; DE/FR/IT added 2026-07-08 —
@@ -256,7 +260,9 @@ App          -> Features      @main, injects ModelContainer
   asset, `AppTab.image` is nil there). A persisted "home" tab selection
   falls back to futures in `Router`. Each asset class keeps its own journal.
   The futures tab is
-  segmented "Отслеживаемые | Журнал сделок" (`FuturesSegment`,
+  segmented "Калькуляторы | Журнал сделок | Планирование" (`FuturesSegment`;
+  the first segment is the watchlist, RENAMED from "Избранное" 2026-12-20 so users read it as the
+  calculators' entry — `WatchlistEntity`/`FuturesSegment.watchlist` keep their names,
   `futures.segment`; the journal renders as `TradeJournalSections` inside
   the tab's single stable List; its close sheet and the subscription gate
   live on `HomeView`). The P&L chart entry is a ROW right under the
@@ -276,7 +282,12 @@ App          -> Features      @main, injects ModelContainer
   option card options money. Deposits no longer carry risk:
   `DepositEntity.riskPercent` is LEGACY (kept only so CloudKit records
   from older builds sync) — risk lives on the calculators' `RiskSelector`,
-  `applyDepositRisk` seeding was removed everywhere.
+  `applyDepositRisk` seeding was removed everywhere. SUPERSEDED 2026-12-20
+  (web parity): a futures deposit has an optional DEFAULT risk
+  (`DepositEntity.defaultRiskPercent`, whole percent; `DepositRiskSection` in
+  the create/edit forms, `DepositsViewModel.parseRisk`) that the calculators
+  apply when the deposit is picked or no draft exists (`applyDepositRisk` on
+  `LotCalcViewModel` / `AveragingCalcViewModel`). `riskPercent` stays legacy.
 - Bonds tab UI: DONE — `BondsView` (tracked list; search rows OPEN the card,
   the trailing "+" adds (favorites are free-unlimited); sort menu:
   name/coupon/maturity) and `BondDetailView` (price typed in currency by
@@ -499,6 +510,69 @@ App          -> Features      @main, injects ModelContainer
   average R) in `TradeJournalViewModel`. The journal is unlimited on the free
   tier; the PnL analytics screen is the paid part. Tested in
   Core/Persistence/Features.
+- Web features in iOS (2026-12-20, product owner; see the root `CLAUDE.md`):
+  the website's journal and calculators are ported with the web's rules
+  (`web/src/features/TradeJournal.ts`, `Calculators.ts`, `TradeInsights.ts`,
+  `TradePrompt.ts`, `core/TakeProfits.ts`, `core/PositionSizing.ts`). Web
+  strings are imported, not retyped: `scripts/import-web-strings.py` copies
+  the `web_*` keys into a marked block at the end of every
+  `Localizable.strings` / `.stringsdict` (idempotent; iOS-only keys go ABOVE
+  the block). Pieces:
+  - `Core/TakeProfits` (levels, even split of unnamed lots, wrong side / too
+    many lots) and `Core/InverseSizing` (risk for typed lots, stop for a risk).
+  - `TradeEntity`: `TradeStatus` planned → open → closed (never back),
+    take-profits and partial exits as canonical-string JSON (`TradePayload`,
+    the lossy-Decimal gotcha), `initialMargin`, `isHidden`, `stopAtBreakeven`.
+    `TradeJournalStore.activeTrade` = planned or open on the same planKey
+    WITHIN the deposit. `Features/Journal/TradePlanning.swift` is the port of
+    the web's journal model: `TradePlan`, `TradeJournal` (save/update/status/
+    exit), `TradeFigures`/`TradeTotals` (the held lots only), `PlanningBoard`,
+    `PnLSimulation`, `JournalPeriod` (week/month/all, device zone, Monday
+    first — the old "today" period is gone), `JournalSummary`.
+  - Calculators save PLANNED trades. The lot calculator has three modes
+    (`LotCalcMode`: lots | risk | stop, one segmented row; the readout shows
+    what the mode solves), take-profit chips + `TakeProfitEditorSheet`, and its
+    journal row turns into the trade's status menu + "update" + remove once the
+    inputs are journaled. Averaging journals the NEW leg (entry, common stop,
+    `newLegRisk`; levels without lots) — it used to journal the whole position
+    at the average price.
+  - Journal segment: deposit switch (>1 deposit), summary with
+    `JournalPeriodControl`, sections in progress / planned / completed, status
+    menu, `TradeCompleteSheet` (complete or close a part, optional exit price),
+    breakeven, edit (`TradeEditorSheet`), open in calculator (writes the lot
+    draft and pushes), delete. Trades follow the web's deposit ownership
+    (`DepositOwnership`), BUT deleting a deposit keeps its trades on iOS (they
+    move to the first deposit).
+  - Planning = the third futures segment (`FuturesSegment.planning`), PAID:
+    columns per favorite (`PlanningSections`), scope (`planning.scope`),
+    totals, insights (`TradeInsights`, thresholds in
+    `planning.insightThresholds`), P&L simulation sheet, AI prompt (copied,
+    never sent). Its gate reuses `AnalyticsFeature.pnlChart` for
+    `paywall_blocked`: iOS adds no analytics events while Android isn't
+    touched (`AnalyticsTest` compares the catalogs).
+  - Tests: `TradeJournalViewModelTests.swift` ports `TradeJournal.test.ts`
+    case by case (same trades, same numbers); `TakeProfitsTests`,
+    `InverseSizingTests`, `TradePlanningFieldsTests`, the calculators' mode /
+    plan / draft tests.
+  - Bonds (PAID; `paywall_blocked` reuses `AnalyticsFeature.bondPortfolios`, same no-new-events
+    rule): `Core/Bonds/PortfolioAnalytics`, `PortfolioTax` (ИИС-Б/ИИС-3 exemption assumes the
+    account's terms are met), `IncomeGoal` port the web's core with its tests (`CoreTests`).
+    `MoexBondParsing` reads `marketdata_yields` (yield, duration, G-spread, yield to offer), BONDTYPE +
+    COUPON_DETAILS (`BondCouponType`, amortizing); MOEX also conforms to `BondIssuerProviding`
+    (issuers, ОФЗ zero-coupon curve). `BondEntity` caches the issuer + coupon type,
+    `BondPositionEntity.purchaseDate` drives ЛДВ. Features: `BondAnalytics.swift` (positions,
+    report, purchase impact, compare columns, `BondAnalyticsViewModel` with settings in
+    `bonds.analytics.<portfolio id>`, `PurchasePreviewModel`, `BondCompareViewModel`, max 3) and
+    `BondScreener.swift` (filters in `bonds.screener.<exchange>`; no quoted yields → sorts by term).
+    UI: the portfolio's "Аналитика" tool button (`BondAnalyticsView`), the bonds tab's screener
+    toolbar button (`BondScreenerView` → `BondCompareView`, `BondsToolDestination`), and the add
+    flow's quantity/price ALERT became `PortfolioPurchaseSheet` so it can host the preview
+    (locked row for non-subscribers). Tests: `BondScreenerTests`, `BondAnalyticsTests`,
+    `MoexBondYieldsTests`.
+  - `MoexTrust` (ExchangeKit) pins the Russian Trusted Root for `*.moex.com`
+    in `ISSClient`'s default session; GOTCHA: it only works with the ATS exception for
+    `moex.com` in `App/Info.plist` (ATS rejects the chain before the delegate runs; `swift test` and
+    package tests on the simulator have no ATS, so they never show this — check in the APP); German bond CSV detects `;` vs `,`.
 
 ## Adding a new exchange
 

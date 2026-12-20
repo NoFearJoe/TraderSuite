@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import Core
+import Persistence
 @testable import Features
 
 @MainActor
@@ -72,5 +73,25 @@ struct AveragingCalcViewModelTests {
         l.entryText = entry
         l.lotsText = lots
         return l
+    }
+
+    @Test("The plan journals the NEW leg with the risk it adds; levels split its lots evenly")
+    func planNewLeg() throws {
+        let model = AveragingCalcViewModel()
+        model.direction = .long
+        model.riskChoice = .preset(1)
+        model.legs = [leg(entry: "100", lots: "2")]
+        model.newEntryText = "90"
+        model.stopText = "80"
+        model.commitTakeProfit(id: nil, priceText: "120", lotsText: "3")
+        let detail = InstrumentDetail(exchange: .moex, family: "Si", symbol: "SiZ6", expiration: nil, iconURLString: nil)
+        let plan = try #require(model.plan(detail: detail, spec: spec(margin: 10), depositBalance: 10_000, depositID: nil))
+        // budget 10 000 × 1 % × 2 = 200; the old leg risks 40 at 80; 160 / 10 a lot = 16 new lots.
+        #expect(plan.lots == 16)
+        #expect(plan.entry == 90)
+        #expect(plan.stop == 80)
+        #expect(plan.plannedRisk == 160)
+        #expect(plan.riskPercent == Decimal(string: "0.01"))
+        #expect(plan.takeProfits == [TakeProfitLevel(price: 120, lots: nil)])
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import Core
 
 // NOTE on CloudKit (Phase 3): to sync via CloudKit every stored property must
 // have a default value, there can be no `.unique` attribute, and relationships
@@ -29,6 +30,10 @@ public final class DepositEntity {
     /// calculators now. Kept so CloudKit records from older builds still sync.
     public var riskPercent: Decimal = 0.02
     public var createdAt: Date = Date()
+    /// Optional default risk per trade, in WHOLE percent (1.5 = 1.5 %); nil = none (iOS 2026-12-20,
+    /// as on the web). Picking the deposit, or opening a calculator with no draft, applies it. Not
+    /// the legacy `riskPercent` above: that one defaults to 2 % on every old row.
+    public var defaultRiskPercent: Decimal?
 
     public init(
         id: UUID = UUID(),
@@ -130,10 +135,81 @@ public final class CalcDraftEntity {
     }
 }
 
-/// Lifecycle of a journaled trade.
-public enum TradeStatus: String, Sendable {
+/// Lifecycle of a journaled trade (web 2026-11-21, iOS 2026-12-20): saved from a calculator as
+/// PLANNED, moved to OPEN ("В работе") and ended CLOSED ("Завершена"). A planned trade may jump
+/// straight to closed; an open one only closes; a closed one is final. "open" and "closed" keep the
+/// raw values of the builds before planning, so their rows decode unchanged.
+public enum TradeStatus: String, Sendable, CaseIterable {
+    case planned
     case open
     case closed
+
+    /// The statuses a trade in this status may move to.
+    public var next: [TradeStatus] {
+        switch self {
+        case .planned: return [.open, .closed]
+        case .open: return [.closed]
+        case .closed: return []
+        }
+    }
+
+    /// Not closed yet: counts on the planning screen and blocks a duplicate save.
+    public var isActive: Bool { self != .closed }
+}
+
+/// A take-profit level on a trade: a price and the lots closed there; nil lots share the rest
+/// evenly between the levels without a number (`Core.TakeProfits.allocate`).
+public typealias TakeProfitLevel = TakeProfitTarget
+
+/// A part of a trade closed at once (web 2026-11-22, iOS 2026-12-20): a trade may be completed in
+/// several steps. `price` and `profit` are nil when the exit price was left blank (no result booked).
+public struct TradeExit: Sendable, Hashable {
+    public let lots: Int
+    public let price: Decimal?
+    /// Signed money result for these lots, commission included.
+    public let profit: Decimal?
+    public let closedAt: Date
+
+    public init(lots: Int, price: Decimal?, profit: Decimal?, closedAt: Date) {
+        self.lots = lots
+        self.price = price
+        self.profit = profit
+        self.closedAt = closedAt
+    }
+}
+
+/// JSON payloads stored on `TradeEntity`. Decimals travel as canonical strings: SwiftData's Decimal
+/// round trip is lossy (see the gotcha in ios/CLAUDE.md), strings are exact.
+enum TradePayload {
+    private struct Level: Codable { let price: String; let lots: Int? }
+    private struct Exit: Codable { let lots: Int; let price: String?; let profit: String?; let closedAt: Date }
+
+    private static func string(_ value: Decimal) -> String { NSDecimalNumber(decimal: value).stringValue }
+    private static func decimal(_ text: String?) -> Decimal? { text.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } }
+
+    static func encode(levels: [TakeProfitLevel]) -> String {
+        guard !levels.isEmpty else { return "" }
+        let rows = levels.map { Level(price: string($0.price), lots: $0.lots) }
+        return (try? String(data: JSONEncoder().encode(rows), encoding: .utf8)) ?? ""
+    }
+
+    static func decodeLevels(_ json: String) -> [TakeProfitLevel] {
+        guard !json.isEmpty, let data = json.data(using: .utf8),
+              let rows = try? JSONDecoder().decode([Level].self, from: data) else { return [] }
+        return rows.compactMap { row in decimal(row.price).map { TakeProfitLevel(price: $0, lots: row.lots) } }
+    }
+
+    static func encode(exits: [TradeExit]) -> String {
+        guard !exits.isEmpty else { return "" }
+        let rows = exits.map { Exit(lots: $0.lots, price: $0.price.map(string), profit: $0.profit.map(string), closedAt: $0.closedAt) }
+        return (try? String(data: JSONEncoder().encode(rows), encoding: .utf8)) ?? ""
+    }
+
+    static func decodeExits(_ json: String) -> [TradeExit] {
+        guard !json.isEmpty, let data = json.data(using: .utf8),
+              let rows = try? JSONDecoder().decode([Exit].self, from: data) else { return [] }
+        return rows.map { TradeExit(lots: $0.lots, price: decimal($0.price), profit: decimal($0.profit), closedAt: $0.closedAt) }
+    }
 }
 
 /// One journal entry: the trade plan captured from the lot calculator (entry,
@@ -175,6 +251,18 @@ public final class TradeEntity {
     /// comparing the price columns directly misses computed prices like a
     /// weighted average entry. Strings round-trip exactly.
     public var planKey: String = ""
+    /// Take-profit levels, JSON (`TradePayload`); "" = none. Read through `takeProfits`.
+    public var takeProfitsJSON: String = ""
+    /// Partial exits, JSON (`TradePayload`); "" = none. Read through `exits`.
+    public var exitsJSON: String = ""
+    /// Initial margin (ГО) per lot at save time, so the planning sums need no network; 0 for trades
+    /// saved before planning.
+    public var initialMargin: Decimal = 0
+    /// Shown on the planning screen dimmed, and left out of every sum.
+    public var isHidden: Bool = false
+    /// The stop was moved to the entry price. Counts only while OPEN (`atBreakeven`); `stopPrice`
+    /// keeps the planned stop, so R is still measured by the planned risk.
+    public var stopAtBreakeven: Bool = false
 
     /// The `planKey` value for a trade plan. Prices are canonicalized through
     /// `NSDecimalNumber.stringValue`, which is exact for `Decimal`.
@@ -195,6 +283,28 @@ public final class TradeEntity {
     }
 
     public var isOpen: Bool { status == .open }
+
+    /// Not closed yet (planned or open).
+    public var isActive: Bool { status.isActive }
+
+    public var takeProfits: [TakeProfitLevel] {
+        get { TradePayload.decodeLevels(takeProfitsJSON) }
+        set { takeProfitsJSON = TradePayload.encode(levels: newValue) }
+    }
+
+    public var exits: [TradeExit] {
+        get { TradePayload.decodeExits(exitsJSON) }
+        set { exitsJSON = TradePayload.encode(exits: newValue) }
+    }
+
+    /// Lots closed by partial exits so far.
+    public var closedLots: Int { exits.reduce(0) { $0 + $1.lots } }
+
+    /// Lots still held: the position less its exits; 0 once closed.
+    public var remainingLots: Int { status == .closed ? 0 : max(0, lots - closedLots) }
+
+    /// The stop is at breakeven and the trade is in progress.
+    public var atBreakeven: Bool { stopAtBreakeven && isOpen }
 
     public init(
         id: UUID = UUID(),
@@ -274,6 +384,12 @@ public final class BondEntity {
     /// Issuer category as a raw string (`ExchangeKit.BondCategory.rawValue`);
     /// "" = unknown. Raw so `Persistence` stays independent of `ExchangeKit`.
     public var categoryRaw: String = ""
+    /// The issuer, for the portfolio analytics' concentration (MOEX `emitent_id` / `emitent_title`,
+    /// fetched lazily by the analytics; iOS 2026-12-20). Empty = not known yet.
+    public var issuerID: String = ""
+    public var issuerName: String = ""
+    /// How the coupon is set (`BondCouponType.rawValue`: fixed | floating | indexed); empty = unknown.
+    public var couponTypeRaw: String = ""
     /// One entity, two independent roles (see `BondStore`):
     /// - `isFavorite` — the bond is on the watch list of the bonds tab;
     /// - `quantityHeld > 0` — the bond is a portfolio position.
@@ -401,6 +517,9 @@ public final class BondPositionEntity {
     /// What the user paid per bond; 0 = not entered.
     public var purchasePricePerBond: Decimal = 0
     public var createdAt: Date = Date()
+    /// When the position was bought, as the user set it (the tax's ЛДВ holding period runs from it);
+    /// nil = the day it was added (`createdAt`). iOS 2026-12-20, from the web.
+    public var purchaseDate: Date?
 
     public init(
         id: UUID = UUID(),

@@ -2,10 +2,12 @@ import SwiftUI
 import ExchangeKit
 import Persistence
 
-/// The two faces of the futures tab: the watchlist and its trade journal.
+/// The faces of the futures tab: the watchlist, its trade journal and the trade planning
+/// (iOS 2026-12-20, the web's "Планирование").
 enum FuturesSegment: String {
     case watchlist
     case journal
+    case planning
 }
 
 /// The futures tab, split into two segments (watchlist | trade journal):
@@ -23,7 +25,9 @@ struct HomeView: View {
     @State private var query = ""
     @State private var path = NavigationPath()
     @State private var journalPeriod: JournalPeriod = .all
-    @State private var closingTrade: TradeEntity?
+    @State private var tradeAction: TradeAction?
+    /// The planning's "+" on a contract: the trade dialog for a new trade.
+    @State private var addingTrade: InstrumentDetail?
     @State private var showPaywall = false
     /// Exchanges offered in the switcher and the deposits screen — the ones
     /// registered on this device (`ExchangeAvailabilityPolicy` keeps MOEX out
@@ -50,8 +54,14 @@ struct HomeView: View {
                         journalPeriod: $journalPeriod,
                         path: $path,
                         onClearSearch: { query = "" },
-                        onCloseTrade: { closingTrade = $0 },
-                        onOpenChart: openChart
+                        onTradeAction: { tradeAction = $0 },
+                        onAddTrade: { addingTrade = $0 },
+                        onOpenChart: openChart,
+                        onOpenInCalculator: openInCalculator,
+                        onPaywall: { feature in
+                            env.analytics.log(.paywallBlocked, [.feature: feature.rawValue])
+                            showPaywall = true
+                        }
                     )
                     // Fresh trades on return from the calculators.
                     .onAppear { journalModel.reload() }
@@ -102,10 +112,24 @@ struct HomeView: View {
                 }
             }
         }
-        .sheet(item: $closingTrade) { trade in
+        .sheet(item: $tradeAction, onDismiss: { journalModel?.reload() }) { action in
             if let journalModel {
-                TradeCloseSheet(model: journalModel, trade: trade)
+                switch action {
+                case .complete(let trade):
+                    TradeCompleteSheet(model: journalModel, trade: trade, partial: false)
+                case .closePart(let trade):
+                    TradeCompleteSheet(model: journalModel, trade: trade, partial: true)
+                case .edit(let trade):
+                    TradeEditorSheet(
+                        detail: InstrumentDetail(exchange: ExchangeID(rawValue: trade.exchangeIDRaw) ?? env.selectedExchange,
+                                                 family: trade.family, symbol: trade.symbol, expiration: nil, iconURLString: nil),
+                        editing: trade, depositRisk: nil, onSaved: { journalModel.reload() })
+                }
             }
+        }
+        .sheet(item: $addingTrade, onDismiss: { journalModel?.reload() }) { detail in
+            TradeEditorSheet(detail: detail, editing: nil, depositRisk: env.selectedDeposit()?.defaultRiskPercent,
+                             onSaved: { journalModel?.reload() })
         }
         .sheet(isPresented: $showPaywall) {
             SubscriptionView()
@@ -130,6 +154,19 @@ struct HomeView: View {
             return
         }
         path.append(HomeRoute.pnlChart(journalPeriod))
+    }
+
+    /// Load a journal trade into the lot calculator's draft for its contract and open it there.
+    private func openInCalculator(_ trade: TradeEntity) {
+        let calc = LotCalcViewModel()
+        calc.load(trade)
+        guard let exchange = ExchangeID(rawValue: trade.exchangeIDRaw),
+              let data = try? JSONEncoder().encode(calc.draft) else { return }
+        try? env.calcDrafts.save(exchangeIDRaw: trade.exchangeIDRaw, symbol: trade.symbol,
+                                 kindRaw: CalcKind.lot.rawValue, payload: data)
+        env.selectedExchange = exchange
+        path.append(HomeRoute.calc(InstrumentDetail(exchange: exchange, family: trade.family, symbol: trade.symbol,
+                                                    expiration: nil, iconURLString: nil)))
     }
 
     // MARK: Lifecycle
@@ -233,8 +270,11 @@ private struct HomeContent: View {
     @Binding var journalPeriod: JournalPeriod
     @Binding var path: NavigationPath
     let onClearSearch: () -> Void
-    let onCloseTrade: (TradeEntity) -> Void
+    let onTradeAction: (TradeAction) -> Void
+    let onAddTrade: (InstrumentDetail) -> Void
     let onOpenChart: () -> Void
+    let onOpenInCalculator: (TradeEntity) -> Void
+    let onPaywall: (AnalyticsFeature) -> Void
 
     private var segment: FuturesSegment {
         FuturesSegment(rawValue: segmentRaw) ?? .watchlist
@@ -253,8 +293,18 @@ private struct HomeContent: View {
                     TradeJournalSections(
                         model: journalModel,
                         period: $journalPeriod,
-                        onClose: onCloseTrade,
-                        onOpenChart: onOpenChart
+                        onAction: onTradeAction,
+                        onOpenChart: onOpenChart,
+                        onOpenInCalculator: onOpenInCalculator
+                    )
+                case .planning:
+                    PlanningSections(
+                        model: journalModel,
+                        watchlist: model.watchlist,
+                        onAction: onTradeAction,
+                        onAdd: onAddTrade,
+                        onOpenInCalculator: onOpenInCalculator,
+                        onPaywall: onPaywall
                     )
                 }
             }
@@ -266,6 +316,7 @@ private struct HomeContent: View {
             Picker(String(localized: "watchlist_title"), selection: $segmentRaw) {
                 Text("futures_segment_watchlist").tag(FuturesSegment.watchlist.rawValue)
                 Text("futures_segment_journal").tag(FuturesSegment.journal.rawValue)
+                Text(L("web_tool_planning")).tag(FuturesSegment.planning.rawValue)
             }
             .pickerStyle(.segmented)
             .listRowInsets(EdgeInsets())
@@ -305,7 +356,7 @@ private struct HomeContent: View {
         if items.isEmpty {
             emptyStateSection {
                 ContentUnavailableView {
-                    Label(String(localized: "empty_watchlist_title"), systemImage: "star")
+                    Label(String(localized: "empty_watchlist_title"), systemImage: "function")
                 } description: {
                     Text("empty_watchlist_description")
                 }

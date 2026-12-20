@@ -46,5 +46,239 @@
 			<string>%d mesi</string>
 		</dict>
 	</dict>
+	<!-- BEGIN plurals imported from the website (ios/scripts/import-web-strings.py) -->
+	<key>web_action_close_lots</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Chiudi %d lotto</string>
+			<key>many</key>
+			<string>Chiudi %d lotti</string>
+			<key>other</key>
+			<string>Chiudi %d lotti</string>
+		</dict>
+	</dict>
+	<key>web_analytics_bonds_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d obbligazione</string>
+			<key>other</key>
+			<string>%d obbligazioni</string>
+		</dict>
+	</dict>
+	<key>web_deposit_delete_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Anche la sua %d operazione sarà eliminata dal diario e dalla pianificazione.</string>
+			<key>many</key>
+			<string>Anche le sue %d operazioni saranno eliminate dal diario e dalla pianificazione.</string>
+			<key>other</key>
+			<string>Anche le sue %d operazioni saranno eliminate dal diario e dalla pianificazione.</string>
+		</dict>
+	</dict>
+	<key>web_deposit_trades</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d operazione</string>
+			<key>many</key>
+			<string>%d operazioni</string>
+			<key>other</key>
+			<string>%d operazioni</string>
+		</dict>
+	</dict>
+	<key>web_insight_expiring_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%2$@: %1$d giorno alla scadenza. Chiudi le operazioni o spostale sul contratto successivo.</string>
+			<key>many</key>
+			<string>%2$@: %1$d giorni alla scadenza. Chiudi le operazioni o spostale sul contratto successivo.</string>
+			<key>other</key>
+			<string>%2$@: %1$d giorni alla scadenza. Chiudi le operazioni o spostale sul contratto successivo.</string>
+		</dict>
+	</dict>
+	<key>web_insight_no_take_profit_body</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%1$d operazione non ha take profit: %2$@. Il suo profitto e il rapporto profitto/rischio non si possono calcolare.</string>
+			<key>many</key>
+			<string>%1$d operazioni non hanno take profit: %2$@. Il loro profitto e il rapporto profitto/rischio non si possono calcolare.</string>
+			<key>other</key>
+			<string>%1$d operazioni non hanno take profit: %2$@. Il loro profitto e il rapporto profitto/rischio non si possono calcolare.</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_partial</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d delle quali chiusa in parte</string>
+			<key>many</key>
+			<string>%d delle quali chiuse in parte</string>
+			<key>other</key>
+			<string>%d delle quali chiuse in parte</string>
+		</dict>
+	</dict>
+	<key>web_journal_summary_plan_note</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Su %d operazione con take profit: l'R ottenuto rispetto a quello pianificato.</string>
+			<key>many</key>
+			<string>Su %d operazioni con take profit: l'R ottenuto in media rispetto a quello pianificato.</string>
+			<key>other</key>
+			<string>Su %d operazioni con take profit: l'R ottenuto in media rispetto a quello pianificato.</string>
+		</dict>
+	</dict>
+	<key>web_planning_breakeven_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d a pareggio</string>
+			<key>many</key>
+			<string>%d a pareggio</string>
+			<key>other</key>
+			<string>%d a pareggio</string>
+		</dict>
+	</dict>
+	<key>web_planning_hidden_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d nascosta</string>
+			<key>many</key>
+			<string>%d nascoste</string>
+			<key>other</key>
+			<string>%d nascoste</string>
+		</dict>
+	</dict>
+	<key>web_planning_without_take_profit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d operazione senza take profit</string>
+			<key>many</key>
+			<string>%d operazioni senza take profit</string>
+			<key>other</key>
+			<string>%d operazioni senza take profit</string>
+		</dict>
+	</dict>
+	<key>web_status_days_left</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d giorno rimasto</string>
+			<key>many</key>
+			<string>%d giorni rimasti</string>
+			<key>other</key>
+			<string>%d giorni rimasti</string>
+		</dict>
+	</dict>
+	<key>web_ticks_count</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@value@</string>
+		<key>value</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d tick</string>
+			<key>many</key>
+			<string>%d tick</string>
+			<key>other</key>
+			<string>%d tick</string>
+		</dict>
+	</dict>
+	<!-- END plurals imported from the website -->
 </dict>
 </plist>

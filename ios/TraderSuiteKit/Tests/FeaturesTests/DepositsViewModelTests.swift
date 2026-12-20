@@ -83,4 +83,19 @@ struct DepositsViewModelTests {
         options.exchangeFilter = .cme
         #expect(options.deposits.isEmpty)
     }
+
+    @Test("A deposit keeps an optional default risk: blank is none, 0 or over 100 is refused")
+    func defaultRisk() throws {
+        let deposit = try #require(model.addDeposit(name: "A", exchange: .moex, balanceText: "100000", riskText: "1,5"))
+        #expect(deposit.defaultRiskPercent == Decimal(string: "1.5"))
+        #expect(model.addDeposit(name: "B", exchange: .moex, balanceText: "1000", riskText: "101") == nil)
+        #expect(model.errorMessage != nil)
+        #expect(model.updateDeposit(deposit, name: "A", balanceText: "100000", riskText: ""))
+        #expect(deposit.defaultRiskPercent == nil)
+        #expect(!model.updateDeposit(deposit, name: "A", balanceText: "100000", riskText: "0"))
+        // Without a risk text (options money) the risk stays as it is.
+        deposit.defaultRiskPercent = 2
+        #expect(model.updateDeposit(deposit, name: "A", balanceText: "5000"))
+        #expect(deposit.defaultRiskPercent == 2)
+    }
 }

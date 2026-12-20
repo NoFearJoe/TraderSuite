@@ -1,0 +1,102 @@
+/* The options tab: board, chain table, card, strategy editor and the payoff chart. */
+
+.opt-master { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.opt-master .page-header { min-height: 40px; }
+.opt-loading { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); padding: var(--space-6); color: var(--text-2); }
+.opt-footer { font-size: 12px; color: var(--text-3); padding: var(--space-3) var(--space-1); }
+.opt-nearest { font-size: 14px; }
+.opt-nearest small { display: block; font-size: 12px; color: var(--text-3); }
+
+/* Detail screens size their columns by the pane, not the window. */
+.opt-detail { container-type: inline-size; }
+.opt-columns { display: grid; gap: var(--space-5); align-items: start; }
+.opt-column { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+@container (min-width: 760px) {
+  .opt-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+
+.opt-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); }
+.opt-controls > .field { flex: 1 1 200px; }
+.opt-note { font-size: 12px; color: var(--text-3); }
+.opt-error { color: var(--sell); font-size: 14px; }
+.opt-warning { color: var(--warning); font-size: 14px; }
+
+/* The chain: calls | strike | puts. */
+.chain-wrap { border: 1px solid var(--border); border-radius: var(--radius-m); background: var(--surface); overflow: clip; }
+.chain { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+.chain thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--surface); padding: 8px 6px; font-size: 12px;
+  font-weight: 600; color: var(--text-2); border-bottom: 1px solid var(--border); text-align: center;
+}
+.chain thead tr.chain__sides th { color: var(--text); font-size: 13px; }
+.chain td { padding: 3px 4px; text-align: center; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.chain tbody tr:last-child td { border-bottom: 0; }
+.chain__strike { font-weight: 600; background: var(--surface-2); }
+.chain tr.chain__atm td { background: var(--accent-soft); color: var(--accent-soft-ink); }
+.chain tr.chain__atm .chain__strike { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.chain__aux { color: var(--text-3); font-size: 13px; }
+.chain__cell {
+  all: unset; box-sizing: border-box; display: block; width: 100%; padding: 6px 4px; border-radius: var(--radius-s);
+  cursor: pointer; font-weight: 500; overflow: hidden; text-overflow: ellipsis;
+}
+.chain__cell--call { color: var(--buy); background: color-mix(in srgb, var(--buy) 10%, transparent); }
+.chain__cell--put { color: var(--sell); background: color-mix(in srgb, var(--sell) 10%, transparent); }
+.chain__cell:hover { filter: brightness(0.95); outline: 1px solid currentColor; }
+.chain__cell:focus-visible { outline: 2px solid var(--focus); }
+.chain__wide { display: none; }
+@container (min-width: 620px) {
+  .chain__wide { display: table-cell; }
+}
+
+/* A native select dressed as a button (menus: add leg, templates). */
+.action-menu { position: relative; }
+.action-menu select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+/* Strategy legs. */
+.leg { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; border-bottom: 1px solid var(--border); }
+.leg:last-child { border-bottom: 0; }
+.leg__head { display: flex; align-items: center; gap: var(--space-2); }
+.leg__side { font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.leg__kind { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.leg__qty { min-width: 36px; text-align: center; font-weight: 500; }
+
+.opt-picker { max-height: min(50vh, 420px); overflow-y: auto; border: 1px solid var(--border); border-radius: var(--radius-m); }
+
+/* The payoff chart. */
+.payoff { position: relative; user-select: none; }
+.payoff svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; }
+.payoff__line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.payoff__gain { fill: var(--buy); opacity: 0.12; }
+.payoff__loss { fill: var(--sell); opacity: 0.12; }
+.payoff__zero { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.payoff__crosshair { stroke: var(--text-3); stroke-width: 1; }
+.payoff__dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.payoff__axis { fill: var(--text-3); font-size: 11px; }
+.payoff__tooltip {
+  position: absolute; top: 0; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-s); box-shadow: var(--shadow); padding: 6px 10px; font-size: 13px; white-space: nowrap;
+  transform: translateX(-50%);
+}
+.payoff__tooltip strong { display: block; font-weight: 600; }
+
+/* Section cards on the options screens hold fields and rows, not just list rows: give them room. */
+.opt-detail .section__body { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.opt-detail .section__body > .result-row { padding: 2px 0; }
+.nowrap { white-space: nowrap; }
+
+/* The card in one column (a phone, a narrow pane): reference data goes last, after the results. */
+@container (max-width: 759px) {
+  .opt-columns--card { display: flex; flex-direction: column; align-items: stretch; }
+  .opt-columns--card > .opt-column { display: contents; }
+  .opt-columns--card .opt-about { order: 1; }
+}
+
+/*
+ * The chain scrolls inside its own box, so centring the ATM strike doesn't scroll the page and
+ * push the header (with the list and help buttons) off screen. On a wide screen the same holds for the
+ * detail pane.
+ */
+.chain-wrap { max-height: calc(100dvh - 220px); min-height: 280px; overflow-y: auto; }
+@media (max-width: 1023px) {
+  .chain-wrap { max-height: calc(100dvh - 260px); }
+}

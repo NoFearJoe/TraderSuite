@@ -1,0 +1,11 @@
+/* The section's explanation under its tools: a readable column, quieter than the tools above it. */
+.section-about {
+  max-width: 760px; padding: var(--space-6) var(--space-4); margin-top: var(--space-6);
+  border-top: 1px solid var(--border); color: var(--text-2); font-size: 15px; line-height: 1.6;
+}
+.section-about h2 { color: var(--text); font-size: 20px; margin: 0 0 var(--space-3); }
+.section-about h3 { color: var(--text); font-size: 16px; margin: var(--space-5) 0 var(--space-2); }
+.section-about p { margin: 0 0 var(--space-3); }
+.section-about__faq { border-bottom: 1px solid var(--border); padding: var(--space-2) 0; }
+.section-about__faq summary { cursor: pointer; color: var(--text); font-weight: 500; padding: var(--space-1) 0; }
+.section-about__faq p { margin: var(--space-2) 0; }
