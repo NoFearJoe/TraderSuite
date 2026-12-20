@@ -171,7 +171,8 @@ App          -> Features      @main, injects ModelContainer
   favorites, the journal, expiration notifications, and the options
   board/chain/card. PAID (`SubscriptionLimit`: 1 deposit per exchange PER
   INSTRUMENT CLASS, 1 bond
-  portfolio): deposits, the PnL analytics gate, extra bond portfolios
+  portfolio): deposits, extra bond portfolios (the PnL chart was paid until 2026-12-20, now FREE;
+  the paywall's analytics row became planning),
   (creation AND duplication), bond strategies (fully sub-only, incl. the
   pinned ladder cell) and option strategy CREATION
   (`AnalyticsFeature.optionStrategies`; existing strategies stay
@@ -508,7 +509,7 @@ App          -> Features      @main, injects ModelContainer
   trades by exit price via pure `Core.TradePerformance` (P/L incl. round-trip
   commission, R-multiple) and shows per-exchange stats (winrate, total result,
   average R) in `TradeJournalViewModel`. The journal is unlimited on the free
-  tier; the PnL analytics screen is the paid part. Tested in
+  tier, and so is the PnL chart since 2026-12-20. Tested in
   Core/Persistence/Features.
 - Web features in iOS (2026-12-20, product owner; see the root `CLAUDE.md`):
   the website's journal and calculators are ported with the web's rules

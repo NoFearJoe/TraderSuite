@@ -87,13 +87,15 @@ Where things go:
   Play builds sell the subscription under the rules below. It's a build choice, never a region check.
 - FREE: watchlists, bond favorites, the journal, expiration notifications and
   the options board/chain/card. PAID (limits: 1 deposit per exchange per
-  instrument class, 1 bond portfolio): more deposits, PnL analytics, extra bond
+  instrument class, 1 bond portfolio): more deposits, PnL analytics (Android only: FREE on iOS since
+  2026-12-20, product owner), extra bond
   portfolios (creation AND duplication), bond strategies and option strategy
   CREATION (existing strategies stay viewable/editable); on iOS also (2026-12-20) trade planning (with
   its insights, P&L simulation and AI prompt), bond portfolio analytics (with the purchase preview),
   the screener and compare. Trade statuses, partial exits, take-profits, breakeven, the journal summary
   and the calculator modes stay free (the journal is free). Locked entry points are
-  visibly marked and gate inside the action.
+  visibly marked and gate inside the action. The iOS paywall lists planning where trade
+  analytics used to be (`pro_feature_planning_*`).
 - Expiration reminders fire at 9:00 in the device's time zone: the setup screen promises that time.
 - Analytics: iPhone/iPad and Android (both stores) report to AppMetrica with the SAME event catalog
   (iOS `AnalyticsEvents.swift`, Android `features/Analytics.kt`; `AnalyticsTest` checks they match);

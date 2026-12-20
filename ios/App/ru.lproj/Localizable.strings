@@ -660,8 +660,8 @@
 "strategy_delete_confirm_message" = "Стратегия будет удалена, позиции останутся. Портфель станет обычным — им можно будет управлять вручную.";
 
 /* Paywall: benefits by instrument type */
-"pro_feature_analytics_title" = "Аналитика сделок по фьючерсам";
-"pro_feature_analytics_desc" = "Кривая капитала, винрейт, средний R";
+"pro_feature_planning_title" = "Планирование сделок";
+"pro_feature_planning_desc" = "Общий риск и ГО по всем задуманным сделкам";
 "pro_feature_portfolios_title" = "Портфели облигаций без ограничений";
 "pro_feature_portfolios_desc" = "Сравнивайте и экспериментируйте";
 "pro_feature_strategies_title" = "Стратегии облигаций";

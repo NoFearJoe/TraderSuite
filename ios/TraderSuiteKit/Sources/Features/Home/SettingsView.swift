@@ -232,11 +232,12 @@ struct SubscriptionView: View {
 
                 // One benefit per row; the tinted chip carries the grouping.
                 VStack(alignment: .leading, spacing: 16) {
+                    // Trade analytics went free 2026-12-20; planning took its row.
                     PaywallFeatureRow(
-                        icon: "chart.line.uptrend.xyaxis",
+                        icon: "list.bullet.clipboard",
                         tint: .purple,
-                        title: "pro_feature_analytics_title",
-                        description: "pro_feature_analytics_desc"
+                        title: "pro_feature_planning_title",
+                        description: "pro_feature_planning_desc"
                     )
                     PaywallFeatureRow(
                         icon: "banknote",

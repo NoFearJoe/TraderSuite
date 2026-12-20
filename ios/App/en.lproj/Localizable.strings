@@ -660,8 +660,8 @@
 "strategy_delete_confirm_message" = "The strategy will be deleted; the positions stay. The portfolio becomes a regular one you can manage manually.";
 
 /* Paywall: benefits by instrument type */
-"pro_feature_analytics_title" = "Futures Trade Analytics";
-"pro_feature_analytics_desc" = "Equity curve, win rate, average R";
+"pro_feature_planning_title" = "Trade Planning";
+"pro_feature_planning_desc" = "Total risk and margin across planned trades";
 "pro_feature_portfolios_title" = "Unlimited Bond Portfolios";
 "pro_feature_portfolios_desc" = "Compare and experiment";
 "pro_feature_strategies_title" = "Bond Strategies";

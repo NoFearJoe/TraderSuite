@@ -142,17 +142,8 @@ struct HomeView: View {
         .onAppear { UITestMode.writeMarker("start") } // video: recording begins here
     }
 
-    /// The P&L chart is subscription-only; the row in the journal's stats
-    /// area gates INSIDE the action (Phase 6 rule — no `proGated` overlay on
-    /// list rows).
+    /// The P&L chart (trade analytics) is FREE since 2026-12-20 (product owner).
     private func openChart() {
-        guard env.subscriptions.isSubscribed else {
-            env.analytics.log(.paywallBlocked, [
-                .feature: AnalyticsFeature.pnlChart.rawValue,
-            ])
-            showPaywall = true
-            return
-        }
         path.append(HomeRoute.pnlChart(journalPeriod))
     }
 

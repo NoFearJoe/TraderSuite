@@ -660,8 +660,8 @@
 "strategy_delete_confirm_message" = "La stratégie sera supprimée, les positions restent. Le portefeuille redevient un portefeuille classique, gérable manuellement.";
 
 /* Paywall: benefits by instrument type */
-"pro_feature_analytics_title" = "Analyse des trades futures";
-"pro_feature_analytics_desc" = "Courbe de capital, taux de réussite, R moyen";
+"pro_feature_planning_title" = "Planification des trades";
+"pro_feature_planning_desc" = "Risque et marge totaux de vos trades prévus";
 "pro_feature_portfolios_title" = "Portefeuilles obligataires illimités";
 "pro_feature_portfolios_desc" = "Comparez et expérimentez";
 "pro_feature_strategies_title" = "Stratégies obligataires";

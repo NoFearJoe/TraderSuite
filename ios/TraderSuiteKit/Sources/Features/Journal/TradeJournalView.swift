@@ -121,8 +121,7 @@ struct TradeJournalSections: View {
         }
     }
 
-    /// Entry to the P&L chart, right under the summary it expands on. Subscription-gated by the HOST
-    /// inside the action (no `proGated` overlay on list rows — the gesture gotcha); the badge shows it.
+    /// Entry to the P&L chart, right under the summary it expands on. Free since 2026-12-20.
     private var chartSection: some View {
         Section {
             Button(action: onOpenChart) {
@@ -135,9 +134,6 @@ struct TradeJournalSections: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     Spacer()
-                    if !env.subscriptions.isSubscribed {
-                        ProBadge()
-                    }
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(.secondary)

@@ -660,8 +660,8 @@
 "strategy_delete_confirm_message" = "Die Strategie wird gelöscht, die Positionen bleiben. Das Portfolio wird zu einem normalen Portfolio, das du manuell verwalten kannst.";
 
 /* Paywall: benefits by instrument type */
-"pro_feature_analytics_title" = "Trade-Analysen für Futures";
-"pro_feature_analytics_desc" = "Equity-Kurve, Trefferquote, durchschnittliches R";
+"pro_feature_planning_title" = "Trade-Planung";
+"pro_feature_planning_desc" = "Gesamtrisiko und Margin aller geplanten Trades";
 "pro_feature_portfolios_title" = "Unbegrenzte Anleihen-Portfolios";
 "pro_feature_portfolios_desc" = "Vergleichen und experimentieren";
 "pro_feature_strategies_title" = "Anleihen-Strategien";

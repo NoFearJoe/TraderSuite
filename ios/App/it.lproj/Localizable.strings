@@ -660,8 +660,8 @@
 "strategy_delete_confirm_message" = "La strategia sarà eliminata, le posizioni restano. Il portafoglio diventa un portafoglio normale, gestibile manualmente.";
 
 /* Paywall: benefits by instrument type */
-"pro_feature_analytics_title" = "Analisi delle operazioni sui future";
-"pro_feature_analytics_desc" = "Curva equity, win rate, R medio";
+"pro_feature_planning_title" = "Pianificazione delle operazioni";
+"pro_feature_planning_desc" = "Rischio e margine totali delle operazioni pianificate";
 "pro_feature_portfolios_title" = "Portafogli obbligazionari illimitati";
 "pro_feature_portfolios_desc" = "Confronta e sperimenta";
 "pro_feature_strategies_title" = "Strategie obbligazionarie";
